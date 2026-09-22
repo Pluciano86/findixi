@@ -308,13 +308,30 @@ async function cargarLugares({ municipioFiltro = null } = {}) {
     console.log('Usuario no autenticado; marcando favoritos de lugares en false.');
   }
 
-  let query = supabase.from('LugaresTuristicos').select('*').eq('activo', true);
-  if (municipioFiltro) {
-    query = query.eq('municipio', municipioFiltro);
-  }
-  let { data, error } = await query;
-  if (error) {
-    throw error;
+  // PostgREST limita cada respuesta; paginar para no ocultar lugares
+  // cuando el catálogo supera 1,000 registros.
+  const pageSize = 1000;
+  const data = [];
+  let from = 0;
+
+  while (true) {
+    let query = supabase
+      .from('LugaresTuristicos')
+      .select('*')
+      .eq('activo', true)
+      .order('id', { ascending: true })
+      .range(from, from + pageSize - 1);
+
+    if (municipioFiltro) {
+      query = query.eq('municipio', municipioFiltro);
+    }
+
+    const { data: page, error } = await query;
+    if (error) throw error;
+
+    data.push(...(page || []));
+    if (!page || page.length < pageSize) break;
+    from += pageSize;
   }
 
   const baseLugares = (data || []).map((lugar) => ({
