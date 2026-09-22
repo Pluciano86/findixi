@@ -327,7 +327,9 @@ async function cargarLugares({ municipioFiltro = null } = {}) {
     baseDepurada.slice(0, 5).map((l) => ({ id: l.id, favorito: l.favorito }))
   );
 
-  lugares = baseDepurada.filter(l => l.latitud && l.longitud);
+  // Mostrar todos los lugares. Las coordenadas solo son necesarias para
+  // calcular distancia/ruta; no deben decidir si el lugar aparece.
+  lugares = baseDepurada;
 
   const { data: categoriasRel, error: errorCategoriasRel } = await supabase
     .from('lugarCategoria')
