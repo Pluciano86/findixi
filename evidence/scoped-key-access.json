@@ -1,0 +1,25 @@
+{
+  "checkedAt": "2026-10-31T22:38:00.953387+00:00",
+  "siteId": "f935bb3d-8904-43cc-b67d-448fde9f7b5b",
+  "key": "OPENAI_KEY",
+  "method": "Single site-scoped getEnvVar request; never listEnvVars",
+  "isSecret": true,
+  "scopes": [
+    "builds",
+    "functions",
+    "runtime"
+  ],
+  "contexts": [
+    "dev",
+    "branch-deploy",
+    "deploy-preview",
+    "production",
+    "dev-server"
+  ],
+  "usableValueReturned": false,
+  "keySaved": false,
+  "keyPrinted": false,
+  "openAIGenerationCalls": 0,
+  "openAITokenCountCalls": 0,
+  "outcome": "BLOCKED_BY_MASKED_VALUE_NOT_AN_APPROVAL_DENIAL"
+}

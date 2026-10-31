@@ -1,3 +1,4 @@
+import { DEFAULT_FE_MODEL } from './_shared/experience-model.js';
 import { interpretSearch } from './_shared/experience-intent.js';
 import { openSession, sealSession } from './_shared/experience-session.js';
 import { emptyConstraints, mergeConstraints, constraintQuestion, searchCandidates, searchLimitations, validPosition, prClock, positiveLocationMention } from './_shared/experience-search.js';
@@ -83,7 +84,7 @@ export default async function(request, context) {
    if(contextType==='comercio')query=query.eq('estado_listing','publicado');
    previousResults=contextSummary(await checked(query),contextIds);
   }
-  intent=await interpretSearch({apiKey,model:get('FE_OPENAI_MODEL')||'gpt-4.1-mini',question:body.question.trim(),history,previous:priorSession?{...priorSession.intent,restricciones:priorSession.constraints,respuesta_anterior:priorSession.lastReply||''}:null,preferences,results:previousResults,municipalities:municipalityRows,areas:areaRows,eventCategories:eventCategoryRows,location:searchMunicipio});
+  intent=await interpretSearch({apiKey,model:get('FE_OPENAI_MODEL')||DEFAULT_FE_MODEL,question:body.question.trim(),history,previous:priorSession?{...priorSession.intent,restricciones:priorSession.constraints,respuesta_anterior:priorSession.lastReply||''}:null,preferences,results:previousResults,municipalities:municipalityRows,areas:areaRows,eventCategories:eventCategoryRows,location:searchMunicipio});
   const constraints=intent.tipo_consulta==='detalle'?(priorSession?.constraints||emptyConstraints()):mergeConstraints(priorSession?.constraints||emptyConstraints(),intent.restricciones,intent.reiniciar_restricciones,intent.nueva_busqueda);
   const fullIntent=structuredClone(intent);
   if(intent.nueva_busqueda){searchMunicipio=intent.municipio;priorLocation=null;contextIds=[];previousResults=[];}
@@ -209,7 +210,7 @@ export default async function(request, context) {
   const selected=recommendationChoices(matches,resultType,3).map(e=>({...e,boleteriaNombre:ticketRows.find(t=>Number(t.evento_id)===Number(e.id))?.source_display||ticketRows.find(t=>Number(t.evento_id)===Number(e.id))?.source||null,amenidades:[],experience:{tipo:'evento',fecha:e.fecha,hora:e.horainicio,lugar:e.lugar,direccion:e.direccion,costo:e.costo,gratis:e.gratis}}));
    const cards=selected.map(e=>({...eventCard(e),alternativa:alternatives?(e.municipio===intent.municipio?'Otra fecha en '+e.municipio:'Alternativa en '+e.municipio):null}));
    const fallback=inferredLocation&&cards.length?`Te muestro primero los eventos más cercanos a ${inferredTown.nombre}. ¿Estás buscando en ${inferredTown.nombre} o en otro municipio?`:alternatives?`No encontré eventos para la búsqueda original en ${intent.municipio}. Estas son alternativas en municipios cercanos o para otras fechas de la misma semana; revisa el día y municipio de cada tarjeta.`:cards.length?`Encontré ${matches.length} fechas de eventos${intent.municipio?' en '+intent.municipio:''}. Te muestro las próximas opciones.`:'No encontré eventos publicados para esa búsqueda. ¿Quieres probar otra fecha o municipio?';
-   const message=await narrate({apiKey,model:get('FE_OPENAI_MODEL')||'gpt-4.1-mini',question:body.question.trim(),history,selected,cards,fallback,followup,eventSearch:alternatives?{alternativas:true,municipio_solicitado:intent.municipio,desde,hasta}:null});
+   const message=await narrate({apiKey,model:get('FE_OPENAI_MODEL')||DEFAULT_FE_MODEL,question:body.question.trim(),history,selected,cards,fallback,followup,eventSearch:alternatives?{alternativas:true,municipio_solicitado:intent.municipio,desde,hasta}:null});
    const listing={ids:[...new Set(matches.map(e=>e.id))],occurrences:matches.map(e=>e.fecha_id),categoryIds:eventCategories};
    const labelFilters=[eventCategoryRows.filter(c=>eventCategories.includes(c.id)).map(c=>c.nombre).join(', ')||'Eventos',...eventCriteria.terminos,intent.municipio,desde&&hasta?`${desde} a ${hasta}`:null].filter(Boolean).join(' · ');
    return reply(200,{message,cards,count:cards.length,tipo:'evento',listing,sections:[{category:'eventos',label:'Eventos',cards,listing,labelFilters}]});
@@ -230,7 +231,7 @@ export default async function(request, context) {
   const selected=recommendationChoices(matches,resultType,3).map(p=>({...p,amenidades:[],experience:{tipo:'lugar',horario:p.horario,precioEntrada:p.precioEntrada,gratis:p.gratis,cerradoTemporalmente:p.cerradoTemporalmente,abiertoSiempre:p.abiertoSiempre}}));
    const cards=selected.map(placeCard);
    const fallback=!cards.length&&constraints.ambiente==='interior'?'No tengo confirmado qué lugares tienen un espacio interior o cubierto. ¿Quieres ver museos y galerías para verificarlo antes de ir?':inferredLocation&&cards.length?`Te muestro primero lugares en ${inferredTown.nombre}. ¿Estás buscando en ${inferredTown.nombre} o en otro municipio?`:cards.length?`Encontré ${matches.length} lugares turísticos. ${matches.length>12?'Te muestro los primeros 12.':''}`:'No encontré lugares turísticos con esa búsqueda. ¿Quieres probar otro nombre o municipio?';
-   const message=await narrate({apiKey,model:get('FE_OPENAI_MODEL')||'gpt-4.1-mini',question:body.question.trim(),history,selected,cards,fallback,followup});
+   const message=await narrate({apiKey,model:get('FE_OPENAI_MODEL')||DEFAULT_FE_MODEL,question:body.question.trim(),history,selected,cards,fallback,followup});
    return reply(200,{message,cards,count:cards.length,tipo:'lugar'});
   }
   if(resultType==='playa'){
@@ -285,7 +286,7 @@ export default async function(request, context) {
   const selected=recommendationChoices(matches,resultType,3).map(p=>({...p,amenidades:[],experience:{tipo:'playa',costa:p.costa,acceso:p.acceso,estacionamiento:p.estacionamiento,nadar:p.nadar,surfear:p.surfear,snorkeling:p.snorkeling}}));
    const cards=selected.map(beachCard);
    const fallback=inferredLocation&&cards.length?`Te muestro primero playas en ${inferredTown.nombre}. ¿Estás buscando en ${inferredTown.nombre} o en otro municipio?`:cards.length?`Encontré ${matches.length} playas que coinciden. ${matches.length>12?'Te muestro las primeras 12.':''}`:'No encontré playas con esos datos. ¿Quieres probar otro municipio o actividad?';
-   const message=await narrate({apiKey,model:get('FE_OPENAI_MODEL')||'gpt-4.1-mini',question:body.question.trim(),history,selected,cards,fallback,followup});
+   const message=await narrate({apiKey,model:get('FE_OPENAI_MODEL')||DEFAULT_FE_MODEL,question:body.question.trim(),history,selected,cards,fallback,followup});
    return reply(200,{message,cards,count:cards.length,tipo:'playa'});
   }
   searchMunicipio=intent.municipio||searchMunicipio;
@@ -345,7 +346,7 @@ export default async function(request, context) {
    media_menu:menuMean(products.filter(p=>menus.some(m=>m.id===p.idMenu&&m.idComercio===r.id)).map(p=>({...p,seccion:menus.find(m=>m.id===p.idMenu)?.titulo})))
   }));
   const fallback=inferredLocation&&cards.length?`Te muestro primero las opciones más cercanas a ${inferredTown.nombre}. ¿Estás buscando en ${inferredTown.nombre} o en otro municipio?`:expandNearby?(cards.length?`Encontré ${cards.length} opciones alrededor de ${intent.municipio}; las tarjetas indican el pueblo de cada una.`:`Busqué también alrededor de ${intent.municipio}, pero no encontré opciones que coincidan con lo que pides. ¿Quieres que busque otro tipo de comida?`):landmark?(cards.length?'Encontré '+cards.length+' opciones a menos de 10 km de '+landmark.nombre+', ordenadas por distancia en línea recta.':'No encontré opciones con esos requisitos a menos de 10 km de '+landmark.nombre+'. ¿Quieres buscar en todo '+landmark.municipio+'?'):cards.length?`Encontré ${cards.length} ${cards.length===1?'opción':'opciones'} en el catálogo que coinciden con tu búsqueda.${matches.length>cards.length ? ` Muestro ${cards.length} de ${matches.length} coincidencias; puedes precisar la búsqueda.` : ''}`:'No encontré una opción que pueda confirmar con lo que buscas. ¿Quieres que probemos en un pueblo cercano?';
-  const message=await narrate({apiKey,model:get('FE_OPENAI_MODEL')||'gpt-4.1-mini',question:body.question.trim(),history,selected,cards,fallback,followup,landmark});
+  const message=await narrate({apiKey,model:get('FE_OPENAI_MODEL')||DEFAULT_FE_MODEL,question:body.question.trim(),history,selected,cards,fallback,followup,landmark});
   return reply(200,{message,cards,count:cards.length});
   }
   if(!followup&&planCategories.length>1){
@@ -356,7 +357,7 @@ export default async function(request, context) {
     return {category,label:planCategoryLabels[category],...data,cards:(data.cards||[]).map(card=>({...card,tipo:card.tipo||categoryIntent.type,grupo:planCategoryLabels[category]}))};
    }));
    const cards=groups.flatMap(g=>g.cards);
-   const message=await describePlan({groups,question:body.question.trim(),location:searchMunicipio,desde,hasta,apiKey,model:get('FE_OPENAI_MODEL')||'gpt-4.1-mini'});
+   const message=await describePlan({groups,question:body.question.trim(),location:searchMunicipio,desde,hasta,apiKey,model:get('FE_OPENAI_MODEL')||DEFAULT_FE_MODEL});
    const sections=groups.map(g=>({label:g.label,category:g.category,cards:g.cards,listing:g.listing,labelFilters:g.sections?.[0]?.labelFilters||[g.label,searchMunicipio,desde&&hasta?`${desde} a ${hasta}`:null].filter(Boolean).join(' · ')}));
    return finish({message,cards,sections,count:cards.length,tipo:'mixto'});
   }

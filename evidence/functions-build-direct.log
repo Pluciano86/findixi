@@ -1,7 +1,7 @@
 {
   "bundler": "@netlify/zip-it-and-ship-it",
   "version": "12.1.4",
-  "output": "/var/folders/97/3jdbxfrj3x31cd5pjlvxjk0h0000gn/T/findixi-fe-build-3tD478",
+  "output": "/var/folders/97/3jdbxfrj3x31cd5pjlvxjk0h0000gn/T/findixi-fe-build-6nuWZC",
   "functions": [
     {
       "name": "appConfig",
@@ -36,7 +36,7 @@
     {
       "name": "experience-pilot",
       "runtime": "js",
-      "size": 633082
+      "size": 633478
     },
     {
       "name": "experience-source-refresh",

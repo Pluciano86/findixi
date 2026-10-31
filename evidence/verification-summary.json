@@ -1,16 +1,16 @@
 {
-  "checkedAt": "2026-10-31T22:24:05.506213+00:00",
+  "checkedAt": "2026-10-31T22:35:26.764750+00:00",
   "baseCommit": "c3253a1fce97c3295988f5a7c70e458a00f632de",
   "branch": "work/fe-openai-engine",
   "tests": {
-    "passed": 118,
+    "passed": 120,
     "failed": 0,
     "skipped": 0,
     "command": "node --test tests/*.test.js shared/projectionsCalculator.test.js"
   },
   "publicSmoke": "PASS",
   "functionBundle": "PASS with official Netlify zip-it-and-ship-it 12.1.4",
-  "syntaxCheckedFiles": 33,
+  "syntaxCheckedFiles": 35,
   "preservedTESTFiles": 4,
   "approvedPlacesSnapshot": {
     "sourceApproved": 230,
@@ -19,7 +19,7 @@
     "confirmedFree": 7,
     "explicitIndoorEvidence": 0
   },
-  "liveModelEvaluation": "NOT RUN: proposed bounded public-snapshot evaluation, synthetic authentication, explicit approval and one existing OpenAI key required",
+  "liveModelEvaluation": "AUTHORIZED BUT BLOCKED: scoped Netlify OPENAI_KEY is secret and its value is masked; no inference or token-count calls executed",
   "authenticatedBrowserCandidate": "NOT RUN",
   "liveEvaluatorGuardExitCode": 2,
   "deploymentsByThisTask": 0,
@@ -32,5 +32,12 @@
     "malformed provider payloads are typed engine errors"
   ],
   "liveBudgetUSD": 0.5,
-  "testConfiguredModel": "UNVERIFIED: broad environment-variable request denied by automatic review"
+  "testConfiguredModel": "UNVERIFIED: broad environment-variable request denied by automatic review",
+  "proposedModel": "gpt-5.4-mini-2026-03-17",
+  "keyReadOutcome": {
+    "scope": "Findixi TEST OPENAI_KEY only",
+    "isSecret": true,
+    "usableValueReturned": false,
+    "secretSavedOrPrinted": false
+  }
 }

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {emptyConstraints,mergeConstraints,constraintQuestion,searchCandidates,knownEntryPrice,indoorEvidence,regularHoursState,prClock,positiveLocationMention,matchesSchema} from '../netlify/functions/_shared/experience-search.js';
+import {DEFAULT_FE_MODEL,modelRequestOptions} from '../netlify/functions/_shared/experience-model.js';
 import {searchIntentSchema,interpretSearch} from '../netlify/functions/_shared/experience-intent.js';
 import {sealSession,openSession} from '../netlify/functions/_shared/experience-session.js';
 import {recommendationFacts,groundedNarrative} from '../netlify/functions/_shared/experience-grounding.js';
@@ -79,7 +80,7 @@ const blankIntent=()=>Object.fromEntries(Object.entries(searchIntentSchema.prope
 test('provider contract is strict, nonpersistent and allows only a bounded search tool',async()=>{
  const intent=blankIntent();let sent;
  const answer=await interpretSearch({apiKey:'fake',question:'Mejor bajo techo',previous:{municipio:'Ponce'},eventCategories:[],fetchImpl:async(url,opts)=>{sent=JSON.parse(opts.body);assert.equal(url,'https://api.openai.com/v1/responses');return Response.json({status:'completed',output:[{type:'function_call',name:'search_catalog',arguments:JSON.stringify(intent)}]});}});
- assert.equal(sent.store,false);assert.equal(sent.parallel_tool_calls,false);assert.equal(sent.tools.length,1);assert.equal(sent.tools[0].strict,true);assert.equal(sent.tools[0].parameters.additionalProperties,false);assert.deepEqual(answer,intent);assert.equal(JSON.parse(sent.input).busqueda_anterior.municipio,'Ponce');
+ assert.equal(sent.model,DEFAULT_FE_MODEL);assert.deepEqual(sent.reasoning,{effort:'none'});assert.ok(!Object.hasOwn(sent,'temperature'));assert.equal(sent.store,false);assert.equal(sent.parallel_tool_calls,false);assert.equal(sent.tools.length,1);assert.equal(sent.tools[0].strict,true);assert.equal(sent.tools[0].parameters.additionalProperties,false);assert.deepEqual(answer,intent);assert.equal(JSON.parse(sent.input).busqueda_anterior.municipio,'Ponce');
  assert.ok(!matchesSchema({...intent,sql:'DROP TABLE'},searchIntentSchema));
  assert.ok(!matchesSchema({...intent,restricciones:c({menores:0.5})},searchIntentSchema));
 });
@@ -116,4 +117,10 @@ test('follow-up facts distinguish false from unknown and accepting from requirin
  assert.match(facts,/No está confirmado si requiere/);assert.match(facts,/Acepta reservaciones: sí/);assert.doesNotMatch(facts,/tienes que reservar/);
  assert.match(recommendationFacts(row,{},'¿Tiene menú de niños?',true).join(' '),/no, según/);
  assert.match(recommendationFacts(row,{},'¿Estacionamiento?',true).join(' '),/No tengo confirmado/);
+});
+
+test('supported mini migration preserves legacy explicit callers without selecting them by default',()=>{
+ assert.equal(DEFAULT_FE_MODEL,'gpt-5.4-mini-2026-03-17');
+ assert.deepEqual(modelRequestOptions(DEFAULT_FE_MODEL),{reasoning:{effort:'none'}});
+ assert.deepEqual(modelRequestOptions('gpt-4.1-mini'),{});
 });

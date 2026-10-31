@@ -1,25 +1,25 @@
 {
-  "status": "AWAITING_EXPLICIT_CONSUMPTION_AND_ONE_KEY_ACCESS_APPROVAL",
-  "model": "gpt-4.1-mini",
+  "status": "AUTHORIZED_PENDING_SECURE_EXISTING_KEY_INPUT",
+  "model": "gpt-5.4-mini-2026-03-17",
   "effectiveDeployedModel": "UNVERIFIED",
-  "modelDeprecation": "Official model page marks deprecated; no automatic substitution",
+  "modelDeprecation": "Chosen replacement is documented as supported; no automatic fallback",
   "pricingVerifiedOn": "2026-10-31",
   "pricesUSDPerMillion": {
-    "input": 0.4,
-    "cachedInput": 0.1,
-    "output": 1.6
+    "input": 0.75,
+    "cachedInput": 0.075,
+    "output": 4.5
   },
-  "source": "https://developers.openai.com/api/docs/models/gpt-4.1-mini",
+  "source": "https://developers.openai.com/api/docs/models/gpt-5.4-mini",
   "conversations": 4,
   "turns": 10,
   "maxGenerationCalls": 20,
   "maxTokenCountCalls": 20,
-  "maxInputTokensPerCall": 16000,
+  "maxInputTokensPerCall": 8000,
   "maxOutputTokensPerCall": 2200,
   "budgetCapUSD": 0.5,
-  "worstPlannedGenerationUSD": 0.1984,
-  "worstPlannedIncludingEquivalentInputForCountsUSD": 0.3264,
-  "countReservationUSD": 0.42,
+  "worstPlannedGenerationUSD": 0.318,
+  "worstPlannedIncludingEquivalentInputForCountsUSD": 0.438,
+  "countReservationUSD": 0.3,
   "automaticRetries": 0,
   "parallelCalls": false,
   "onFirstFailure": "STOP_BATCH",
@@ -41,5 +41,15 @@
   },
   "generationCallsExecuted": 0,
   "tokenCountCallsExecuted": 0,
-  "published": false
+  "published": false,
+  "reasoningEffort": "none",
+  "approvalReceived": true,
+  "testDeploymentApproval": "Only after successful validation",
+  "scopedKeyRead": {
+    "outcome": "Provider returned only masked values",
+    "key": "OPENAI_KEY",
+    "isSecret": true,
+    "scope": "Confirmed TEST site only",
+    "secretPersistedOrPrinted": false
+  }
 }

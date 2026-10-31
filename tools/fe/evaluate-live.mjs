@@ -3,6 +3,7 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import {randomBytes} from 'node:crypto';
+import {DEFAULT_FE_MODEL,isFeMigrationModel} from '../../netlify/functions/_shared/experience-model.js';
 import {openSession} from '../../netlify/functions/_shared/experience-session.js';
 import {createLiveBudget} from './live-budget.mjs';
 import {publicSnapshotClient} from './public-snapshot-client.mjs';
@@ -11,15 +12,19 @@ if(process.env.FE_LIVE_EVAL_APPROVED!=='YES'){
  console.error('NOT RUN: requires explicit authorization for real OpenAI usage and FE_LIVE_EVAL_APPROVED=YES.');process.exitCode=2;
 }else if(!process.env.OPENAI_KEY&&!process.env.OPENAI_API_KEY){
  console.error('NOT RUN: an existing OpenAI key must be supplied securely to this process. Do not paste credentials in chat.');process.exitCode=2;
-}else if(!['gpt-4.1-mini','gpt-4.1-mini-2025-04-14'].includes(process.env.FE_OPENAI_MODEL?.trim()||'gpt-4.1-mini')){
- console.error('NOT RUN: the approved price guard supports only gpt-4.1-mini. A different model needs a new price check and approval.');process.exitCode=2;
+}else if(!isFeMigrationModel(process.env.FE_OPENAI_MODEL?.trim()||DEFAULT_FE_MODEL)){
+ console.error('NOT RUN: the approved price guard supports only GPT-5.4 mini. A different model needs a new price check and approval.');process.exitCode=2;
 }else{
  const catalogs=JSON.parse(fs.readFileSync(new URL('../../evidence/public-search-catalogs-20261031.json',import.meta.url),'utf8')).tables;
  const places=JSON.parse(fs.readFileSync(new URL('../../evidence/approved-places-readonly-20261031.json',import.meta.url),'utf8')).rows;
  const db=publicSnapshotClient({...catalogs,LugaresTuristicos:places});
  const signingSecret=randomBytes(32).toString('hex'); // ephemeral local HMAC material, not a service credential
- const env={SUPABASE_URL:'https://public-snapshot.invalid',SUPABASE_SERVICE_ROLE_KEY:signingSecret,OPENAI_KEY:process.env.OPENAI_KEY||process.env.OPENAI_API_KEY,FE_OPENAI_MODEL:process.env.FE_OPENAI_MODEL?.trim()||'gpt-4.1-mini'};
- const budget=createLiveBudget();
+ const env={SUPABASE_URL:'https://public-snapshot.invalid',SUPABASE_SERVICE_ROLE_KEY:signingSecret,OPENAI_KEY:process.env.OPENAI_KEY||process.env.OPENAI_API_KEY,FE_OPENAI_MODEL:process.env.FE_OPENAI_MODEL?.trim()||DEFAULT_FE_MODEL};
+ const ledger=new URL('../../evidence/live-budget-ledger.json',import.meta.url);
+ const lock=new URL('../../evidence/live-budget-ledger.lock',import.meta.url);
+ const lockFd=fs.openSync(lock,'wx',0o600);
+ process.on('exit',()=>{fs.closeSync(lockFd);fs.unlinkSync(lock);});
+ const budget=createLiveBudget({ledgerPath:ledger});
  globalThis.Netlify={env:{get:key=>env[key]}};
  globalThis.__fePublicSnapshotClient=()=>db;
  globalThis.fetch=budget.fetch;
@@ -52,7 +57,7 @@ if(process.env.FE_LIVE_EVAL_APPROVED!=='YES'){
    const started=Date.now();
    try{
     const response=await handler(new Request('https://test.findixi.com/.netlify/functions/experience-pilot',{method:'POST',headers:{authorization:'Bearer synthetic-evaluation','Content-Type':'application/json'},body:JSON.stringify({question:turn.question,session})}),{site:{id:'f935bb3d-8904-43cc-b67d-448fde9f7b5b'}});
-    const body=await response.json();results.turns.push({question:turn.question,status:response.status,message:body.message||body.error,ids:body.cards?.map(c=>c.id)||[],elapsedMs:Date.now()-started});
+    const body=await response.json();console.log('Evaluation progress: '+scenario.name+', turn '+(results.turns.length+1)+'; generation calls '+budget.summary().generationCalls+'/20.');results.turns.push({question:turn.question,status:response.status,message:body.message||body.error,ids:body.cards?.map(c=>c.id)||[],elapsedMs:Date.now()-started});
     if(budget.summary().stopped)throw Object.assign(new Error('budget_guard_stopped'),{code:budget.summary().stopped});
     assert.equal(response.status,200,body.error||'endpoint_failed');assert.ok(body.session,'missing_context');session=body.session;
     const state=openSession(session,'synthetic-evaluation-user',signingSecret);
