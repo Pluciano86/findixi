@@ -1,0 +1,2 @@
+NOT RUN: requires explicit authorization for real OpenAI usage and FE_LIVE_EVAL_APPROVED=YES.
+Exit code: 2

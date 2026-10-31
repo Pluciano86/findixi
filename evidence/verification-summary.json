@@ -1,0 +1,28 @@
+{
+  "checkedAt": "2026-10-31T21:58:29.021185+00:00",
+  "baseCommit": "c3253a1fce97c3295988f5a7c70e458a00f632de",
+  "branch": "work/fe-openai-engine",
+  "tests": {
+    "passed": 104,
+    "failed": 0,
+    "skipped": 0,
+    "command": "node --test tests/*.test.js shared/projectionsCalculator.test.js"
+  },
+  "publicSmoke": "PASS",
+  "functionBundle": "PASS with official Netlify zip-it-and-ship-it 12.1.4",
+  "syntaxCheckedFiles": 30,
+  "preservedTESTFiles": 4,
+  "approvedPlacesSnapshot": {
+    "sourceApproved": 230,
+    "eligible": 229,
+    "municipalities": 12,
+    "confirmedFree": 7,
+    "explicitIndoorEvidence": 0
+  },
+  "liveModelEvaluation": "NOT RUN: explicit consumption authorization and existing authenticated session required",
+  "authenticatedBrowserCandidate": "NOT RUN",
+  "liveEvaluatorGuardExitCode": 2,
+  "deploymentsByThisTask": 0,
+  "pushesByThisTask": 0,
+  "databaseMutationsByThisTask": 0
+}

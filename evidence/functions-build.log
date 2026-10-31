@@ -1,0 +1,7 @@
+ ›   Error: EPERM: operation not permitted, open '/Users/pedroluciano/Library/Preferences/netlify/config.json.548824024'
+┌─────────────────────────────────────────────────────────────────┐
+│                 netlify-cli update check failed                 │
+│               Try running with sudo or get access               │
+│              to the local update config store via               │
+│ sudo chown -R $USER:$(id -gn $USER) /Users/pedroluciano/.config │
+└─────────────────────────────────────────────────────────────────┘

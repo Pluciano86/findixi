@@ -1,0 +1,157 @@
+{
+  "bundler": "@netlify/zip-it-and-ship-it",
+  "version": "12.1.4",
+  "output": "/var/folders/97/3jdbxfrj3x31cd5pjlvxjk0h0000gn/T/findixi-fe-build-S9v5cG",
+  "functions": [
+    {
+      "name": "appConfig",
+      "runtime": "js",
+      "size": 275119
+    },
+    {
+      "name": "carto-browser-config",
+      "runtime": "js",
+      "size": 328532
+    },
+    {
+      "name": "comercio-select-plan",
+      "runtime": "js",
+      "size": 481471
+    },
+    {
+      "name": "dispatch_notifications",
+      "runtime": "js",
+      "size": 481169
+    },
+    {
+      "name": "distance",
+      "runtime": "js",
+      "size": 332743
+    },
+    {
+      "name": "eventos-sync",
+      "runtime": "js",
+      "size": 481267
+    },
+    {
+      "name": "experience-pilot",
+      "runtime": "js",
+      "size": 632816
+    },
+    {
+      "name": "experience-source-refresh",
+      "runtime": "js",
+      "size": 595453
+    },
+    {
+      "name": "image-validate-process",
+      "runtime": "js",
+      "size": 8822698
+    },
+    {
+      "name": "imageUpgradeProvider",
+      "runtime": "js",
+      "size": 275662
+    },
+    {
+      "name": "maps-browser-config",
+      "runtime": "js",
+      "size": 275277
+    },
+    {
+      "name": "openweather-browser-config",
+      "runtime": "js",
+      "size": 275395
+    },
+    {
+      "name": "otp-resend",
+      "runtime": "js",
+      "size": 484357
+    },
+    {
+      "name": "otp-send",
+      "runtime": "js",
+      "size": 484344
+    },
+    {
+      "name": "otp-verify",
+      "runtime": "js",
+      "size": 481943
+    },
+    {
+      "name": "otpProvider",
+      "runtime": "js",
+      "size": 275830
+    },
+    {
+      "name": "otpShared",
+      "runtime": "js",
+      "size": 485561
+    },
+    {
+      "name": "projections",
+      "runtime": "js",
+      "size": 487777
+    },
+    {
+      "name": "resend_otp",
+      "runtime": "js",
+      "size": 484364
+    },
+    {
+      "name": "resend_user_phone_otp",
+      "runtime": "js",
+      "size": 484013
+    },
+    {
+      "name": "send_otp",
+      "runtime": "js",
+      "size": 484355
+    },
+    {
+      "name": "send_user_phone_otp",
+      "runtime": "js",
+      "size": 483907
+    },
+    {
+      "name": "shopify-sync-gorras-7492",
+      "runtime": "js",
+      "size": 331871
+    },
+    {
+      "name": "shopify-sync-store",
+      "runtime": "js",
+      "size": 486326
+    },
+    {
+      "name": "supabase-browser-config",
+      "runtime": "js",
+      "size": 275413
+    },
+    {
+      "name": "user-phone-otp-send",
+      "runtime": "js",
+      "size": 483906
+    },
+    {
+      "name": "user-phone-otp-verify",
+      "runtime": "js",
+      "size": 481055
+    },
+    {
+      "name": "userPhoneOtpShared",
+      "runtime": "js",
+      "size": 484420
+    },
+    {
+      "name": "verify_otp",
+      "runtime": "js",
+      "size": 481954
+    },
+    {
+      "name": "verify_user_phone_otp",
+      "runtime": "js",
+      "size": 481055
+    }
+  ]
+}

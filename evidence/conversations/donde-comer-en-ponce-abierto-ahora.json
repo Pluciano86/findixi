@@ -1,0 +1,39 @@
+{
+  "mode": "SCRIPTED_MODEL_AND_DATABASE_FIXTURES_NOT_LIVE",
+  "clock": "2026-11-01T05:00:00Z",
+  "turns": [
+    {
+      "usuario": "Dónde comer en Ponce abierto ahora",
+      "status": 200,
+      "respuesta": "Restaurante de prueba — Ponce: Horario regular registrado: sábado: 20:00–02:00; domingo: cerrado. No confirma excepciones ni feriados. Su descripción indica: Comida criolla en área interior\n\nEl horario regular es una referencia; no confirma apertura excepcional, feriados ni disponibilidad.",
+      "ids": [
+        21
+      ]
+    },
+    {
+      "usuario": "¿Tengo que reservar?",
+      "status": 200,
+      "respuesta": "Restaurante de prueba — Ponce: No está confirmado si requiere reservación. Acepta reservaciones: sí, registrado en Findixi. No puedo confirmar mesas disponibles ni realizar una reserva.",
+      "ids": [
+        21
+      ]
+    },
+    {
+      "usuario": "¿Tiene menú de niños?",
+      "status": 200,
+      "respuesta": "Restaurante de prueba — Ponce: Menú de niños: no, según los datos registrados.",
+      "ids": [
+        21
+      ]
+    },
+    {
+      "usuario": "No hace falta que esté abierto ahora",
+      "status": 200,
+      "respuesta": "Restaurante de prueba — Ponce: Horario regular registrado: sábado: 20:00–02:00; domingo: cerrado. No confirma excepciones ni feriados. Su descripción indica: Comida criolla en área interior\n\nComercio sin horario — Ponce: No tengo el horario confirmado.",
+      "ids": [
+        21,
+        22
+      ]
+    }
+  ]
+}

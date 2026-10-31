@@ -1,0 +1,82 @@
+# FE con OpenAI — candidato local del 31 de octubre de 2026
+
+**Estado: implementación revisable y validada localmente; pendiente de evaluación conversacional con OpenAI real. No publicado.**
+
+Propietario: Findixi / Peter. Base: `c3253a1fce97c3295988f5a7c70e458a00f632de`, rama remota `recovery/experience-test-20260917`. Trabajo aislado en `work/fe-openai-engine`. `main` no contenía FE. El repositorio original del Mac tenía numerosos cambios y no se modificó.
+
+## Comportamiento implementado
+
+OpenAI interpreta cada turno mediante Responses API y una única función `search_catalog`, con esquema estricto. El servidor vuelve a validar todos los campos, categorías e identificadores antes de ejecutar consultas propias de Findixi. El modelo no recibe SQL, credenciales de Supabase ni capacidad de escritura.
+
+La búsqueda representa destino, categorías, fechas, presupuesto por persona o total, adultos, menores, edades, preferencias económicas, ambiente interior/cubierto, exclusiones, cercanía y horario regular. “Gastar poco” conserva opciones de pago: no equivale a gratis. Un presupuesto ambiguo pide su base; un total sin tamaño del grupo pide adultos y menores. Las cantidades y edades no crean garantías de aptitud infantil ni requisitos de sillas altas.
+
+Los filtros duros se aplican antes de limitar tarjetas. Los resultados se ordenan por afinidad, evidencia disponible, fecha de consulta cuando existe y distancia pertinente. Ya no se antepone un lugar por tener un nombre fijado en código. Los precios de menús no se tratan como gasto por persona. Sin tarifas completas de un grupo, solo una entrada explícitamente gratis permite confirmar el presupuesto total; no se incluyen consumos ni cargos adicionales.
+
+Los horarios compartidos entre servidor y navegador usan el calendario de Puerto Rico, contemplan turnos del día anterior que terminan después de medianoche y conservan “desconocido”. La interfaz identifica el dato como horario regular; no confirma feriados, apertura excepcional, inventario ni reservas.
+
+OpenAI puede seleccionar índices de evidencia para una recomendación, pero el servidor redacta los hechos con nombres y datos de las filas consultadas. Se rechazan índices fuera de rango, herramientas distintas, JSON inválido y respuestas incompletas. Las preguntas de detalle y los planes mixtos usan hechos y plantillas del servidor. También las aclaraciones se redactan por servidor: no se devuelve texto libre del modelo con nombres o precios inventados. Un fallo de red en la redacción conserva las tarjetas y una respuesta respaldada por datos.
+
+## Sesión y consentimiento
+
+El contexto temporal se devuelve en un token firmado, ligado al usuario autenticado y con vencimiento de dos horas. Contiene el estado efectivo de la búsqueda, hasta ocho preguntas y la última respuesta del servidor. Los requisitos estructurados sobreviven aunque una pregunta salga de esa ventana. La firma impide alterar el contexto o reutilizarlo con otra cuenta. El token está firmado, **no cifrado**; permanece en memoria del navegador y no se guarda en almacenamiento persistente. La clave de servicio solo deriva la firma en el servidor y nunca se envía al cliente o al modelo.
+
+Todos los pedidos a OpenAI usan `store:false`. Esto desactiva el almacenamiento de Responses; no constituye una afirmación de retención cero ni modifica las políticas de registros del proveedor.
+
+El historial y las preferencias persistentes requieren consentimiento explícito. Responder no activa memoria. Desactivar memoria borra los datos guardados mediante la acción explícita de la interfaz; borrar historial no vuelve a activar consentimiento. Las preguntas de detalle tampoco se convierten en requisitos permanentes. No se borraron registros existentes en la base durante este trabajo; los datos heredados de cuentas sin consentimiento se ignoran.
+
+## Evidencia real y preservación de TEST
+
+Se consultó únicamente en lectura el proyecto Supabase Findixi `zgjaxanqfkweslkxtayt`. El catálogo contiene 230 filas activas con fuente aprobada: 82 con `verificado_fuente_aprobada` y 148 con `verificado_mencion_municipal`. Una está marcada temporalmente cerrada. El filtro devuelve **229 lugares utilizables en 12 municipios**. Otras 1,549 filas activas están pendientes o parcialmente verificadas; se conservan en la base y se excluyen de recomendaciones. No se fijó manualmente una lista de IDs: se respetan las marcas editoriales vigentes.
+
+La existencia de un lugar verificado no confirma automáticamente su admisión o sus horas. Se invalidan como hechos los valores inferidos, heredados, desconocidos, históricos o con conflictos de fuentes. En la instantánea real, 99 filas tienen el booleano de gratuidad registrado, pero solo siete lugares elegibles permiten confirmar entrada gratis con la certeza disponible. **No hay evidencia textual explícita de interior/cubierta entre esos 229 registros.** Una exigencia estricta de techo devuelve falta de confirmación y ofrece consultar museos/galerías para verificarlo; no convierte “museo” en techo confirmado. La ampliación de datos editoriales sigue siendo trabajo distinto.
+
+El Museo de Arte Contemporáneo de Puerto Rico, ID 11625, está en San Juan. Está marcado `no_verificado` y no se promueve a verificado por su corrección geográfica.
+
+Se identificaron y preservaron exactamente las cuatro versiones públicas de TEST que diferían de la rama base: `public/js/lugares.js`, `public/js/perfilLugar.js`, `public/js/horariosLugar.js` y `public/perfilLugar.html`. Se incorporaron sus bytes existentes al candidato sin modificar su lógica. La evidencia conserva copias y hashes en `evidence/deployed-static/`. Los dos archivos originales de FE publicados coincidían con la base antes de esta implementación. La URL `js/listadoLugares.js` no existe; el listado usa `js/lugares.js`.
+
+No se recuperó el parche histórico descrito como de 96 pruebas. Se conservaron las pruebas presentes en la rama y se añadieron las de este candidato; no se afirma haber ejecutado aquellas 96.
+
+## Validación reproducible
+
+Desde la raíz del repositorio:
+
+```sh
+npm run test:experience
+node --test tests/*.test.js shared/projectionsCalculator.test.js
+npm run qa:web-public
+npm run build:experience:local
+git diff --check
+```
+
+La suite completa pasó **104 pruebas**, sin fallos ni omisiones. Incluye siete escenarios de endpoint con conversaciones de varios turnos, privacidad del historial, correcciones de ubicación, presupuesto, techo, exclusiones, horarios nocturnos, fechas y comedia, fallos del proveedor, firma y vencimiento de sesión, consultas de solo lectura y validación del esquema. Los escenarios de endpoint usan respuestas de modelo y base de datos controladas: verifican el recorrido del código, **no la comprensión de OpenAI real**. Los ejemplos guardados en `evidence/conversations/` lo declaran expresamente. Otra prueba usa las 230 filas reales descargadas en lectura para comprobar el conjunto de 229 y las reglas de certeza.
+
+`qa:web-public` pasó. Se verificó sintaxis y ausencia de errores de whitespace. No hay comando de lint configurado en este repositorio. El empaquetador oficial `@netlify/zip-it-and-ship-it` 12.1.4 compiló las funciones localmente con esbuild. El comando de CLI intentó escribir su configuración global y recibió `EPERM`; se completó el mismo empaquetado con la biblioteca oficial, que no necesita modificar preferencias ni acceder a tokens. El comando reproducible requiere una instalación local de Netlify CLI que incluya ese empaquetador. No hubo despliegue.
+
+Archivos de evidencia: `evidence/local-tests.tap`, `evidence/web-smoke.log`, `evidence/functions-build-direct.log`, `evidence/approved-places-readonly-20261031.json` y `evidence/conversations/`.
+
+## Puerta pendiente: conversaciones reales
+
+`tools/fe/evaluate-live.mjs` invoca el **código candidato local**, con OpenAI real y consultas de lectura de Findixi. No prueba por error la función antigua publicada. No guarda memoria, no despliega y no imprime credenciales ni tokens de sesión.
+
+Se ejecutó únicamente su guardia de seguridad y terminó con código 2, sin llamadas a OpenAI. Para la ejecución real hace falta autorización de consumo y acceso autorizado a una sesión Findixi existente. No se crearon ni recuperaron credenciales nuevas. Las variables deben suministrarse al proceso por un canal seguro, sin pegarlas en conversaciones o comandos registrados:
+
+`SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `OPENAI_KEY` o `OPENAI_API_KEY`, `FE_EVAL_ACCESS_TOKEN`; opcionalmente `FE_OPENAI_MODEL`.
+
+Con autorización expresa y esas variables ya presentes:
+
+```sh
+FE_LIVE_EVAL_APPROVED=YES npm run eval:experience:live
+```
+
+El evaluador cubre familia/techo/presupuesto/exclusiones, aclaración de presupuesto total, negaciones/cambio de municipio y cercanía sin origen. Produce `evidence/live-evaluation.json`. Se deben revisar sus respuestas, latencia y cualquier fallo, corregir lo necesario y probar además la interfaz con sesión autenticada antes de declarar listo el motor. El modelo configurado se respeta; el valor predeterminado sigue siendo `gpt-4.1-mini`, sin imponer un modelo más caro.
+
+No se probó la interfaz publicada con el candidato ni el limitador real de Netlify. El piloto mantiene su restricción al sitio TEST y su límite existente de 10 consultas/minuto por IP/dominio. No se añadió cuota distribuida por usuario; un lanzamiento público amplio requiere revisar ese límite. Publicar en TEST o producción y hacer push siguen sin autorización.
+
+## Fuentes técnicas
+
+- OpenAI: https://developers.openai.com/api/docs/guides/function-calling
+- OpenAI: https://developers.openai.com/api/docs/guides/migrate-to-responses
+- Supabase: https://supabase.com/docs/reference/javascript/select
+- Supabase: https://supabase.com/docs/reference/javascript/using-filters
+
+Se consultaron la documentación oficial de OpenAI y las referencias de Supabase. El acceso web al índice Markdown de cambios de Supabase devolvió un tipo de contenido no admitido; se verificó el contrato real de las columnas con consultas de lectura al proyecto existente. No hubo cambios de esquema, permisos ni dependencias.

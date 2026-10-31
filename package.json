@@ -13,7 +13,10 @@
     "sync:eventos:pietix": "python3 tools/scrapers/pietix/scrape_pietix.py && python3 tools/scrapers/pietix/sync_pietix_to_supabase.py",
     "sync:eventos:ticketera:scrape": "python3 tools/scrapers/ticketera/scrape_ticketera.py",
     "sync:eventos:ticketera:import": "python3 tools/scrapers/ticketera/sync_ticketera_to_supabase.py",
-    "sync:eventos:ticketera": "python3 tools/scrapers/ticketera/scrape_ticketera.py && python3 tools/scrapers/ticketera/sync_ticketera_to_supabase.py"
+    "sync:eventos:ticketera": "python3 tools/scrapers/ticketera/scrape_ticketera.py && python3 tools/scrapers/ticketera/sync_ticketera_to_supabase.py",
+    "test:experience": "node --test tests/experience-*.test.js",
+    "build:experience:local": "node tools/fe/build-local.mjs",
+    "eval:experience:live": "node tools/fe/evaluate-live.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.50.0",

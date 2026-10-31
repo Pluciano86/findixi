@@ -1,0 +1,530 @@
+TAP version 13
+# Subtest: Test 1: Comercios se acumulan mes a mes
+ok 1 - Test 1: Comercios se acumulan mes a mes
+  ---
+  duration_ms: 4.253292
+  ...
+# Subtest: Test 2: start_month = 4 aplica sueldos/gastos desde mayo, ingresos siempre
+ok 2 - Test 2: start_month = 4 aplica sueldos/gastos desde mayo, ingresos siempre
+  ---
+  duration_ms: 0.487958
+  ...
+# Subtest: Test 3: Excedente no se distribuye si caja < reserva_minima
+ok 3 - Test 3: Excedente no se distribuye si caja < reserva_minima
+  ---
+  duration_ms: 0.654125
+  ...
+# Subtest: Test 4: Bono se activa en mes correcto según start_month
+ok 4 - Test 4: Bono se activa en mes correcto según start_month
+  ---
+  duration_ms: 0.744
+  ...
+# Subtest: Test 5: Bono = 0 si MRR < meta aunque sea mes de bono
+ok 5 - Test 5: Bono = 0 si MRR < meta aunque sea mes de bono
+  ---
+  duration_ms: 0.641417
+  ...
+# Subtest: Test 6: Normalización de porcentajes de distribución
+ok 6 - Test 6: Normalización de porcentajes de distribución
+  ---
+  duration_ms: 0.168667
+  ...
+# Subtest: Test 7: resultado_neto sigue la fórmula completa
+ok 7 - Test 7: resultado_neto sigue la fórmula completa
+  ---
+  duration_ms: 0.174583
+  ...
+# Subtest: Test 8: Gastos extraordinarios solo aplican en el mes ingresado
+ok 8 - Test 8: Gastos extraordinarios solo aplican en el mes ingresado
+  ---
+  duration_ms: 1.1135
+  ...
+# Subtest: buoy preserves time, converts units, rejects stale/failed quality/distant evidence
+ok 9 - buoy preserves time, converts units, rejects stale/failed quality/distant evidence
+  ---
+  duration_ms: 0.814375
+  ...
+# Subtest: NWS expires alerts and preserves hazard classification
+ok 10 - NWS expires alerts and preserves hazard classification
+  ---
+  duration_ms: 0.21925
+  ...
+# Subtest: failed providers are explicit missing evidence, never simulated observations
+ok 11 - failed providers are explicit missing evidence, never simulated observations
+  ---
+  duration_ms: 0.794333
+  ...
+# Subtest: SWAN rejects stale runs, land cells, remote points and wrong units
+ok 12 - SWAN rejects stale runs, land cells, remote points and wrong units
+  ---
+  duration_ms: 0.753542
+  ...
+# Subtest: forecasts remain distinct from observations and render as forecasts
+ok 13 - forecasts remain distinct from observations and render as forecasts
+  ---
+  duration_ms: 13.167375
+  ...
+# Subtest: plain marine question explains small waves conversationally, details stay on card
+ok 14 - plain marine question explains small waves conversationally, details stay on card
+  ---
+  duration_ms: 0.272
+  ...
+# Subtest: combined weather and marine reply keeps rain, forecasts and alerts without duplicating reports
+ok 15 - combined weather and marine reply keeps rain, forecasts and alerts without duplicating reports
+  ---
+  duration_ms: 0.237667
+  ...
+# Subtest: current advisories distinguish checked empty, unavailable and active risk
+ok 16 - current advisories distinguish checked empty, unavailable and active risk
+  ---
+  duration_ms: 0.217125
+  ...
+# Subtest: required activities and land access must be confirmed; inactive beaches excluded
+ok 17 - required activities and land access must be confirmed; inactive beaches excluded
+  ---
+  duration_ms: 2.063709
+  ...
+# Subtest: closeness orders actual coordinates and never silently substitutes zero origin
+ok 18 - closeness orders actual coordinates and never silently substitutes zero origin
+  ---
+  duration_ms: 0.733833
+  ...
+# Subtest: expired snapshots and distant marine readings do not count as current local evidence
+ok 19 - expired snapshots and distant marine readings do not count as current local evidence
+  ---
+  duration_ms: 0.199542
+  ...
+# Subtest: sunny weather cannot override marine alerts or establish swimming safety
+ok 20 - sunny weather cannot override marine alerts or establish swimming safety
+  ---
+  duration_ms: 8.191541
+  ...
+# Subtest: disabled legacy beaches do not fetch or bypass legacy engine enablement
+ok 21 - disabled legacy beaches do not fetch or bypass legacy engine enablement
+  ---
+  duration_ms: 0.141125
+  ...
+# Subtest: conversation: family, cheap, roof, repeated refinements, exclusions and changed destination
+ok 22 - conversation: family, cheap, roof, repeated refinements, exclusions and changed destination
+  ---
+  duration_ms: 61.74975
+  ...
+# Subtest: conversation: an explicit total budget asks basis and group without fabricating a price
+ok 23 - conversation: an explicit total budget asks basis and group without fabricating a price
+  ---
+  duration_ms: 6.31625
+  ...
+# Subtest: conversation: open now uses overnight regular hours and detail questions do not alter search requirements
+ok 24 - conversation: open now uses overnight regular hours and detail questions do not alter search requirements
+  ---
+  duration_ms: 10.898875
+  ...
+# Subtest: conversation: comedy date and category survive a short follow-up and alternatives are explicit
+ok 25 - conversation: comedy date and category survive a short follow-up and alternatives are explicit
+  ---
+  duration_ms: 7.806875
+  ...
+# Subtest: conversation: proximity requires a real origin and town fallback is clearly labeled
+ok 26 - conversation: proximity requires a real origin and town fallback is clearly labeled
+  ---
+  duration_ms: 5.513625
+  ...
+# Subtest: conversation: malformed model output, provider errors and altered sessions fail without results
+ok 27 - conversation: malformed model output, provider errors and altered sessions fail without results
+  ---
+  duration_ms: 10.734958
+  ...
+# Subtest: endpoint access, method, origin, payload and database failures remain enforced
+ok 28 - endpoint access, method, origin, payload and database failures remain enforced
+  ---
+  duration_ms: 4.797917
+  ...
+# Subtest: comedy alternatives match catalog vocabulary within requested weekend
+ok 29 - comedy alternatives match catalog vocabulary within requested weekend
+  ---
+  duration_ms: 9.556917
+  ...
+# Subtest: weekend boundaries retain only remaining days and cross year
+ok 30 - weekend boundaries retain only remaining days and cross year
+  ---
+  duration_ms: 0.325875
+  ...
+# Subtest: event category filters stay exclusive and repeated dates become one card
+ok 31 - event category filters stay exclusive and repeated dates become one card
+  ---
+  duration_ms: 0.781042
+  ...
+# Subtest: event occurrences are ranked by the user location and unsafe ticket links are rejected
+ok 32 - event occurrences are ranked by the user location and unsafe ticket links are rejected
+  ---
+  duration_ms: 0.389625
+  ...
+# Subtest: exact landmark resolves without municipality; duplicate names require clarification
+ok 33 - exact landmark resolves without municipality; duplicate names require clarification
+  ---
+  duration_ms: 1.048083
+  ...
+# Subtest: catalog coordinates rank Gallo and Campioni near the park, exclude Bahías and invalid locations
+ok 34 - catalog coordinates rank Gallo and Campioni near the park, exclude Bahías and invalid locations
+  ---
+  duration_ms: 0.276542
+  ...
+# Subtest: beaches resolve as food-search landmarks, including CrashBoat aliases
+ok 35 - beaches resolve as food-search landmarks, including CrashBoat aliases
+  ---
+  duration_ms: 0.17175
+  ...
+# Subtest: expanded landmark search includes Peña Blanca beyond the former 2 km cutoff
+ok 36 - expanded landmark search includes Peña Blanca beyond the former 2 km cutoff
+  ---
+  duration_ms: 0.064583
+  ...
+# Subtest: current coordinates resolve to the closest catalog municipality
+ok 37 - current coordinates resolve to the closest catalog municipality
+  ---
+  duration_ms: 0.093958
+  ...
+# Subtest: date demonstratives and venue names do not become regions
+ok 38 - date demonstratives and venue names do not become regions
+  ---
+  duration_ms: 3.1205
+  ...
+# Subtest: no automatic history persistence when consent is null
+ok 39 - no automatic history persistence when consent is null
+  ---
+  duration_ms: 2.194
+  ...
+# Subtest: no automatic history persistence when consent is false
+ok 40 - no automatic history persistence when consent is false
+  ---
+  duration_ms: 1.141125
+  ...
+# Subtest: explicit enable, save, revoke and erase form a complete consent lifecycle
+ok 41 - explicit enable, save, revoke and erase form a complete consent lifecycle
+  ---
+  duration_ms: 1.022917
+  ...
+# Subtest: clearing history does not activate disabled consent
+ok 42 - clearing history does not activate disabled consent
+  ---
+  duration_ms: 0.388375
+  ...
+# Subtest: failed consent write does not enable persistence
+ok 43 - failed consent write does not enable persistence
+  ---
+  duration_ms: 0.265
+  ...
+# Subtest: account change removes private controls and prevents writing for the prior account
+ok 44 - account change removes private controls and prevents writing for the prior account
+  ---
+  duration_ms: 0.366041
+  ...
+# Subtest: unknown and false cannot satisfy required facilities
+ok 45 - unknown and false cannot satisfy required facilities
+  ---
+  duration_ms: 1.036125
+  ...
+# Subtest: vegan filter only includes confirmed options
+ok 46 - vegan filter only includes confirmed options
+  ---
+  duration_ms: 0.110792
+  ...
+# Subtest: pet friendly comes only from amenities
+ok 47 - pet friendly comes only from amenities
+  ---
+  duration_ms: 0.079
+  ...
+# Subtest: outside pilot geography does not recommend Ponce
+ok 48 - outside pilot geography does not recommend Ponce
+  ---
+  duration_ms: 0.060125
+  ...
+# Subtest: unsupported request cannot silently return all merchants
+ok 49 - unsupported request cannot silently return all merchants
+  ---
+  duration_ms: 0.0425
+  ...
+# Subtest: mean excludes duplicates, addons, variable and inactive prices
+ok 50 - mean excludes duplicates, addons, variable and inactive prices
+  ---
+  duration_ms: 0.2325
+  ...
+# Subtest: invalid model output is rejected
+ok 51 - invalid model output is rejected
+  ---
+  duration_ms: 0.24625
+  ...
+# Subtest: sea view requires the canonical amenity, not a name or assumption
+ok 52 - sea view requires the canonical amenity, not a name or assumption
+  ---
+  duration_ms: 0.084041
+  ...
+# Subtest: description searches include merchants without an Experience record
+ok 53 - description searches include merchants without an Experience record
+  ---
+  duration_ms: 0.916208
+  ...
+# Subtest: dinner refinement keeps confirmed dinner options without literal ambience matches
+ok 54 - dinner refinement keeps confirmed dinner options without literal ambience matches
+  ---
+  duration_ms: 0.335083
+  ...
+# Subtest: relax sea-view query includes Bahías without weakening geography or amenities
+ok 55 - relax sea-view query includes Bahías without weakening geography or amenities
+  ---
+  duration_ms: 0.117916
+  ...
+# Subtest: only source-approved places are eligible; pending rows are excluded without deletion
+ok 56 - only source-approved places are eligible; pending rows are excluded without deletion
+  ---
+  duration_ms: 1.342708
+  ...
+# Subtest: uncertain place prices and schedules are not facts: inferido
+ok 57 - uncertain place prices and schedules are not facts: inferido
+  ---
+  duration_ms: 0.088
+  ...
+# Subtest: uncertain place prices and schedules are not facts: inferido_por_tipo_publico
+ok 58 - uncertain place prices and schedules are not facts: inferido_por_tipo_publico
+  ---
+  duration_ms: 0.035875
+  ...
+# Subtest: uncertain place prices and schedules are not facts: legacy_explicit
+ok 59 - uncertain place prices and schedules are not facts: legacy_explicit
+  ---
+  duration_ms: 0.035625
+  ...
+# Subtest: uncertain place prices and schedules are not facts: desconocido
+ok 60 - uncertain place prices and schedules are not facts: desconocido
+  ---
+  duration_ms: 0.035333
+  ...
+# Subtest: uncertain place prices and schedules are not facts: No identificado
+ok 61 - uncertain place prices and schedules are not facts: No identificado
+  ---
+  duration_ms: 0.122583
+  ...
+# Subtest: uncertain place prices and schedules are not facts: no_confirmado
+ok 62 - uncertain place prices and schedules are not facts: no_confirmado
+  ---
+  duration_ms: 0.035917
+  ...
+# Subtest: uncertain place prices and schedules are not facts: municipal_historico
+ok 63 - uncertain place prices and schedules are not facts: municipal_historico
+  ---
+  duration_ms: 0.028542
+  ...
+# Subtest: uncertain place prices and schedules are not facts: Referencia municipal con conflicto de cierre
+ok 64 - uncertain place prices and schedules are not facts: Referencia municipal con conflicto de cierre
+  ---
+  duration_ms: 0.11625
+  ...
+# Subtest: uncertain place prices and schedules are not facts: Horario municipal aprobado; difiere del horario general
+ok 65 - uncertain place prices and schedules are not facts: Horario municipal aprobado; difiere del horario general
+  ---
+  duration_ms: 0.130583
+  ...
+# Subtest: approved published/municipal/operator evidence remains usable and separate by field
+ok 66 - approved published/municipal/operator evidence remains usable and separate by field
+  ---
+  duration_ms: 0.086292
+  ...
+# Subtest: real read-only catalog snapshot confirms 229 eligible places in 12 municipalities
+ok 67 - real read-only catalog snapshot confirms 229 eligible places in 12 municipalities
+  ---
+  duration_ms: 24.299875
+  ...
+# Subtest: multiple choices advance even if interpreter mistakenly asks for categories again
+ok 68 - multiple choices advance even if interpreter mistakenly asks for categories again
+  ---
+  duration_ms: 82.721625
+  ...
+# Subtest: broad plans require a choice, explicit plans do not
+ok 69 - broad plans require a choice, explicit plans do not
+  ---
+  duration_ms: 0.540209
+  ...
+# Subtest: branches share one slot while distinct businesses remain visible; server ranking is preserved ahead of duplicate imports
+ok 70 - branches share one slot while distinct businesses remain visible; server ranking is preserved ahead of duplicate imports
+  ---
+  duration_ms: 2.198083
+  ...
+# Subtest: combined answer covers every requested category using only catalog evidence without an extra model call
+ok 71 - combined answer covers every requested category using only catalog evidence without an extra model call
+  ---
+  duration_ms: 1.1915
+  ...
+# Subtest: budget basis and party size are asked only when decisive
+ok 72 - budget basis and party size are asked only when decisive
+  ---
+  duration_ms: 2.306917
+  ...
+# Subtest: constraints survive eight refinements and explicit reversals clear only their fields
+ok 73 - constraints survive eight refinements and explicit reversals clear only their fields
+  ---
+  duration_ms: 1.545333
+  ...
+# Subtest: economic does not mean free; numeric budgets never use Google price levels or menu means
+ok 74 - economic does not mean free; numeric budgets never use Google price levels or menu means
+  ---
+  duration_ms: 13.902875
+  ...
+# Subtest: hard roof, exclusions, inactive rows and proximity filter before recommendation limits
+ok 75 - hard roof, exclusions, inactive rows and proximity filter before recommendation limits
+  ---
+  duration_ms: 1.012334
+  ...
+# Subtest: regular hours handle previous-day overnight shifts without opening tomorrow morning
+ok 76 - regular hours handle previous-day overnight shifts without opening tomorrow morning
+  ---
+  duration_ms: 0.445625
+  ...
+# Subtest: explicit geographic corrections cannot promote a negated town
+ok 77 - explicit geographic corrections cannot promote a negated town
+  ---
+  duration_ms: 0.217916
+  ...
+# Subtest: session signatures bind context to a user, expire and reject tampering
+ok 78 - session signatures bind context to a user, expire and reject tampering
+  ---
+  duration_ms: 0.8835
+  ...
+# Subtest: provider contract is strict, nonpersistent and allows only a bounded search tool
+ok 79 - provider contract is strict, nonpersistent and allows only a bounded search tool
+  ---
+  duration_ms: 7.720167
+  ...
+# Subtest: interpreter rejects refusal
+ok 80 - interpreter rejects refusal
+  ---
+  duration_ms: 0.418375
+  ...
+# Subtest: interpreter rejects truncation
+ok 81 - interpreter rejects truncation
+  ---
+  duration_ms: 0.365042
+  ...
+# Subtest: interpreter rejects wrong tool
+ok 82 - interpreter rejects wrong tool
+  ---
+  duration_ms: 0.261875
+  ...
+# Subtest: interpreter rejects invalid JSON
+ok 83 - interpreter rejects invalid JSON
+  ---
+  duration_ms: 0.354917
+  ...
+# Subtest: interpreter rejects unknown event category
+ok 84 - interpreter rejects unknown event category
+  ---
+  duration_ms: 0.423916
+  ...
+# Subtest: interpreter rejects duplicate calls
+ok 85 - interpreter rejects duplicate calls
+  ---
+  duration_ms: 0.3575
+  ...
+# Subtest: provider timeout and non-200 are surfaced without manufacturing results
+ok 86 - provider timeout and non-200 are surfaced without manufacturing results
+  ---
+  duration_ms: 0.707917
+  ...
+# Subtest: clarification text cannot smuggle fabricated recommendations into a reply
+ok 87 - clarification text cannot smuggle fabricated recommendations into a reply
+  ---
+  duration_ms: 1.074375
+  ...
+# Subtest: grounded replies reject fabricated facts and preserve a useful fallback
+ok 88 - grounded replies reject fabricated facts and preserve a useful fallback
+  ---
+  duration_ms: 1.445666
+  ...
+# Subtest: follow-up facts distinguish false from unknown and accepting from requiring reservations
+ok 89 - follow-up facts distinguish false from unknown and accepting from requiring reservations
+  ---
+  duration_ms: 1.01475
+  ...
+# Subtest: weather excludes stale data, rain and hazardous weather from favorable results
+ok 90 - weather excludes stale data, rain and hazardous weather from favorable results
+  ---
+  duration_ms: 0.755459
+  ...
+# Subtest: comparison spreads a bounded sample and handles partial provider failures
+ok 91 - comparison spreads a bounded sample and handles partial provider failures
+  ---
+  duration_ms: 12.101667
+  ...
+# Subtest: named beach reports rain instead of rejecting a recommendation and includes alerts
+ok 92 - named beach reports rain instead of rejecting a recommendation and includes alerts
+  ---
+  duration_ms: 0.792166
+  ...
+# Subtest: municipal weather report does not require marine data or favorable conditions
+ok 93 - municipal weather report does not require marine data or favorable conditions
+  ---
+  duration_ms: 9.49225
+  ...
+# Subtest: defaults to Telnyx and fails closed when credentials are absent
+ok 94 - defaults to Telnyx and fails closed when credentials are absent
+  ---
+  duration_ms: 1.063041
+  ...
+# Subtest: reads protected runtime values from Netlify.env before process.env
+ok 95 - reads protected runtime values from Netlify.env before process.env
+  ---
+  duration_ms: 0.101542
+  ...
+# Subtest: rejects a retired provider instead of falling back to it
+ok 96 - rejects a retired provider instead of falling back to it
+  ---
+  duration_ms: 0.168625
+  ...
+# Subtest: allows mock only during automated tests
+ok 97 - allows mock only during automated tests
+  ---
+  duration_ms: 0.123791
+  ...
+# Subtest: Telnyx result exposes only the provider message id
+ok 98 - Telnyx result exposes only the provider message id
+  ---
+  duration_ms: 5.075583
+  ...
+# Subtest: manual dispatcher invocation fails closed without a configured secret
+ok 99 - manual dispatcher invocation fails closed without a configured secret
+  ---
+  duration_ms: 0.175333
+  ...
+# Subtest: manual dispatcher rejects an incorrect secret
+ok 100 - manual dispatcher rejects an incorrect secret
+  ---
+  duration_ms: 0.098042
+  ...
+# Subtest: business ownership OTP ignores a browser-supplied replacement phone
+ok 101 - business ownership OTP ignores a browser-supplied replacement phone
+  ---
+  duration_ms: 0.108333
+  ...
+# Subtest: business ownership OTP fails without a stored Google reference phone
+ok 102 - business ownership OTP fails without a stored Google reference phone
+  ---
+  duration_ms: 0.048042
+  ...
+# Subtest: selection respects profile access: true
+ok 103 - selection respects profile access: true
+  ---
+  duration_ms: 1.34925
+  ...
+# Subtest: selection respects profile access: false
+ok 104 - selection respects profile access: false
+  ---
+  duration_ms: 1.222292
+  ...
+1..104
+# tests 104
+# suites 0
+# pass 104
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 249.425209

@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {selectedPlanCategories,planCategoryIntent,shouldAskPlan} from '../netlify/functions/_shared/experience-conversation.js';
 import {intentSchema} from '../netlify/functions/_shared/experience.js';
+import {searchIntentSchema} from '../netlify/functions/_shared/experience-intent.js';
+import {emptyConstraints} from '../netlify/functions/_shared/experience-search.js';
 import {puertoRicoDate,currentWeekend} from '../netlify/functions/_shared/experience-events.js';
 
 test('multiple choices advance even if interpreter mistakenly asks for categories again',async()=>{
@@ -10,20 +12,22 @@ test('multiple choices advance even if interpreter mistakenly asks for categorie
  assert.deepEqual(selectedPlanCategories('No quiero playas, quiero comida'),[]);
  const base=Object.fromEntries(Object.entries(intentSchema.properties).map(([key,schema])=>[key,schema.type==='boolean'?false:schema.type==='array'?[]:null]));
  const interpreted={...base,municipio:'Mayagüez',necesita_tipo_plan:true,categorias_plan:['turismo','comida'],tipo_consulta:'busqueda',tipo_resultado:'lugar',nombre_playa:null,actividades_playa:[],fecha_desde:null,fecha_hasta:null};
+ for(const [key,schema] of Object.entries(searchIntentSchema.properties)){if(!(key in interpreted))interpreted[key]=schema.type==='boolean'?false:schema.type==='array'?[]:null;}
+ interpreted.restricciones=emptyConstraints();interpreted.motivo_aclaracion='ninguno';
  const tables={Municipios:[{id:1,nombre:'Mayagüez'}],Comercios:[{id:2,nombre:'Restaurante de prueba',municipio:'Mayagüez',categoria:'Restaurante',descripcion:'Comida criolla',latitud:18.2,longitud:-67.1},{id:3,nombre:'Bar de prueba',municipio:'Mayagüez',categoria:'Bar',descripcion:'Bar con cerveza',latitud:18.2,longitud:-67.1}],eventos:[{id:4,nombre:'Evento de prueba',activo:true,eventos_municipios:[{id:5,municipio_id:1,lugar:'Plaza',eventoFechas:[{id:6,fecha:puertoRicoDate(),horainicio:'20:00'}]}]}]};
- const db={auth:{getUser:async()=>({data:{user:{id:'test-user'}}})},from(table){const q=new Proxy({then(resolve){return Promise.resolve({data:tables[table]||[],error:null}).then(resolve)}},{get(target,key){return key==='then'?target.then:()=>q}});return q;}};
+ const db={auth:{getUser:async()=>({data:{user:{id:'test-user'}}})},from(table){const q=new Proxy({then(resolve){return Promise.resolve({data:table==='LugaresTuristicos'?(tables[table]||[]).map(p=>({...p,fuente_aprobada:true,verification_status:'verificado_fuente_aprobada'})):tables[table]||[],error:null}).then(resolve)}},{get(target,key){return key==='then'?target.then:()=>q}});return q;}};
  const previous={fetch:globalThis.fetch,Netlify:globalThis.Netlify,testDBClient:globalThis.testDBClient};
  try{
   globalThis.testDBClient=()=>db;globalThis.Netlify={env:{get:()=> 'test'}};
   let modelCalls=0;
-  globalThis.fetch=async(_url,options)=>{modelCalls++;if(!JSON.parse(options.body).text)return new Response('',{status:503});return Response.json({status:'completed',output:[{content:[{type:'output_text',text:JSON.stringify(interpreted)}]}]});};
+  globalThis.fetch=async(_url,options)=>{modelCalls++;if(!JSON.parse(options.body).tools)return new Response('',{status:503});return Response.json({status:'completed',output:[{type:'function_call',name:'search_catalog',arguments:JSON.stringify(interpreted)}]});};
   let source=fs.readFileSync(new URL('../netlify/functions/experience-pilot.mts',import.meta.url),'utf8');
   source=source.replace("import { createClient } from '@supabase/supabase-js';",'const createClient=globalThis.testDBClient;').replace(/from '(\.\/[^']+)'/g,(_,path)=>`from '${new URL('../netlify/functions/'+path,import.meta.url).href}'`);
   const {default:handler}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
   const broadResponse=await handler(new Request('https://test.findixi.com/.netlify/functions/experience-pilot',{method:'POST',headers:{authorization:'Bearer test'},body:JSON.stringify({question:'Voy para Mayaguez, que me recomiendas hacer y comer?'})}),{site:{id:'f935bb3d-8904-43cc-b67d-448fde9f7b5b'}});
   const broad=await broadResponse.json();assert.match(broad.message,/explorar primero/);assert.deepEqual(broad.cards,[]);assert.equal(broad.searchMunicipio,'Mayagüez');
   const response=await handler(new Request('https://test.findixi.com/.netlify/functions/experience-pilot',{method:'POST',headers:{authorization:'Bearer test'},body:JSON.stringify({question:'Jangueo, comida y eventos',searchMunicipio:'Mayagüez',history:['Voy para Mayagüez, qué hacer y comer?']})}),{site:{id:'f935bb3d-8904-43cc-b67d-448fde9f7b5b'}});
-  const data=await response.json();assert.equal(response.status,200);assert.equal(data.tipo,'mixto');assert.doesNotMatch(data.message,/explorar primero/);assert.deepEqual(data.sections.map(s=>s.label),['Jangueo','Para comer','Eventos']);assert.deepEqual(data.cards.map(c=>c.id),[3,2,4]);assert.equal(modelCalls,3);
+  const data=await response.json();assert.equal(response.status,200);assert.equal(data.tipo,'mixto');assert.doesNotMatch(data.message,/explorar primero/);assert.deepEqual(data.sections.map(s=>s.label),['Jangueo','Para comer','Eventos']);assert.deepEqual(data.cards.map(c=>c.id),[3,2,4]);assert.equal(modelCalls,2);
   tables.Area=[{idArea:2,nombre:'Metro',slug:'metro'}];
   tables.Municipios=[{id:1,nombre:'San Juan',idArea:2},{id:2,nombre:'Bayamón',idArea:2},{id:3,nombre:'Ponce',idArea:1}];
   tables.Comercios[0].municipio='San Juan';tables.Comercios[1].municipio='Bayamón';

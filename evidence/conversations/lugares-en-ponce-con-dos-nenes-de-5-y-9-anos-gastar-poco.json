@@ -1,0 +1,78 @@
+{
+  "mode": "SCRIPTED_MODEL_AND_DATABASE_FIXTURES_NOT_LIVE",
+  "clock": "2026-11-01T05:00:00Z",
+  "turns": [
+    {
+      "usuario": "Lugares en Ponce con dos nenes de 5 y 9 años, gastar poco",
+      "status": 200,
+      "respuesta": "Museo de prueba — Ponce: Su descripción indica: Área interior bajo techo Está a 0.0 km en línea recta.\n\nMirador de prueba — Ponce: Su descripción indica: Al aire libre Está a 1.5 km en línea recta.",
+      "ids": [
+        11,
+        12,
+        13
+      ]
+    },
+    {
+      "usuario": "Mejor bajo techo",
+      "status": 200,
+      "respuesta": "Museo de prueba — Ponce: Su descripción o amenidades registran un espacio interior o cubierto. Su descripción indica: Área interior bajo techo\n\nFaltan datos que confirmen el ambiente solicitado para algunas opciones.",
+      "ids": [
+        11
+      ]
+    },
+    {
+      "usuario": "Mantén esa búsqueda, otra vez 1",
+      "status": 200,
+      "respuesta": "Museo de prueba — Ponce: Su descripción indica: Área interior bajo techo Está a 0.0 km en línea recta.\n\nFaltan datos que confirmen el ambiente solicitado para algunas opciones.",
+      "ids": [
+        11
+      ]
+    },
+    {
+      "usuario": "Mantén esa búsqueda, otra vez 2",
+      "status": 200,
+      "respuesta": "Museo de prueba — Ponce: Su descripción indica: Área interior bajo techo Está a 0.0 km en línea recta.\n\nFaltan datos que confirmen el ambiente solicitado para algunas opciones.",
+      "ids": [
+        11
+      ]
+    },
+    {
+      "usuario": "Mantén esa búsqueda, otra vez 3",
+      "status": 200,
+      "respuesta": "Museo de prueba — Ponce: Su descripción indica: Área interior bajo techo Está a 0.0 km en línea recta.\n\nFaltan datos que confirmen el ambiente solicitado para algunas opciones.",
+      "ids": [
+        11
+      ]
+    },
+    {
+      "usuario": "Mantén esa búsqueda, otra vez 4",
+      "status": 200,
+      "respuesta": "Museo de prueba — Ponce: Su descripción indica: Área interior bajo techo Está a 0.0 km en línea recta.\n\nFaltan datos que confirmen el ambiente solicitado para algunas opciones.",
+      "ids": [
+        11
+      ]
+    },
+    {
+      "usuario": "Mantén esa búsqueda, otra vez 5",
+      "status": 200,
+      "respuesta": "Museo de prueba — Ponce: Su descripción indica: Área interior bajo techo Está a 0.0 km en línea recta.\n\nFaltan datos que confirmen el ambiente solicitado para algunas opciones.",
+      "ids": [
+        11
+      ]
+    },
+    {
+      "usuario": "Sin museos",
+      "status": 200,
+      "respuesta": "No tengo confirmado qué lugares tienen un espacio interior o cubierto. ¿Quieres ver museos y galerías para verificarlo antes de ir?\n\nFaltan datos que confirmen el ambiente solicitado para algunas opciones.",
+      "ids": []
+    },
+    {
+      "usuario": "Ahora prefiero San Juan, sí quiero museos",
+      "status": 200,
+      "respuesta": "Museo en San Juan — San Juan: Su descripción indica: Área interior\n\nSolo incluí opciones con evidencia del ambiente solicitado.",
+      "ids": [
+        14
+      ]
+    }
+  ]
+}

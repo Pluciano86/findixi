@@ -1,0 +1,34 @@
+{
+  "mode": "SCRIPTED_MODEL_AND_DATABASE_FIXTURES_NOT_LIVE",
+  "clock": "2026-11-01T05:00:00Z",
+  "turns": [
+    {
+      "usuario": "Comedia mañana en Ponce",
+      "status": 200,
+      "respuesta": "Comedia de prueba — Ponce: Fecha registrada: 2026-11-02 a las 20:00 en Teatro de prueba. Está a 0.0 km en línea recta.",
+      "ids": [
+        31
+      ]
+    },
+    {
+      "usuario": "Eventos",
+      "status": 200,
+      "respuesta": "Comedia de prueba — Ponce: Fecha registrada: 2026-11-02 a las 20:00 en Teatro de prueba. Está a 0.0 km en línea recta.",
+      "ids": [
+        31
+      ]
+    },
+    {
+      "usuario": "Mejor en San Juan",
+      "status": 200,
+      "respuesta": "No encontré eventos publicados para esa búsqueda. ¿Quieres probar otra fecha o municipio?",
+      "ids": []
+    },
+    {
+      "usuario": "Solo gratis en Juana Díaz",
+      "status": 200,
+      "respuesta": "No encontré eventos publicados para esa búsqueda. ¿Quieres probar otra fecha o municipio?\n\nGratis requiere confirmación explícita de entrada sin costo.",
+      "ids": []
+    }
+  ]
+}

@@ -1,7 +1,8 @@
+import { regularHoursState, prClock } from '../shared/experienceHours.js';
+let engineSession=null, engineUserId=null;
 import { obtenerIconoClima } from './iconoClima.js';
 import { saveExperienceListing } from '../shared/experienceListingFilter.js';
 import { formatearFecha, formatearHora } from '../shared/eventDateFormat.js';
-import { evaluarHorarioActual } from '../shared/pkg/perfil/comercio.js';
 import { calcularDistanciaHaversineKm, calcularTiempoEnVehiculo, formatearTelefonoDisplay } from '../shared/utils.js';
 import { createExperienceMemory } from './experienceMemory.js';
 import { supabase } from '../shared/supabaseClient.js';
@@ -66,13 +67,11 @@ function render(card){
  details.append(node('h2',card.nombre));
  const status=iconText('p','Horario no disponible','far fa-clock','card-hours');
  const updateHours=()=>{
-  const now=new Date(new Date().toLocaleString('en-US',{timeZone:'America/Puerto_Rico'}));
-  const rows=card.horarios||[],today=rows.find(h=>Number(h.diaSemana)===now.getDay());
-  if(!today)return;
-  const state=evaluarHorarioActual(rows,now.getDay(),String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0'));
-  if(!today.cerrado&&(!today.apertura||!today.cierre)&&!state.abierto)return;
-  status.replaceChildren(iconText('span',state.abierto?'Abierto ahora':'Cerrado ahora','far fa-clock'));
-  status.style.color=state.abierto?'#16a34a':'#ef4444';
+  const clock=prClock(),state=regularHoursState(card.horarios||[],clock.date,clock.time);
+  if(state===null)return;
+  status.replaceChildren(iconText('span',state?'Horario regular: abierto':'Horario regular: cerrado','far fa-clock'));
+  status.title='El horario regular no confirma excepciones, feriados ni disponibilidad.';
+  status.style.color=state?'#16a34a':'#ef4444';
  };
  updateHours();if(!['playa','lugar','evento'].includes(card.tipo))details.append(status);details.append(iconText('p',card.municipio,'fas fa-map-pin','card-town'));
 
@@ -154,7 +153,9 @@ const memory=createExperienceMemory(document.querySelector('#memory-panel'));
 document.querySelector('#memory-settings').addEventListener('click',async()=>{await memory.ready;memory.open();scrollChat();});
 memory.ready.then(()=>{if(memory.name)document.querySelector('.welcome').textContent=`¡Hola, ${memory.name}! Cuéntame qué te gustaría hacer y buscamos opciones para ti.`;});
 const errors={login_required:'Inicia sesión en Findixi y vuelve a esta página.',openai_configuration_pending:'Estamos terminando de conectar el motor. La conversación todavía no está disponible.',configuration_pending:'Estamos terminando de configurar el piloto.'};
-form.addEventListener('submit',async event=>{event.preventDefault();if(send.disabled)return;const text=question.value.trim();if(!text)return;intro.hidden=true;const userMessage=chatMessage(text,'user');conversation.append(userMessage);scrollChat();send.disabled=true;reset.disabled=true;answer.textContent='Un momento…';try{const {data:{session}}=await supabase.auth.getSession();if(!session){answer.textContent=errors.login_required;return;}await userPosition();const response=await fetch('/.netlify/functions/experience-pilot',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${session.access_token}`},body:JSON.stringify({question:text,history,contextIds:lastResultIds,contextType:lastResultType,contextResults,searchMunicipio,thanksCount,userLocation:lastPosition&&Date.now()-lastPosition.at<300000?lastPosition:null}),signal:AbortSignal.timeout(35000)});const data=await response.json();if(!response.ok){answer.textContent=errors[data.error]||(response.status===429?'Espera un minuto antes de volver a consultar.':'No pudimos consultar ahora. Inténtalo nuevamente.');return;}if(data.searchMunicipio)searchMunicipio=data.searchMunicipio;await memory.ready;const message=history.length===0&&memory.name?`¡Hola, ${memory.name}! ${data.message}`:data.message;if(data.cards?.length){contextResults=data.cards.map(card=>({id:card.id,tipo:card.tipo||data.tipo||"comercio"}));lastResultIds=data.cards.map(card=>card.id);lastResultType=data.tipo||"comercio";}else if(!data.keepContext){contextResults=[];lastResultIds=[];lastResultType=data.tipo||"comercio";}answer.textContent='';conversation.append(chatMessage(message,'assistant'));question.placeholder='Escribe tu respuesta…';if(!data.keepContext)cards.replaceChildren(...renderRecommendations(data));if(data.social)thanksCount++;else history=[...history,text].slice(-4);question.value='';await memory.afterReply(text,message);}catch{answer.textContent='No pudimos conectar. Inténtalo nuevamente.';}finally{send.disabled=false;reset.disabled=false;question.style.height='auto';scrollChat();}});
-reset.addEventListener('click',()=>{thanksCount=0;contextResults=[];history=[];lastResultIds=[];lastResultType="comercio";searchMunicipio=null;conversation.replaceChildren();intro.hidden=false;question.placeholder='¿Qué te gustaría hacer?';question.value='';answer.textContent='';cards.replaceChildren();question.focus();});
+form.addEventListener('submit',async event=>{event.preventDefault();if(send.disabled)return;const text=question.value.trim();if(!text)return;intro.hidden=true;const userMessage=chatMessage(text,'user');conversation.append(userMessage);scrollChat();send.disabled=true;reset.disabled=true;answer.textContent='Un momento…';try{const {data:{session}}=await supabase.auth.getSession();if(!session){answer.textContent=errors.login_required;return;}await userPosition();const response=await fetch('/.netlify/functions/experience-pilot',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${session.access_token}`},body:JSON.stringify({question:text,session:engineSession,history,contextIds:lastResultIds,contextType:lastResultType,contextResults,searchMunicipio,thanksCount,userLocation:lastPosition&&Date.now()-lastPosition.at<300000?lastPosition:null}),signal:AbortSignal.timeout(35000)});const data=await response.json();if(!response.ok){if(data.error==='invalid_session'){answer.textContent='El contexto de esta conversación expiró. Inicia una nueva conversación para continuar.';return;}answer.textContent=errors[data.error]||(response.status===429?'Espera un minuto antes de volver a consultar.':'No pudimos consultar ahora. Inténtalo nuevamente.');return;}if(data.session)engineSession=data.session;if(Object.hasOwn(data,'searchMunicipio'))searchMunicipio=data.searchMunicipio;await memory.ready;const message=history.length===0&&memory.name?`¡Hola, ${memory.name}! ${data.message}`:data.message;if(data.cards?.length){contextResults=data.cards.map(card=>({id:card.id,tipo:card.tipo||data.tipo||"comercio"}));lastResultIds=data.cards.map(card=>card.id);lastResultType=data.tipo||"comercio";}else if(!data.keepContext){contextResults=[];lastResultIds=[];lastResultType=data.tipo||"comercio";}answer.textContent='';conversation.append(chatMessage(message,'assistant'));question.placeholder='Escribe tu respuesta…';if(!data.keepContext)cards.replaceChildren(...renderRecommendations(data));if(data.social)thanksCount++;else history=[...history,text].slice(-4);question.value='';await memory.afterReply(text,message);}catch{answer.textContent='No pudimos conectar. Inténtalo nuevamente.';}finally{send.disabled=false;reset.disabled=false;question.style.height='auto';scrollChat();}});
+reset.addEventListener('click',()=>{engineSession=null;thanksCount=0;contextResults=[];history=[];lastResultIds=[];lastResultType="comercio";searchMunicipio=null;conversation.replaceChildren();intro.hidden=false;question.placeholder='¿Qué te gustaría hacer?';question.value='';answer.textContent='';cards.replaceChildren();question.focus();});
 
 try { const draft=sessionStorage.getItem('findixiExperienceDraft'); if(draft){question.value=draft.slice(0,1000);sessionStorage.removeItem('findixiExperienceDraft');if(question.value.trim())form.requestSubmit();} } catch {}
+
+supabase.auth.onAuthStateChange((event,session)=>{const userId=session?.user?.id||null;if(engineUserId&&engineUserId!==userId)reset.click();engineUserId=userId;if(['SIGNED_OUT','USER_DELETED'].includes(event))reset.click();});

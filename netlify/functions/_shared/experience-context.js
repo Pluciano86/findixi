@@ -1,5 +1,5 @@
 export function contextCatalog(type){
- return type==='evento'?{table:'eventos',active:'activo'}:type==='playa'?{table:'playas',active:null}:type==='lugar'?{table:'LugaresTuristicos',active:'activo'}:{table:'Comercios',active:'activo'};
+ return type==='evento'?{table:'eventos',active:'activo'}:type==='playa'?{table:'playas',active:null}:type==='lugar'?{table:'LugaresTuristicos',active:'activo',approved:true}:{table:'Comercios',active:'activo'};
 }
 export function contextSummary(rows,ids){
  return rows.filter(row=>ids.includes(row.id)).map(row=>({id:row.id,nombre:String(row.nombre||'').slice(0,160),municipio:String(row.municipio||'').slice(0,80)}));

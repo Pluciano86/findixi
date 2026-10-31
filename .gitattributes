@@ -1,0 +1,2 @@
+# Evidence snapshots preserve deployed bytes, including original whitespace.
+evidence/deployed-static/* -whitespace

@@ -1,0 +1,35 @@
+{
+  "mode": "SCRIPTED_MODEL_AND_DATABASE_FIXTURES_NOT_LIVE",
+  "clock": "2026-11-01T05:00:00Z",
+  "turns": [
+    {
+      "usuario": "Tengo 50 dólares para visitar lugares en Ponce",
+      "status": 200,
+      "respuesta": "¿Ese presupuesto es por persona o para todo el grupo?",
+      "ids": []
+    },
+    {
+      "usuario": "Para todo el grupo",
+      "status": 200,
+      "respuesta": "¿Cuántos adultos y menores van con ese presupuesto total?",
+      "ids": []
+    },
+    {
+      "usuario": "Dos adultos y dos menores",
+      "status": 200,
+      "respuesta": "Museo de prueba — Ponce: Su descripción indica: Área interior bajo techo Está a 0.0 km en línea recta.\n\nSin tarifas completas del grupo, solo puedo confirmar el presupuesto total cuando la entrada está registrada como gratis; consumos y cargos adicionales quedan por confirmar.",
+      "ids": [
+        11
+      ]
+    },
+    {
+      "usuario": "Mejor 15 por persona, también puede ser pagando",
+      "status": 200,
+      "respuesta": "Museo de prueba — Ponce: Su descripción indica: Área interior bajo techo Está a 0.0 km en línea recta.\n\nMirador de prueba — Ponce: Su descripción indica: Al aire libre Está a 1.5 km en línea recta.\n\nLos importes confirmados son de entrada; no incluyen consumos ni cargos adicionales. La media de un menú no confirma gasto por persona.",
+      "ids": [
+        11,
+        12
+      ]
+    }
+  ]
+}

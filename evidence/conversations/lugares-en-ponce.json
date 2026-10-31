@@ -1,0 +1,12 @@
+{
+  "mode": "SCRIPTED_MODEL_AND_DATABASE_FIXTURES_NOT_LIVE",
+  "clock": "2026-11-01T05:00:00Z",
+  "turns": [
+    {
+      "usuario": "Lugares en Ponce",
+      "status": 503,
+      "respuesta": "temporarily_unavailable",
+      "ids": []
+    }
+  ]
+}

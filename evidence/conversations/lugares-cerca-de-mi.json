@@ -1,0 +1,21 @@
+{
+  "mode": "SCRIPTED_MODEL_AND_DATABASE_FIXTURES_NOT_LIVE",
+  "clock": "2026-11-01T05:00:00Z",
+  "turns": [
+    {
+      "usuario": "Lugares cerca de mí",
+      "status": 200,
+      "respuesta": "Para buscar cerca de ti necesito tu ubicación. Puedes activarla o decirme en qué municipio estás.",
+      "ids": []
+    },
+    {
+      "usuario": "Estoy en Ponce",
+      "status": 200,
+      "respuesta": "Museo de prueba — Ponce: Su descripción indica: Área interior bajo techo Está a 0.0 km en línea recta.\n\nMirador de prueba — Ponce: Su descripción indica: Al aire libre Está a 1.5 km en línea recta.\n\nLas distancias son en línea recta, no distancias de ruta ni tiempos de viaje. Tomé como referencia el centro de Ponce, no tu ubicación exacta.",
+      "ids": [
+        11,
+        12
+      ]
+    }
+  ]
+}

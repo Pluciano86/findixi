@@ -1,17 +1,18 @@
 import { supabase } from '../shared/supabaseClient.js';
-export function createExperienceMemory(container) {
+export function createExperienceMemory(container, {client = supabase} = {}) {
  let user=null, consent=null, messages=[], preferences='', busy=false, loaded=false;
- const sessionMessages=[];
  const el=(tag,text)=>{const n=document.createElement(tag);if(text)n.textContent=text;return n;};
  const status=el('p');status.setAttribute('role','status');
  const controls=el('div');container.append(controls,status);
  const api={name:'',ready:null,afterReply,open:()=>render(true)};
  async function write(nextConsent,nextMessages,nextPreferences){
-  const {data:{session}}=await supabase.auth.getSession();
+  const {data:{session}}=await client.auth.getSession();
   if(!user||session?.user.id!==user.id)throw Error('session');
-  const {error}=await supabase.from('fe_user_memory').upsert({user_id:user.id,consent:nextConsent,messages:nextMessages.slice(-100),preferences:nextPreferences.slice(0,1000),updated_at:new Date().toISOString()});
+  const safeMessages=nextConsent===true?nextMessages.slice(-100):[];
+  const safePreferences=nextConsent===true?nextPreferences.slice(0,1000):'';
+  const {error}=await client.from('fe_user_memory').upsert({user_id:user.id,consent:nextConsent===true,messages:safeMessages,preferences:safePreferences,updated_at:new Date().toISOString()});
   if(error)throw error;
-  consent=nextConsent;messages=nextMessages.slice(-100);preferences=nextPreferences;
+  consent=nextConsent===true;messages=safeMessages;preferences=safePreferences;
  }
  function button(label,action){const b=el('button',label);b.type='button';b.onclick=async()=>{if(busy)return;busy=true;b.disabled=true;try{await action();}catch{status.textContent='No se pudo guardar el cambio. Inténtalo nuevamente.';}finally{busy=false;b.disabled=false;}};return b;}
  function render(settings=false){
@@ -20,25 +21,27 @@ export function createExperienceMemory(container) {
   if(settings){
    controls.append(el('p','Historial y preferencias'));
    const label=el('label','¿Qué quieres que Findixi tenga en cuenta?');const input=el('textarea');input.maxLength=1000;input.value=preferences;input.placeholder='Ej.: prefiero comida criolla y lugares pet friendly';label.append(input);controls.append(label);
-   controls.append(button('Guardar preferencias',async()=>{await write(true,messages,input.value);status.textContent='Preferencias guardadas.';}));
+   controls.append(el('p',consent===true?'Memoria activada. Puedes desactivarla y borrar los datos guardados.':'Memoria desactivada. Esta conversación mantiene su contexto sin guardarse en tu historial.'));
+   controls.append(button(consent===true?'Guardar preferencias':'Activar memoria y guardar preferencias',async()=>{await write(true,messages,input.value);status.textContent='Preferencias guardadas.';}));
+   if(consent===true)controls.append(button('Desactivar memoria y borrar datos',async()=>{await write(false,[],'');render(true);status.textContent='Memoria desactivada y datos borrados.';}));
    controls.append(button('Ver historial',async()=>{const list=el('div');list.className='saved-history';for(const message of messages){if(typeof message.text==='string')list.append(el('p',`${message.role==='user'?'Tú':'Findixi'}: ${message.text}`));}controls.append(list);}));
-   controls.append(button('Borrar historial',async()=>{await write(true,[],preferences);sessionMessages.length=0;render(true);status.textContent='Historial borrado.';}));
+   controls.append(button('Borrar historial',async()=>{await write(consent===true,[],preferences);render(true);status.textContent='Historial borrado.';}));
    controls.append(button('Cerrar',async()=>{container.hidden=true;}));
   }else container.hidden=true;
  }
  async function afterReply(question,reply){
   await api.ready;
-  if(!user||!loaded)return;
-  const pair=[{role:'user',text:question.slice(0,1000)},{role:'assistant',text:reply.slice(0,1500)}];sessionMessages.push(...pair);
+  if(!user||!loaded||consent!==true)return;
+  const pair=[{role:'user',text:question.slice(0,1000)},{role:'assistant',text:reply.slice(0,1500)}];
   {try{await write(true,[...messages,...pair],preferences);}catch{container.hidden=false;status.textContent='Esta respuesta no se pudo guardar en el historial.';}}
  }
  api.ready=(async()=>{
-  const {data:{session}}=await supabase.auth.getSession();user=session?.user;if(!user)return;
-  const [profile,memory]=await Promise.all([supabase.from('usuarios').select('nombre').eq('id',user.id).maybeSingle(),supabase.from('fe_user_memory').select('consent,messages,preferences').eq('user_id',user.id).maybeSingle()]);
+  const {data:{session}}=await client.auth.getSession();user=session?.user;if(!user)return;
+  const [profile,memory]=await Promise.all([client.from('usuarios').select('nombre').eq('id',user.id).maybeSingle(),client.from('fe_user_memory').select('consent,messages,preferences').eq('user_id',user.id).maybeSingle()]);
   api.name=String(profile.data?.nombre||'').trim().split(/\s+/)[0];
   if(memory.error)return;
-  if(memory.data){consent=memory.data.consent;messages=memory.data.messages||[];preferences=memory.data.preferences||'';}loaded=true;
+  if(memory.data){consent=memory.data.consent===true;messages=consent&&Array.isArray(memory.data.messages)?memory.data.messages.filter(m=>m&&['user','assistant'].includes(m.role)&&typeof m.text==='string').slice(-100).map(m=>({role:m.role,text:m.text.slice(0,1500)})):[];preferences=consent?String(memory.data.preferences||'').slice(0,1000):'';}loaded=true;
  })().catch(()=>{});
- supabase.auth.onAuthStateChange((event,session)=>{if(user&&session?.user.id!==user.id){user=null;messages=[];sessionMessages.length=0;api.name='';container.hidden=true;controls.replaceChildren();}});
+ client.auth.onAuthStateChange((event,session)=>{if(user&&session?.user.id!==user.id){user=null;messages=[];api.name='';container.hidden=true;controls.replaceChildren();}});
  return api;
 }

@@ -1,0 +1,14 @@
+
+> qa:web-public
+> node tools/check-web-public-smoke.mjs
+
+[web-public][smoke] OK: No hay top-level await de runtime config en supabaseClient.
+[web-public][smoke] OK: renderComidaCarousel inicializa una sola vez en index.
+[web-public][smoke] OK: renderJangueoCarousel inicializa una sola vez en index.
+[web-public][smoke] OK: renderEventosCarousel inicializa una sola vez en index.
+[web-public][smoke] OK: initI18n sin duplicados en index.
+[web-public][smoke] OK: Redirect de funciones valido en public/netlify.toml.
+[web-public][smoke] OK: public/js/categoriasIndex.js contiene init seguro por readyState.
+[web-public][smoke] OK: public/js/areasIndex.js contiene init seguro por readyState.
+[web-public][smoke] OK: public/js/especialesBanner.js contiene init seguro por readyState.
+[web-public][smoke] Resultado: PASS
