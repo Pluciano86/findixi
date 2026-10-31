@@ -46,7 +46,8 @@ function prepararEstadoActual(horarios) {
   let abierto = false;
   let cierre = null;
 
-  const estaDisponible = (horario) => horario && !horario.cerrado && !horario.cerradoTemporalmente && !horario.abiertoSiempre;
+  const estaDisponible = (horario) => horario && !horario.cerrado && !horario.cerradoTemporalmente &&
+    !horario.abiertoSiempre && horario.apertura && horario.cierre;
 
   if (hoyHorario) {
     if (hoyHorario.abiertoSiempre && !hoyHorario.cerradoTemporalmente) {
@@ -77,7 +78,64 @@ function prepararEstadoActual(horarios) {
   return { abierto, cierre, diaActual, horaActual };
 }
 
-export async function renderHorariosLugar(idLugar, nombreLugar = '') {
+function normalizarTexto(value = '') {
+  return String(value || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+}
+
+function nivelCertezaHorario(lugar, horarios) {
+  if (!horarios?.length) return 'sin_datos';
+  const certeza = normalizarTexto(lugar?.certeza_horario || '');
+  const mensaje = normalizarTexto(lugar?.fe_mensaje_horario || '');
+  if (
+    mensaje.includes('no confirmado') ||
+    certeza.includes('inferid') ||
+    certeza.includes('no_confirmado') ||
+    certeza.includes('conflicto')
+  ) return 'tentativo';
+  if (
+    certeza.includes('municipal') ||
+    certeza.includes('operador') ||
+    certeza.includes('publicado')
+  ) return 'confirmado';
+  return 'sin_datos';
+}
+
+function actualizarResumenHorario({ estadoHorario, iconoEstado, textoEstado, titulo, detalle = '', color = 'gray' }) {
+  const colores = {
+    green: ['text-green-600', 'text-green-500'],
+    red: ['text-red-600', 'text-red-500'],
+    amber: ['text-amber-700', 'text-amber-600'],
+    orange: ['text-orange-700', 'text-orange-600'],
+    gray: ['text-gray-600', 'text-gray-400'],
+    blue: ['text-blue-600', 'text-blue-500'],
+  };
+  const [textoColor, iconoColor] = colores[color] || colores.gray;
+
+  if (estadoHorario) {
+    estadoHorario.replaceChildren();
+    const principal = document.createElement('p');
+    principal.className = `text-lg font-semibold ${textoColor}`;
+    principal.textContent = titulo;
+    estadoHorario.appendChild(principal);
+    if (detalle && detalle !== titulo) {
+      const secundario = document.createElement('p');
+      secundario.className = 'text-sm text-gray-600 mt-1';
+      secundario.textContent = detalle;
+      estadoHorario.appendChild(secundario);
+    }
+  }
+  if (iconoEstado && textoEstado) {
+    iconoEstado.className = `fa-regular fa-clock ${iconoColor} text-2xl`;
+    textoEstado.className = `text-sm ${textoColor} font-medium text-center`;
+    textoEstado.textContent = titulo;
+  }
+}
+
+export async function renderHorariosLugar(idLugar, nombreLugar = '', lugar = {}) {
   const tituloHorario = document.getElementById('tituloHorario');
   const estadoHorario = document.getElementById('estadoHorario');
   const tablaHorarios = document.getElementById('tablaHorarios');
@@ -94,15 +152,21 @@ export async function renderHorariosLugar(idLugar, nombreLugar = '') {
     .eq('idLugar', idLugar)
     .order('diaSemana', { ascending: true });
 
-  if (error || !horarios || horarios.length === 0) {
-    if (estadoHorario) {
-      estadoHorario.innerHTML = `<p class="text-base text-gray-500">Horario no disponible.</p>`;
-    }
-    if (iconoEstado && textoEstado) {
-      iconoEstado.className = 'fa-regular fa-clock text-gray-400 text-4xl';
-    textoEstado.className = 'text-sm text-gray-500 font-medium text-center';
-      textoEstado.textContent = 'Horario no disponible';
-    }
+  const estadoOperativo = normalizarTexto(lugar?.estado_operativo || '');
+  const temporalmenteCerrado = lugar?.cerradoTemporalmente || estadoOperativo === 'temporarily_closed';
+  const nivel = nivelCertezaHorario(lugar, horarios);
+
+  if (error || nivel === 'sin_datos') {
+    const mensaje = temporalmenteCerrado
+      ? (lugar.fe_mensaje_estado || 'Posiblemente cerrado temporalmente')
+      : (lugar.fe_mensaje_horario || 'Horario no identificado');
+    actualizarResumenHorario({
+      estadoHorario,
+      iconoEstado,
+      textoEstado,
+      titulo: mensaje,
+      color: temporalmenteCerrado ? 'orange' : 'gray',
+    });
     if (tablaHorarios) tablaHorarios.innerHTML = '';
     return;
   }
@@ -132,26 +196,32 @@ export async function renderHorariosLugar(idLugar, nombreLugar = '') {
     }
   }
 
-  if (estadoHorario) {
-    estadoHorario.innerHTML = `
-      <p class="text-xl font-semibold ${abierto ? 'text-green-600' : 'text-red-600'}">
-        ${abierto ? 'Abierto Ahora' : 'Cerrado Ahora'}
-      </p>
-      ${mensajeEstado ? `<p class="text-sm text-gray-600 mt-1">${mensajeEstado}</p>` : ''}
-    `;
+  let tituloEstado = abierto ? 'Abierto ahora' : 'Cerrado ahora';
+  let colorEstado = abierto ? 'green' : 'red';
+  let detalleEstado = mensajeEstado;
+
+  if (temporalmenteCerrado) {
+    tituloEstado = lugar.fe_mensaje_estado || 'Posiblemente cerrado temporalmente';
+    colorEstado = 'orange';
+    detalleEstado = lugar.fe_mensaje_horario || mensajeEstado;
+  } else if (nivel === 'tentativo') {
+    tituloEstado = abierto
+      ? 'Posiblemente abierto · No confirmado'
+      : 'Posiblemente cerrado · No confirmado';
+    colorEstado = 'amber';
+    detalleEstado = lugar.fe_mensaje_horario || mensajeEstado;
+  } else if (lugar?.fe_mensaje_horario) {
+    detalleEstado = lugar.fe_mensaje_horario;
   }
 
-  if (iconoEstado && textoEstado) {
-    if (abierto) {
-      iconoEstado.className = 'fa-regular fa-clock text-green-500 text-2xl slow-spin';
-      textoEstado.className = 'text-sm text-green-600 font-medium text-center';
-      textoEstado.textContent = 'Abierto Ahora';
-    } else {
-      iconoEstado.className = 'fa-regular fa-clock text-red-500 text-2xl';
-      textoEstado.className = 'text-sm text-red-600 font-medium text-center';
-      textoEstado.textContent = 'Cerrado Ahora';
-    }
-  }
+  actualizarResumenHorario({
+    estadoHorario,
+    iconoEstado,
+    textoEstado,
+    titulo: tituloEstado,
+    detalle: detalleEstado,
+    color: colorEstado,
+  });
 
   if (tablaHorarios) {
     tablaHorarios.innerHTML = horarios
@@ -164,8 +234,11 @@ export async function renderHorariosLugar(idLugar, nombreLugar = '') {
           ? 'Abierto las 24 horas'
           : formatearHorario(h.apertura, h.cierre, cerrado);
 
+        const colorHoy = temporalmenteCerrado || nivel === 'tentativo'
+          ? 'bg-amber-500'
+          : abierto ? 'bg-green-500' : 'bg-red-500';
         const baseClases = esHoy
-          ? `text-white ${abierto ? 'bg-green-500' : 'bg-red-500'}`
+          ? `text-white ${colorHoy}`
           : 'text-gray-700';
 
         return `

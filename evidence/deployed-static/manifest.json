@@ -1,0 +1,76 @@
+[
+  {
+    "path": "js/experience.js",
+    "sha256": "9fcde3005022e850a45d1b4937e1df1069d73ed5430c60f5c231b6eacdf248a7",
+    "matches_base_commit": true,
+    "matches_working_copy_at_capture": false,
+    "captured_at": "2026-10-31T21:37:18.716194+00:00"
+  },
+  {
+    "path": "js/experienceMemory.js",
+    "sha256": "09fa563b568c7d0f2b1ed61668f4d17f99bdd6ab6f029961fcc6bb4d5e0aeabe",
+    "matches_base_commit": true,
+    "matches_working_copy_at_capture": false,
+    "captured_at": "2026-10-31T21:37:19.421839+00:00"
+  },
+  {
+    "path": "js/lugaresCercanos.js",
+    "sha256": "3232630c3d6bcd7817c53d27d070f9e99a6a3b909c947c1e49a31764ccd58dd1",
+    "matches_base_commit": true,
+    "matches_working_copy_at_capture": true,
+    "captured_at": "2026-10-31T21:37:20.016728+00:00"
+  },
+  {
+    "path": "js/cardLugarSlide.js",
+    "sha256": "4743026b8e079c0c5abd52e41234ea16f114464dfbd69839ded7c1c1ff046d76",
+    "matches_base_commit": true,
+    "matches_working_copy_at_capture": true,
+    "captured_at": "2026-10-31T21:37:20.662778+00:00"
+  },
+  {
+    "path": "js/listadoLugares.js",
+    "error": "HTTPError"
+  },
+  {
+    "path": "js/perfilLugar.js",
+    "sha256": "3562a12181acf39eb0c9dcd48f1b6a0033f5d94e17723b99441465a77ba341d0",
+    "matches_base_commit": false,
+    "matches_working_copy_at_capture": false,
+    "captured_at": "2026-10-31T21:37:24.751355+00:00"
+  },
+  {
+    "path": "js/lugares.js",
+    "sha256": "bbb56c96830d000a89831195ab7e6066688c3e438882b9621a1472f737f48e56",
+    "matches_base_commit": false,
+    "matches_working_copy_at_capture": false,
+    "captured_at": "2026-10-31T21:44:44.986036+00:00"
+  },
+  {
+    "path": "js/horariosLugar.js",
+    "sha256": "08a3042f1cf966f4f824ba4396ac7bb3f3af2b67d42f6759f23e73f2be0216a4",
+    "matches_base_commit": false,
+    "matches_working_copy_at_capture": false,
+    "captured_at": "2026-10-31T21:44:46.007208+00:00"
+  },
+  {
+    "path": "js/galeriaLugar.js",
+    "sha256": "79acd6eb0d26a8a1c6390611049edc0f5303a7006989626035c50b4993cf485b",
+    "matches_base_commit": true,
+    "matches_working_copy_at_capture": true,
+    "captured_at": "2026-10-31T21:44:47.499889+00:00"
+  },
+  {
+    "path": "listadoLugares.html",
+    "sha256": "77e836892ad1f5538768f0ae03035968ba0728b904af6644027092a62329c73f",
+    "matches_base_commit": true,
+    "matches_working_copy_at_capture": true,
+    "captured_at": "2026-10-31T21:44:49.632932+00:00"
+  },
+  {
+    "path": "perfilLugar.html",
+    "sha256": "1d01fbf87b97c13afbb82975e0f92c646aaadba90595c2e640f64f6a8cb7f98b",
+    "matches_base_commit": false,
+    "matches_working_copy_at_capture": false,
+    "captured_at": "2026-10-31T21:44:51.507145+00:00"
+  }
+]

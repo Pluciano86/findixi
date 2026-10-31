@@ -78,14 +78,67 @@ function esLugarGratis(lugar) {
 }
 
 function formatPrecioListado(lugar) {
+  const mensajeFrontend = String(lugar?.fe_mensaje_admision || '').trim();
+  if (mensajeFrontend) {
+    if (mensajeFrontend.toUpperCase() === 'GRATIS') return t('area.gratis');
+    return mensajeFrontend;
+  }
   if (esLugarGratis(lugar)) return t('area.gratis');
   const raw = String(lugar?.precioEntrada || '').trim();
-  if (!raw) return 'Precio no disponible';
+  if (!raw) return 'Costo de entrada no identificado';
   const numeric = Number(raw.replace(/[^0-9.-]/g, ''));
-  if (Number.isFinite(numeric)) {
+  if (Number.isFinite(numeric) && numeric > 0) {
     return numeric.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
   }
+  if (Number.isFinite(numeric) && numeric <= 0) return 'Costo de entrada no identificado';
   return raw;
+}
+
+function nivelCertezaHorario(lugar, horario) {
+  if (!horario) return 'sin_datos';
+  const certeza = normalizarTexto(lugar?.certeza_horario || '');
+  const mensaje = normalizarTexto(lugar?.fe_mensaje_horario || '');
+  if (
+    mensaje.includes('no confirmado') ||
+    certeza.includes('inferid') ||
+    certeza.includes('no_confirmado') ||
+    certeza.includes('conflicto')
+  ) return 'tentativo';
+  if (
+    certeza.includes('municipal') ||
+    certeza.includes('operador') ||
+    certeza.includes('publicado')
+  ) return 'confirmado';
+  return 'sin_datos';
+}
+
+function resolverEstadoListado(lugar) {
+  const estadoOperativo = normalizarTexto(lugar?.estado_operativo || '');
+  if (lugar?.cerradoTemporalmente || estadoOperativo === 'temporarily_closed') {
+    return {
+      texto: lugar.fe_mensaje_estado || 'Posiblemente cerrado temporalmente',
+      color: 'text-orange-600',
+      icono: 'fa-solid fa-triangle-exclamation',
+    };
+  }
+  if (lugar?.estado === 'siempre abierto' || lugar?.abiertoSiempre) {
+    return { texto: 'Abierto siempre', color: 'text-blue-600', icono: 'fa-solid fa-infinity' };
+  }
+  if (lugar?.estadoHorarioNivel === 'confirmado') {
+    return lugar.abiertoAhora
+      ? { texto: 'Abierto ahora', color: 'text-green-600', icono: 'fa-regular fa-clock' }
+      : { texto: 'Cerrado ahora', color: 'text-red-600', icono: 'fa-regular fa-clock' };
+  }
+  if (lugar?.estadoHorarioNivel === 'tentativo') {
+    return lugar.abiertoAhora
+      ? { texto: 'Posiblemente abierto · No confirmado', color: 'text-amber-600', icono: 'fa-regular fa-clock' }
+      : { texto: 'Posiblemente cerrado · No confirmado', color: 'text-amber-600', icono: 'fa-regular fa-clock' };
+  }
+  return {
+    texto: lugar?.fe_mensaje_horario || 'Horario no identificado',
+    color: 'text-gray-500',
+    icono: 'fa-regular fa-clock',
+  };
 }
 
 function esLugarTipoMall(lugar) {
@@ -206,27 +259,11 @@ function crearCardLugar(lugar) {
   const portadaUrl = portadaRaw || PLACEHOLDER_LUGAR;
   const usaPlaceholder = portadaUrl === PLACEHOLDER_LUGAR;
 
-  let estadoTexto = '';
-  let estadoColor = '';
-  let estadoIcono = '';
-
-  if (lugar.estado === 'cerrado temporal') {
-    estadoTexto = 'Cerrado Temporalmente';
-    estadoColor = 'text-orange-500';
-    estadoIcono = 'fa-solid fa-triangle-exclamation';
-  } else if (lugar.estado === 'siempre abierto') {
-    estadoTexto = 'Abierto Siempre';
-    estadoColor = 'text-blue-600';
-    estadoIcono = 'fa-solid fa-infinity';
-  } else if (lugar.abiertoAhora === true) {
-    estadoTexto = 'Abierto Ahora';
-    estadoColor = 'text-green-600';
-    estadoIcono = 'fa-regular fa-clock';
-  } else {
-    estadoTexto = 'Cerrado Ahora';
-    estadoColor = 'text-red-600';
-    estadoIcono = 'fa-regular fa-clock';
-  }
+  const {
+    texto: estadoTexto,
+    color: estadoColor,
+    icono: estadoIcono,
+  } = resolverEstadoListado(lugar);
 
   link.innerHTML = `
     <div>
@@ -257,10 +294,10 @@ function crearCardLugar(lugar) {
       <div class="flex flex-wrap h-12 justify-center items-center gap-1 leading-[0.9] -mt-3 text-[#6e6e6e] italic font-light text-base">
         ${lugar.categorias?.map(c => `<span>${c}</span>`).join(',') || ''}
       </div>
-      <div class="flex justify-center items-center gap-1 ${estadoColor} -mt-2 font-medium mb-1 text-base">
+      <div class="flex min-h-12 justify-center items-center gap-1 ${estadoColor} -mt-2 px-2 font-medium mb-1 text-sm leading-tight">
         <i class="${estadoIcono}"></i> ${estadoTexto}
       </div>
-      <div class="flex justify-center items-center gap-1 font-medium mb-1 text-sm text-orange-600">
+      <div class="flex min-h-9 justify-center items-center gap-1 px-2 font-medium mb-1 text-sm text-orange-600 leading-tight">
         <i class="fa-solid fa-tag"></i> ${formatPrecioListado(lugar)}
       </div>
       <div class="flex justify-center items-center gap-1 font-medium mb-1 text-sm text-[#3ea6c4]">
@@ -357,11 +394,11 @@ async function cargarLugares({ municipioFiltro = null } = {}) {
 
   lugares.forEach(lugar => {
     const categoriasLugar = categoriasRel?.filter(c => c.idLugar === lugar.id) || [];
-    const categoriasNombre = categoriasLugar.map(c => c.categoria?.nombre).filter(Boolean);
-    if (categoriasNombre.length === 0 && lugar.categoria) {
-      categoriasNombre.push(String(lugar.categoria).trim());
-    }
-    lugar.categorias = categoriasNombre;
+    const categoriasNombre = [
+      lugar.categoria_principal,
+      ...categoriasLugar.map(c => c.categoria?.nombre),
+    ].map((categoria) => String(categoria || '').trim()).filter(Boolean);
+    lugar.categorias = [...new Set(categoriasNombre)];
     lugar.idCategorias = categoriasLugar.map(c => c.categoria?.idCategoria).filter(Boolean);
   });
 
@@ -408,7 +445,8 @@ lugares.forEach(lugar => {
   lugares.forEach(lugar => {
   const horario = horarios?.find(h => h.idLugar === lugar.id);
   if (horario) {
-    if (horario.cerradoTemporal) {
+    lugar.estadoHorarioNivel = nivelCertezaHorario(lugar, horario);
+    if (horario.cerradoTemporalmente) {
       lugar.estado = 'cerrado temporal';
       lugar.abiertoAhora = false;
     } else if (horario.abiertoSiempre) {
@@ -425,10 +463,11 @@ lugares.forEach(lugar => {
       lugar.abiertoAhora = horaActual >= horaApertura && horaActual < horaCierre;
     } else {
       // Si no hay hora definida
-      lugar.abiertoAhora = false;
+      lugar.abiertoAhora = null;
     }
   } else {
-    lugar.abiertoAhora = false;
+    lugar.estadoHorarioNivel = 'sin_datos';
+    lugar.abiertoAhora = null;
   }
 });
 

@@ -20,6 +20,8 @@ const btnFavorito = document.getElementById('btnFavorito');
 const estadoHorarioIcono = document.querySelector('#estadoHorarioContainer i');
 const estadoHorarioTexto = document.querySelector('#estadoHorarioContainer p');
 const fuenteDatosLugarEl = document.getElementById('fuenteDatosLugar');
+const verificacionDatosLugarEl = document.getElementById('verificacionDatosLugar');
+const creditoImagenLugarEl = document.getElementById('creditoImagenLugar');
 const btnSugerirCambioLugar = document.getElementById('btnSugerirCambioLugar');
 const modalSugerenciaLugar = document.getElementById('modalSugerenciaLugar');
 const formSugerenciaLugar = document.getElementById('formSugerenciaLugar');
@@ -264,6 +266,112 @@ function aplicarColoresLugar(colorPrimario, colorSecundario) {
   if (colorSecundario) root.style.setProperty('--lugar-color-secundario', colorSecundario);
 }
 
+function mensajeAdmisionLugar(lugar) {
+  const mensaje = String(lugar?.fe_mensaje_admision || '').trim();
+  if (mensaje) return mensaje;
+  const esGratis = [true, 'true', 1, '1'].includes(lugar?.gratis);
+  if (esGratis) return 'GRATIS';
+  const raw = String(lugar?.precioEntrada || '').trim();
+  if (!raw) return 'Costo de entrada no identificado';
+  const monto = Number(raw.replace(/[^0-9.-]/g, ''));
+  if (Number.isFinite(monto) && monto > 0) {
+    return monto.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+  }
+  if (Number.isFinite(monto)) return 'Costo de entrada no identificado';
+  return raw;
+}
+
+function renderAdmisionLugar(lugar) {
+  if (!precioEl) return;
+  const mensaje = mensajeAdmisionLugar(lugar);
+  const esGratisConfirmado = mensaje.toUpperCase() === 'GRATIS';
+  const esGratisInferido = mensaje.toUpperCase().startsWith('GRATIS');
+  const color = esGratisConfirmado ? 'text-green-600' : esGratisInferido ? 'text-amber-600' : 'text-gray-600';
+  precioEl.className = `flex items-center justify-center gap-2 px-4 text-base ${color}`;
+  precioEl.replaceChildren();
+  const icono = document.createElement('i');
+  icono.className = 'fas fa-ticket';
+  const texto = document.createElement('span');
+  texto.textContent = mensaje;
+  precioEl.append(icono, texto);
+}
+
+function renderFuenteLugar(lugar) {
+  if (!fuenteDatosLugarEl) return;
+  fuenteDatosLugarEl.replaceChildren();
+
+  const tipo = String(lugar?.fuente_tipo || '').toLowerCase();
+  const fuente = String(lugar?.fuente_principal || '').trim();
+  const esMunicipal = tipo.includes('municipal');
+  const prefijo = esMunicipal && lugar?.fuente_aprobada
+    ? 'Fuente oficial municipal'
+    : fuente
+      ? 'Fuente de información'
+      : 'Información heredada; pendiente de verificación';
+
+  fuenteDatosLugarEl.append(document.createTextNode(prefijo));
+  if (fuente) {
+    let urlValida = false;
+    try {
+      const url = new URL(fuente);
+      urlValida = url.protocol === 'https:' || url.protocol === 'http:';
+    } catch {
+      urlValida = false;
+    }
+    if (urlValida) {
+      const enlace = document.createElement('a');
+      enlace.href = fuente;
+      enlace.target = '_blank';
+      enlace.rel = 'noopener noreferrer';
+      enlace.className = 'ml-1 underline font-medium';
+      enlace.textContent = fuente.includes('visitponce.com') ? 'Visit Ponce' : 'Ver fuente';
+      fuenteDatosLugarEl.append(document.createTextNode(': '), enlace);
+    }
+  }
+  if (lugar?.fecha_consulta) {
+    fuenteDatosLugarEl.append(document.createTextNode(` · consultada ${lugar.fecha_consulta}`));
+  }
+
+  if (verificacionDatosLugarEl) {
+    const estados = {
+      verificado_fuente_aprobada: 'Información verificada con una fuente aprobada',
+      parcial: 'Información parcialmente verificada',
+      no_verificado: 'Información no confirmada',
+    };
+    const estado = estados[lugar?.verification_status] || 'Nivel de verificación no identificado';
+    verificacionDatosLugarEl.textContent = estado;
+  }
+
+  if (creditoImagenLugarEl) {
+    const credito = String(lugar?.imagen_credito || '').trim();
+    const fuenteImagen = String(lugar?.imagen_fuente || '').trim();
+    creditoImagenLugarEl.replaceChildren();
+    if (credito) creditoImagenLugarEl.append(document.createTextNode(`Crédito de imagen: ${credito}`));
+    if (fuenteImagen) {
+      let urlImagenValida = false;
+      try {
+        const url = new URL(fuenteImagen);
+        urlImagenValida = url.protocol === 'https:' || url.protocol === 'http:';
+      } catch {
+        urlImagenValida = false;
+      }
+      if (urlImagenValida) {
+        const enlaceImagen = document.createElement('a');
+        enlaceImagen.href = fuenteImagen;
+        enlaceImagen.target = '_blank';
+        enlaceImagen.rel = 'noopener noreferrer';
+        enlaceImagen.className = 'underline font-medium';
+        enlaceImagen.textContent = 'Ver fuente de la imagen';
+        if (credito) creditoImagenLugarEl.append(document.createTextNode(' · '));
+        creditoImagenLugarEl.appendChild(enlaceImagen);
+      } else if (!credito) {
+        creditoImagenLugarEl.textContent = `Fuente de imagen: ${fuenteImagen}`;
+      }
+    }
+    creditoImagenLugarEl.classList.toggle('hidden', !credito && !fuenteImagen);
+  }
+}
+
 async function sincronizarFavoritoLugar(lugarId) {
   if (!usuarioId) {
     lugarFavorito = false;
@@ -413,6 +521,29 @@ async function cargarPerfilLugar() {
   abiertoSiempre,
   gratis,
   precioEntrada,
+  cerradoTemporalmente,
+  categoria_principal,
+  subcategoria,
+  categorias_secundarias,
+  certeza_admision,
+  certeza_horario,
+  horario_semanal,
+  estado_operativo,
+  certeza_estado,
+  fuente_principal,
+  fuentes_adicionales,
+  fuente_tipo,
+  fuente_aprobada,
+  fecha_consulta,
+  imagen_fuente,
+  imagen_credito,
+  tiene_foto_real,
+  imagen_estado,
+  verification_status,
+  notas_editoriales,
+  fe_mensaje_admision,
+  fe_mensaje_horario,
+  fe_mensaje_estado,
   activo
 `)
   .eq('id', idLugar)
@@ -434,37 +565,16 @@ async function cargarPerfilLugar() {
     lugarActual = lugar;
 
     nombreEl.textContent = lugar.nombre || 'Lugar sin nombre';
-    if (fuenteDatosLugarEl) {
-      fuenteDatosLugarEl.textContent = 'Fuente principal: Google Places. Si ves errores, envía una sugerencia.';
-    }
+    renderFuenteLugar(lugar);
 
-    const categorias = await cargarCategoriasLugar(lugar.id);
+    const categoriasRelacionadas = await cargarCategoriasLugar(lugar.id);
+    const categorias = [...new Set([
+      lugar.categoria_principal,
+      ...categoriasRelacionadas,
+    ].map((categoria) => String(categoria || '').trim()).filter(Boolean))];
     renderCategorias(categorias);
 
-    if (precioEl) {
-      precioEl.innerHTML = '';
-      precioEl.className = 'hidden';
-
-      const esGratis = lugar.gratis === true ||
-        lugar.gratis === 'true' ||
-        lugar.gratis === 1 ||
-        lugar.gratis === '1';
-
-      if (esGratis) {
-        precioEl.className = 'flex items-center justify-center gap-2 text-base text-green-500';
-        precioEl.innerHTML = `<i class="fas fa-ticket text-green-500"></i><span>Entrada Gratis</span>`;
-      } else if (lugar.precioEntrada !== null && lugar.precioEntrada !== undefined && `${lugar.precioEntrada}`.trim() !== '') {
-        const monto = Number(lugar.precioEntrada);
-        const precioFormat = Number.isFinite(monto)
-          ? monto.toLocaleString('en-US', { style: 'currency', currency: 'USD' })
-          : `$${String(lugar.precioEntrada).replace(/^[^0-9]+/, '')}`;
-        precioEl.className = 'flex items-center justify-center gap-2 text-2xl text-green-500';
-        precioEl.innerHTML = `<i class="fas fa-ticket text-green-500"></i><span>Entrada: ${precioFormat}</span>`;
-      } else {
-        precioEl.className = 'flex items-center justify-center gap-2 text-base text-gray-500';
-        precioEl.innerHTML = `<i class="fas fa-ticket text-gray-400"></i><span>Precio no disponible</span>`;
-      }
-    }
+    renderAdmisionLugar(lugar);
 
     const direccion = lugar.direccion?.trim();
     direccionEl.textContent = direccion || 'Dirección no disponible';
@@ -506,7 +616,7 @@ async function cargarPerfilLugar() {
     actualizarDescripcion(lugar.nombre || 'Lugar', descripcionTraducida);
 
     await cargarGaleriaLugar(lugar.id, lugar.imagen);
-    await renderHorariosLugar(lugar.id, lugar.nombre || 'Lugar');
+    await renderHorariosLugar(lugar.id, lugar.nombre || 'Lugar', lugar);
 
     if (!lugar.activo) {
       if (estadoHorarioIcono) {
