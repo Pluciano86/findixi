@@ -33,11 +33,29 @@ export function createExperienceMemory(container, {client = supabase} = {}) {
   await api.ready;
   if(!user||!loaded||consent!==true)return;
   const pair=[{role:'user',text:question.slice(0,1000)},{role:'assistant',text:reply.slice(0,1500)}];
-  {try{await write(true,[...messages,...pair],preferences);}catch{container.hidden=false;status.textContent='Esta respuesta no se pudo guardar en el historial.';}}
+  try{
+   const userId=user.id;
+   const {data:{session}}=await client.auth.getSession();
+   if(session?.user.id!==userId||user?.id!==userId)return;
+   const {data:current,error}=await client.from('fe_user_memory').select('consent,messages').eq('user_id',userId).maybeSingle();
+   if(error)throw error;
+   if(current?.consent!==true){consent=false;messages=[];preferences='';return;}
+   const saved=Array.isArray(current.messages)?current.messages.filter(m=>m&&['user','assistant'].includes(m.role)&&typeof m.text==='string').slice(-100).map(m=>({role:m.role,text:m.text.slice(0,1500)})):[];
+   const next=[...saved,...pair].slice(-100);
+   // A stale tab may never reactivate consent. The conditional UPDATE also
+   // handles revocation between the read above and the write below.
+   const result=await client.from('fe_user_memory').update({messages:next,updated_at:new Date().toISOString()}).eq('user_id',userId).eq('consent',true).select('user_id');
+   if(result.error)throw result.error;
+   if(user?.id!==userId)return;
+   if(!result.data?.length){consent=false;messages=[];preferences='';return;}
+   messages=next;
+  }catch{container.hidden=false;status.textContent='Esta respuesta no se pudo guardar en el historial.';}
  }
  api.ready=(async()=>{
   const {data:{session}}=await client.auth.getSession();user=session?.user;if(!user)return;
+  const initialUserId=user.id;
   const [profile,memory]=await Promise.all([client.from('usuarios').select('nombre').eq('id',user.id).maybeSingle(),client.from('fe_user_memory').select('consent,messages,preferences').eq('user_id',user.id).maybeSingle()]);
+  if(user?.id!==initialUserId)return;
   api.name=String(profile.data?.nombre||'').trim().split(/\s+/)[0];
   if(memory.error)return;
   if(memory.data){consent=memory.data.consent===true;messages=consent&&Array.isArray(memory.data.messages)?memory.data.messages.filter(m=>m&&['user','assistant'].includes(m.role)&&typeof m.text==='string').slice(-100).map(m=>({role:m.role,text:m.text.slice(0,1500)})):[];preferences=consent?String(memory.data.preferences||'').slice(0,1000):'';}loaded=true;

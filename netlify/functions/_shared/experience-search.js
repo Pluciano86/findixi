@@ -87,6 +87,11 @@ export function indoorEvidence(row) {
   if (/\b(?:sin|no tiene|no hay|no cuenta con) (?:area |espacio )?(?:interior|cubiert[oa]|techo)\b|\bal aire libre\b/.test(text)) return false;
   return /\b(?:bajo techo|area interior|espacio interior|salon interior|espacio cubierto|area cubierta)\b/.test(text) ? true : null;
 }
+export function outdoorEvidence(row) {
+ const text=normalize([row.descripcion,...(row.amenidades||[])].join(' '));
+ if(/\b(?:sin|no tiene|no hay|no cuenta con) (?:area |espacio )?exterior\b/.test(text))return false;
+ return /\b(?:al aire libre|area exterior|espacio exterior)\b/.test(text)?true:null;
+}
 export function searchCandidates(rows, type, c, { origin = null, now = new Date(), question = '', hours = [] } = {}) {
   const clock = prClock(now), reasons = new Set(), all = [];
   const terms = normalize(question).split(' ').filter(t => t.length > 3 && !['quiero','puedo','hacer','para','como','donde','mejor','opciones','lugar','comer','ponce','hoy','manana'].includes(t));
@@ -94,8 +99,8 @@ export function searchCandidates(rows, type, c, { origin = null, now = new Date(
     if (row.activo === false || row.cerradoTemporalmente === true) continue;
     const text = normalize([row.nombre,row.descripcion,...(row.amenidades||[]),...(row.experience?.tipos_cocina||[])].join(' '));
     if ((c.excluir_terminos || []).some(t => excludesPhrase(text,t))) continue;
-    const indoor = indoorEvidence(row), price = knownEntryPrice(row,type);
-    if (c.ambiente === 'interior' && indoor !== true || c.ambiente === 'exterior' && indoor !== false) { reasons.add('ambiente'); continue; }
+    const indoor = indoorEvidence(row), outdoor=outdoorEvidence(row), price = knownEntryPrice(row,type);
+    if (c.ambiente === 'interior' && indoor !== true || c.ambiente === 'exterior' && outdoor !== true) { reasons.add('ambiente'); continue; }
     if (c.solo_gratis && price !== 0) { reasons.add('precio'); continue; }
     if (c.presupuesto_max !== null) {
       // Different child tariffs and fees prevent a reliable group total. Only

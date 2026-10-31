@@ -48,7 +48,7 @@ npm run build:experience:local
 git diff --check
 ```
 
-La suite completa pasó **104 pruebas**, sin fallos ni omisiones. Incluye siete escenarios de endpoint con conversaciones de varios turnos, privacidad del historial, correcciones de ubicación, presupuesto, techo, exclusiones, horarios nocturnos, fechas y comedia, fallos del proveedor, firma y vencimiento de sesión, consultas de solo lectura y validación del esquema. Los escenarios de endpoint usan respuestas de modelo y base de datos controladas: verifican el recorrido del código, **no la comprensión de OpenAI real**. Los ejemplos guardados en `evidence/conversations/` lo declaran expresamente. Otra prueba usa las 230 filas reales descargadas en lectura para comprobar el conjunto de 229 y las reglas de certeza.
+La suite completa inicial pasó **104 pruebas**, sin fallos ni omisiones. Incluye siete escenarios de endpoint con conversaciones de varios turnos, privacidad del historial, correcciones de ubicación, presupuesto, techo, exclusiones, horarios nocturnos, fechas y comedia, fallos del proveedor, firma y vencimiento de sesión, consultas de solo lectura y validación del esquema. Los escenarios de endpoint usan respuestas de modelo y base de datos controladas: verifican el recorrido del código, **no la comprensión de OpenAI real**. Los ejemplos guardados en `evidence/conversations/` lo declaran expresamente. Otra prueba usa las 230 filas reales descargadas en lectura para comprobar el conjunto de 229 y las reglas de certeza.
 
 `qa:web-public` pasó. Se verificó sintaxis y ausencia de errores de whitespace. No hay comando de lint configurado en este repositorio. El empaquetador oficial `@netlify/zip-it-and-ship-it` 12.1.4 compiló las funciones localmente con esbuild. El comando de CLI intentó escribir su configuración global y recibió `EPERM`; se completó el mismo empaquetado con la biblioteca oficial, que no necesita modificar preferencias ni acceder a tokens. El comando reproducible requiere una instalación local de Netlify CLI que incluya ese empaquetador. No hubo despliegue.
 
@@ -56,21 +56,11 @@ Archivos de evidencia: `evidence/local-tests.tap`, `evidence/web-smoke.log`, `ev
 
 ## Puerta pendiente: conversaciones reales
 
-`tools/fe/evaluate-live.mjs` invoca el **código candidato local**, con OpenAI real y consultas de lectura de Findixi. No prueba por error la función antigua publicada. No guarda memoria, no despliega y no imprime credenciales ni tokens de sesión.
+El plan actualizado y acotado está en [fe-live-validation-plan.md](fe-live-validation-plan.md). La revisión adicional deja **118 pruebas locales aprobadas**, incluido el control de USD 0.50 y los casos de privacidad concurrente. Se propone una única pasada de cuatro conversaciones y diez turnos, con OpenAI real, catálogo público en instantánea y autenticación sintética. No necesita una sesión Findixi ni acceso a claves de Supabase. **No valida autenticación real, RLS, transporte de base de datos o la interfaz autenticada.**
 
-Se ejecutó únicamente su guardia de seguridad y terminó con código 2, sin llamadas a OpenAI. Para la ejecución real hace falta autorización de consumo y acceso autorizado a una sesión Findixi existente. No se crearon ni recuperaron credenciales nuevas. Las variables deben suministrarse al proceso por un canal seguro, sin pegarlas en conversaciones o comandos registrados:
+No se ha ejecutado consumo. El evaluador requiere autorización explícita y una clave OpenAI existente suministrada al proceso por un canal seguro. No hay clave disponible en el entorno actual. La revisión automática rechazó la lectura de todas las variables de Netlify por riesgo de exponer secretos ajenos; esa acción no se ejecutó ni se reintentó por otra vía. El valor efectivo del modelo en TEST continúa sin confirmar. El plan propone el valor predeterminado del código, `gpt-4.1-mini`, con precios oficiales verificados y sin sustitución automática si no está disponible.
 
-`SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `OPENAI_KEY` o `OPENAI_API_KEY`, `FE_EVAL_ACCESS_TOKEN`; opcionalmente `FE_OPENAI_MODEL`.
-
-Con autorización expresa y esas variables ya presentes:
-
-```sh
-FE_LIVE_EVAL_APPROVED=YES npm run eval:experience:live
-```
-
-El evaluador cubre familia/techo/presupuesto/exclusiones, aclaración de presupuesto total, negaciones/cambio de municipio y cercanía sin origen. Produce `evidence/live-evaluation.json`. Se deben revisar sus respuestas, latencia y cualquier fallo, corregir lo necesario y probar además la interfaz con sesión autenticada antes de declarar listo el motor. El modelo configurado se respeta; el valor predeterminado sigue siendo `gpt-4.1-mini`, sin imponer un modelo más caro.
-
-No se probó la interfaz publicada con el candidato ni el limitador real de Netlify. El piloto mantiene su restricción al sitio TEST y su límite existente de 10 consultas/minuto por IP/dominio. No se añadió cuota distribuida por usuario; un lanzamiento público amplio requiere revisar ese límite. Publicar en TEST o producción y hacer push siguen sin autorización.
+La interfaz publicada tampoco contiene el candidato; su comprobación autenticada sigue pendiente. El navegador mostró la pantalla de inicio de sesión. No se enviaron preguntas ni se ingresaron credenciales. El piloto conserva el sitio TEST y el límite existente de 10 consultas/minuto por IP/dominio. No se añadió cuota distribuida por usuario. Publicar y hacer push continúan sin autorización.
 
 ## Fuentes técnicas
 

@@ -5,7 +5,14 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 const lifetime = 2 * 60 * 60 * 1000;
 const sign = (value, secret) => createHmac('sha256', secret).update('findixi-fe-session-v1\0' + value).digest('base64url');
 export function sealSession(state, userId, secret, now = Date.now()) {
-  const value = Buffer.from(JSON.stringify({ v: 1, userId, expires: now + lifetime, state })).toString('base64url');
+  const bounded=structuredClone(state);
+  // Effective constraints live once at the top level; the interpreter reconstructs
+  // its previous-state view from that field. Never discard them to fit a token.
+  if(bounded.intent)delete bounded.intent.restricciones;
+  const encode=()=>Buffer.from(JSON.stringify({v:1,userId,expires:now+lifetime,state:bounded})).toString('base64url');
+  let value=encode();
+  while(value.length>22000&&Array.isArray(bounded.history)&&bounded.history.length){bounded.history.shift();value=encode();}
+  if(value.length>22000&&typeof bounded.lastReply==='string'){bounded.lastReply=bounded.lastReply.slice(0,240);value=encode();}
   if (value.length > 22000) throw new Error('session_too_large');
   return value + '.' + sign(value, secret);
 }

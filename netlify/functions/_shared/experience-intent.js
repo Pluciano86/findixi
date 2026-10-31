@@ -49,9 +49,12 @@ export async function interpretSearch({ apiKey, model = 'gpt-4.1-mini', question
     }),
   });
   if (!response.ok) throw new Error('engine_unavailable');
-  const payload = await response.json();
+  let payload;
+  try { payload = await response.json(); } catch { throw new Error('engine_invalid_response'); }
+  if(!payload||typeof payload!=='object')throw new Error('engine_invalid_response');
   if (payload.status !== 'completed') throw new Error('engine_incomplete');
-  const calls = payload.output?.filter(item=>item.type==='function_call') || [];
+  if(!Array.isArray(payload.output))throw new Error('engine_invalid_response');
+  const calls = payload.output.filter(item=>item&&item.type==='function_call');
   if (calls.length !== 1 || calls[0].name !== 'search_catalog' || typeof calls[0].arguments !== 'string' || calls[0].arguments.length > 14000) throw new Error('engine_invalid_response');
   let intent;
   try { intent = JSON.parse(calls[0].arguments); } catch { throw new Error('engine_invalid_response'); }

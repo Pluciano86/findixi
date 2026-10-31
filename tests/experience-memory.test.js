@@ -10,15 +10,20 @@ class Element {
 const allNodes=root=>[root,...root.children.filter(c=>c instanceof Element).flatMap(allNodes)];
 async function fixture(consent,run){
  const oldDocument=globalThis.document;globalThis.document={createElement:tag=>new Element(tag)};
- let session={user:{id:'u1'}},authChange,fail=false;
+ let session={user:{id:'u1'}},authChange,fail=false,beforeUpdate=null;
+ let stored=consent===null?null:{consent,messages:[{role:'user',text:'old private history'}],preferences:'old private preference'};
  const writes=[];
- const client={auth:{getSession:async()=>({data:{session}}),onAuthStateChange:fn=>{authChange=fn;}},from:table=>({select(){return this;},eq(){return this;},maybeSingle:async()=>({data:table==='usuarios'?{nombre:'Pedro'}:consent===null?null:{consent,messages:[{role:'user',text:'old private history'}],preferences:'old private preference'}}),upsert:async row=>{if(fail)return {error:new Error('offline')};writes.push(row);return {error:null};}})};
+ const client={auth:{getSession:async()=>({data:{session}}),onAuthStateChange:fn=>{authChange=fn;}},from(table){
+  let patch=null;const filters=[];
+  const q={select(){return q;},eq(k,v){filters.push([k,v]);return q;},maybeSingle:async()=>({data:table==='usuarios'?{nombre:'Pedro'}:structuredClone(stored)}),upsert:async row=>{if(fail)return {error:new Error('offline')};writes.push(row);stored=structuredClone(row);return {error:null};},update(value){patch=value;return q;},then(resolve){if(beforeUpdate){beforeUpdate();beforeUpdate=null;}if(fail)return Promise.resolve({error:new Error('offline')}).then(resolve);if(!stored||filters.some(([k,v])=>k!=='user_id'&&stored[k]!==v))return Promise.resolve({data:[],error:null}).then(resolve);writes.push(structuredClone(patch));stored={...stored,...patch};return Promise.resolve({data:[{user_id:'u1'}],error:null}).then(resolve);}};
+  return q;
+ }};
  try{
   const source=fs.readFileSync(new URL('../public/js/experienceMemory.js',import.meta.url),'utf8').replace("import { supabase } from '../shared/supabaseClient.js';",'const supabase=null;');
   const {createExperienceMemory}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
   const container=new Element('section'),api=createExperienceMemory(container,{client});await api.ready;
   const click=async label=>{const button=allNodes(container).find(n=>n.tag==='button'&&n.textContent===label);assert.ok(button,'missing button '+label);await button.onclick();};
-  await run({api,container,writes,click,fail:()=>{fail=true;},changeUser:id=>{session=id?{user:{id}}:null;authChange('SIGNED_IN',session);}});
+  await run({api,container,writes,click,fail:()=>{fail=true;},changeUser:id=>{session=id?{user:{id}}:null;authChange('SIGNED_IN',session);},revoke:()=>{stored={consent:false,messages:[],preferences:''};},revokeDuringUpdate:()=>{beforeUpdate=()=>{stored={consent:false,messages:[],preferences:''};};}});
  }finally{globalThis.document=oldDocument;}
 }
 for(const consent of [null,false])test(`no automatic history persistence when consent is ${consent}`,()=>fixture(consent,async({api,writes,container})=>{
@@ -41,4 +46,12 @@ test('failed consent write does not enable persistence',()=>fixture(false,async(
 test('account change removes private controls and prevents writing for the prior account',()=>fixture(true,async({api,container,writes,changeUser})=>{
  api.open();changeUser('u2');assert.equal(container.hidden,true);assert.deepEqual(container.children[0].children,[]);
  await api.afterReply('u2','answer');assert.equal(writes.length,0);
+}));
+
+test('remote revocation is respected and ordinary history updates cannot reactivate consent',()=>fixture(true,async({api,writes,revoke})=>{
+ await api.afterReply('antes','respuesta');assert.equal(writes.length,1);assert.ok(!Object.hasOwn(writes[0],'consent'));
+ revoke();await api.afterReply('después','no guardar');assert.equal(writes.length,1);
+}));
+test('revocation between read and conditional update prevents a stale-tab write',()=>fixture(true,async({api,writes,revokeDuringUpdate})=>{
+ revokeDuringUpdate();await api.afterReply('no guardar','respuesta');assert.equal(writes.length,0);
 }));

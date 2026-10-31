@@ -1,0 +1,731 @@
+{
+  "source": "Read-only public search catalogs from Findixi Supabase",
+  "fetchedAt": "2026-10-31T22:12:55.502Z",
+  "tables": {
+    "Municipios": [
+      {
+        "id": 1,
+        "nombre": "Adjuntas",
+        "idArea": 6,
+        "costa": false,
+        "latitud": 18.1799,
+        "longitud": -66.7144
+      },
+      {
+        "id": 2,
+        "nombre": "Aguada",
+        "idArea": 3,
+        "costa": true,
+        "latitud": 18.3667,
+        "longitud": -67.15
+      },
+      {
+        "id": 3,
+        "nombre": "Aguadilla",
+        "idArea": 3,
+        "costa": true,
+        "latitud": 18.4325,
+        "longitud": -67.1547
+      },
+      {
+        "id": 4,
+        "nombre": "Aguas Buenas",
+        "idArea": 2,
+        "costa": false,
+        "latitud": 18.2831,
+        "longitud": -66.0292
+      },
+      {
+        "id": 5,
+        "nombre": "Aibonito",
+        "idArea": 6,
+        "costa": false,
+        "latitud": 18.1528,
+        "longitud": -66.2447
+      },
+      {
+        "id": 6,
+        "nombre": "Añasco",
+        "idArea": 3,
+        "costa": true,
+        "latitud": 18.3597,
+        "longitud": -67.1992
+      },
+      {
+        "id": 7,
+        "nombre": "Arecibo",
+        "idArea": 4,
+        "costa": true,
+        "latitud": 18.4589,
+        "longitud": -66.7261
+      },
+      {
+        "id": 8,
+        "nombre": "Arroyo",
+        "idArea": 1,
+        "costa": true,
+        "latitud": 17.9861,
+        "longitud": -66.1428
+      },
+      {
+        "id": 9,
+        "nombre": "Barceloneta",
+        "idArea": 4,
+        "costa": true,
+        "latitud": 18.4594,
+        "longitud": -66.5006
+      },
+      {
+        "id": 10,
+        "nombre": "Barranquitas",
+        "idArea": 6,
+        "costa": false,
+        "latitud": 18.2644,
+        "longitud": -66.3117
+      },
+      {
+        "id": 11,
+        "nombre": "Bayamón",
+        "idArea": 2,
+        "costa": false,
+        "latitud": 18.3986,
+        "longitud": -66.1496
+      },
+      {
+        "id": 12,
+        "nombre": "Cabo Rojo",
+        "idArea": 3,
+        "costa": true,
+        "latitud": 18.0897,
+        "longitud": -67.1472
+      },
+      {
+        "id": 13,
+        "nombre": "Caguas",
+        "idArea": 2,
+        "costa": false,
+        "latitud": 18.2639,
+        "longitud": -66.0414
+      },
+      {
+        "id": 14,
+        "nombre": "Camuy",
+        "idArea": 4,
+        "costa": true,
+        "latitud": 18.4253,
+        "longitud": -66.8619
+      },
+      {
+        "id": 15,
+        "nombre": "Canóvanas",
+        "idArea": 5,
+        "costa": false,
+        "latitud": 18.3744,
+        "longitud": -65.8831
+      },
+      {
+        "id": 16,
+        "nombre": "Carolina",
+        "idArea": 2,
+        "costa": true,
+        "latitud": 18.3808,
+        "longitud": -65.9574
+      },
+      {
+        "id": 17,
+        "nombre": "Cataño",
+        "idArea": 2,
+        "costa": true,
+        "latitud": 18.4392,
+        "longitud": -66.1387
+      },
+      {
+        "id": 18,
+        "nombre": "Cayey",
+        "idArea": 6,
+        "costa": false,
+        "latitud": 18.1092,
+        "longitud": -66.1597
+      },
+      {
+        "id": 19,
+        "nombre": "Ceiba",
+        "idArea": 5,
+        "costa": true,
+        "latitud": 18.3367,
+        "longitud": -65.6406
+      },
+      {
+        "id": 20,
+        "nombre": "Ciales",
+        "idArea": 6,
+        "costa": false,
+        "latitud": 18.3283,
+        "longitud": -66.4496
+      },
+      {
+        "id": 21,
+        "nombre": "Cidra",
+        "idArea": 6,
+        "costa": false,
+        "latitud": 18.1714,
+        "longitud": -66.0925
+      },
+      {
+        "id": 22,
+        "nombre": "Coamo",
+        "idArea": 1,
+        "costa": false,
+        "latitud": 18.0186,
+        "longitud": -66.45
+      },
+      {
+        "id": 23,
+        "nombre": "Comerío",
+        "idArea": 6,
+        "costa": false,
+        "latitud": 18.2231,
+        "longitud": -66.2383
+      },
+      {
+        "id": 24,
+        "nombre": "Corozal",
+        "idArea": 6,
+        "costa": false,
+        "latitud": 18.3161,
+        "longitud": -66.3928
+      },
+      {
+        "id": 25,
+        "nombre": "Culebra",
+        "idArea": 7,
+        "costa": true,
+        "latitud": 18.3183,
+        "longitud": -65.3019
+      },
+      {
+        "id": 26,
+        "nombre": "Dorado",
+        "idArea": 4,
+        "costa": true,
+        "latitud": 18.4381,
+        "longitud": -66.267
+      },
+      {
+        "id": 27,
+        "nombre": "Fajardo",
+        "idArea": 5,
+        "costa": true,
+        "latitud": 18.3461,
+        "longitud": -65.6528
+      },
+      {
+        "id": 28,
+        "nombre": "Florida",
+        "idArea": 4,
+        "costa": false,
+        "latitud": 18.3142,
+        "longitud": -66.0261
+      },
+      {
+        "id": 29,
+        "nombre": "Guánica",
+        "idArea": 1,
+        "costa": true,
+        "latitud": 17.9664,
+        "longitud": -66.9139
+      },
+      {
+        "id": 30,
+        "nombre": "Guayama",
+        "idArea": 1,
+        "costa": true,
+        "latitud": 17.9844,
+        "longitud": -66.1139
+      },
+      {
+        "id": 31,
+        "nombre": "Guayanilla",
+        "idArea": 1,
+        "costa": true,
+        "latitud": 18.0106,
+        "longitud": -66.8497
+      },
+      {
+        "id": 32,
+        "nombre": "Guaynabo",
+        "idArea": 2,
+        "costa": false,
+        "latitud": 18.3814,
+        "longitud": -66.097
+      },
+      {
+        "id": 33,
+        "nombre": "Gurabo",
+        "idArea": 2,
+        "costa": false,
+        "latitud": 18.3269,
+        "longitud": -65.9667
+      },
+      {
+        "id": 34,
+        "nombre": "Hatillo",
+        "idArea": 4,
+        "costa": true,
+        "latitud": 18.5294,
+        "longitud": -66.7878
+      },
+      {
+        "id": 35,
+        "nombre": "Hormigueros",
+        "idArea": 3,
+        "costa": false,
+        "latitud": 18.1017,
+        "longitud": -67.1489
+      },
+      {
+        "id": 36,
+        "nombre": "Humacao",
+        "idArea": 5,
+        "costa": true,
+        "latitud": 18.1519,
+        "longitud": -65.8
+      },
+      {
+        "id": 37,
+        "nombre": "Isabela",
+        "idArea": 3,
+        "costa": true,
+        "latitud": 18.5,
+        "longitud": -67.0667
+      },
+      {
+        "id": 38,
+        "nombre": "Jayuya",
+        "idArea": 6,
+        "costa": false,
+        "latitud": 18.1667,
+        "longitud": -66.5528
+      },
+      {
+        "id": 39,
+        "nombre": "Juana Díaz",
+        "idArea": 1,
+        "costa": true,
+        "latitud": 17.9831,
+        "longitud": -66.4497
+      },
+      {
+        "id": 40,
+        "nombre": "Juncos",
+        "idArea": 5,
+        "costa": false,
+        "latitud": 18.2756,
+        "longitud": -65.9414
+      },
+      {
+        "id": 41,
+        "nombre": "Lajas",
+        "idArea": 3,
+        "costa": true,
+        "latitud": 17.9767,
+        "longitud": -66.8772
+      },
+      {
+        "id": 42,
+        "nombre": "Lares",
+        "idArea": 6,
+        "costa": false,
+        "latitud": 18.2939,
+        "longitud": -66.9394
+      },
+      {
+        "id": 43,
+        "nombre": "Las Marías",
+        "idArea": 3,
+        "costa": false,
+        "latitud": 18.2383,
+        "longitud": -66.9928
+      },
+      {
+        "id": 44,
+        "nombre": "Las Piedras",
+        "idArea": 5,
+        "costa": false,
+        "latitud": 18.2192,
+        "longitud": -65.8628
+      },
+      {
+        "id": 45,
+        "nombre": "Loíza",
+        "idArea": 5,
+        "costa": true,
+        "latitud": 18.4247,
+        "longitud": -65.8203
+      },
+      {
+        "id": 46,
+        "nombre": "Luquillo",
+        "idArea": 5,
+        "costa": true,
+        "latitud": 18.3797,
+        "longitud": -65.7403
+      },
+      {
+        "id": 47,
+        "nombre": "Manatí",
+        "idArea": 4,
+        "costa": true,
+        "latitud": 18.4272,
+        "longitud": -66.475
+      },
+      {
+        "id": 48,
+        "nombre": "Maricao",
+        "idArea": 3,
+        "costa": false,
+        "latitud": 18.1531,
+        "longitud": -66.9056
+      },
+      {
+        "id": 49,
+        "nombre": "Maunabo",
+        "idArea": 5,
+        "costa": true,
+        "latitud": 18.0247,
+        "longitud": -65.8931
+      },
+      {
+        "id": 50,
+        "nombre": "Mayagüez",
+        "idArea": 3,
+        "costa": true,
+        "latitud": 18.2014,
+        "longitud": -67.1397
+      },
+      {
+        "id": 51,
+        "nombre": "Moca",
+        "idArea": 3,
+        "costa": false,
+        "latitud": 18.3283,
+        "longitud": -67.1425
+      },
+      {
+        "id": 52,
+        "nombre": "Morovis",
+        "idArea": 6,
+        "costa": false,
+        "latitud": 18.3275,
+        "longitud": -66.3742
+      },
+      {
+        "id": 53,
+        "nombre": "Naguabo",
+        "idArea": 5,
+        "costa": true,
+        "latitud": 18.2172,
+        "longitud": -65.7117
+      },
+      {
+        "id": 54,
+        "nombre": "Naranjito",
+        "idArea": 2,
+        "costa": false,
+        "latitud": 18.2819,
+        "longitud": -66.2269
+      },
+      {
+        "id": 55,
+        "nombre": "Orocovis",
+        "idArea": 6,
+        "costa": false,
+        "latitud": 18.2133,
+        "longitud": -66.4078
+      },
+      {
+        "id": 56,
+        "nombre": "Patillas",
+        "idArea": 1,
+        "costa": true,
+        "latitud": 18.0081,
+        "longitud": -65.7781
+      },
+      {
+        "id": 57,
+        "nombre": "Peñuelas",
+        "idArea": 1,
+        "costa": true,
+        "latitud": 18.01,
+        "longitud": -66.6808
+      },
+      {
+        "id": 58,
+        "nombre": "Ponce",
+        "idArea": 1,
+        "costa": true,
+        "latitud": 18.0111,
+        "longitud": -66.6141
+      },
+      {
+        "id": 59,
+        "nombre": "Quebradillas",
+        "idArea": 4,
+        "costa": true,
+        "latitud": 18.3789,
+        "longitud": -66.7275
+      },
+      {
+        "id": 60,
+        "nombre": "Rincón",
+        "idArea": 3,
+        "costa": true,
+        "latitud": 18.3411,
+        "longitud": -67.2486
+      },
+      {
+        "id": 61,
+        "nombre": "Río Grande",
+        "idArea": 5,
+        "costa": true,
+        "latitud": 18.35,
+        "longitud": -65.8
+      },
+      {
+        "id": 62,
+        "nombre": "Sabana Grande",
+        "idArea": 3,
+        "costa": false,
+        "latitud": 18.0964,
+        "longitud": -66.9828
+      },
+      {
+        "id": 63,
+        "nombre": "Salinas",
+        "idArea": 1,
+        "costa": true,
+        "latitud": 17.9814,
+        "longitud": -66.1478
+      },
+      {
+        "id": 64,
+        "nombre": "San Germán",
+        "idArea": 3,
+        "costa": false,
+        "latitud": 18.0294,
+        "longitud": -67.045
+      },
+      {
+        "id": 65,
+        "nombre": "San Juan",
+        "idArea": 2,
+        "costa": true,
+        "latitud": 18.4381,
+        "longitud": -66.0667
+      },
+      {
+        "id": 66,
+        "nombre": "San Lorenzo",
+        "idArea": 5,
+        "costa": false,
+        "latitud": 18.1753,
+        "longitud": -65.9572
+      },
+      {
+        "id": 67,
+        "nombre": "San Sebastián",
+        "idArea": 3,
+        "costa": false,
+        "latitud": 18.3736,
+        "longitud": -66.8714
+      },
+      {
+        "id": 68,
+        "nombre": "Santa Isabel",
+        "idArea": 1,
+        "costa": true,
+        "latitud": 17.9978,
+        "longitud": -66.1233
+      },
+      {
+        "id": 69,
+        "nombre": "Toa Alta",
+        "idArea": 4,
+        "costa": false,
+        "latitud": 18.4044,
+        "longitud": -66.2533
+      },
+      {
+        "id": 70,
+        "nombre": "Toa Baja",
+        "idArea": 4,
+        "costa": true,
+        "latitud": 18.4331,
+        "longitud": -66.1583
+      },
+      {
+        "id": 71,
+        "nombre": "Trujillo Alto",
+        "idArea": 2,
+        "costa": false,
+        "latitud": 18.3733,
+        "longitud": -66.0483
+      },
+      {
+        "id": 72,
+        "nombre": "Utuado",
+        "idArea": 6,
+        "costa": false,
+        "latitud": 18.3333,
+        "longitud": -66.7222
+      },
+      {
+        "id": 73,
+        "nombre": "Vega Alta",
+        "idArea": 4,
+        "costa": true,
+        "latitud": 18.4189,
+        "longitud": -66.2794
+      },
+      {
+        "id": 74,
+        "nombre": "Vega Baja",
+        "idArea": 4,
+        "costa": true,
+        "latitud": 18.46,
+        "longitud": -66.5106
+      },
+      {
+        "id": 75,
+        "nombre": "Vieques",
+        "idArea": 7,
+        "costa": true,
+        "latitud": 18.135,
+        "longitud": -65.4397
+      },
+      {
+        "id": 76,
+        "nombre": "Villalba",
+        "idArea": 1,
+        "costa": false,
+        "latitud": 18.1136,
+        "longitud": -66.4389
+      },
+      {
+        "id": 77,
+        "nombre": "Yabucoa",
+        "idArea": 5,
+        "costa": true,
+        "latitud": 18.0378,
+        "longitud": -65.8669
+      },
+      {
+        "id": 78,
+        "nombre": "Yauco",
+        "idArea": 1,
+        "costa": false,
+        "latitud": 18.04,
+        "longitud": -66.8464
+      }
+    ],
+    "Area": [
+      {
+        "idArea": 1,
+        "nombre": "Sur",
+        "slug": "sur"
+      },
+      {
+        "idArea": 2,
+        "nombre": "Metro",
+        "slug": "metro"
+      },
+      {
+        "idArea": 3,
+        "nombre": "Oeste",
+        "slug": "oeste"
+      },
+      {
+        "idArea": 4,
+        "nombre": "Norte",
+        "slug": "norte"
+      },
+      {
+        "idArea": 5,
+        "nombre": "Este",
+        "slug": "este"
+      },
+      {
+        "idArea": 6,
+        "nombre": "Centro",
+        "slug": "centro"
+      },
+      {
+        "idArea": 7,
+        "nombre": "Islas Municipio",
+        "slug": "islas_municipio"
+      }
+    ],
+    "categoriaEventos": [
+      {
+        "id": 1,
+        "nombre": "Concierto"
+      },
+      {
+        "id": 2,
+        "nombre": "Festival"
+      },
+      {
+        "id": 3,
+        "nombre": "Deportivo"
+      },
+      {
+        "id": 4,
+        "nombre": "Feria"
+      },
+      {
+        "id": 5,
+        "nombre": "Actividad Familiar"
+      },
+      {
+        "id": 6,
+        "nombre": "Party / Discoteca"
+      },
+      {
+        "id": 7,
+        "nombre": "Cultura / Teatro"
+      },
+      {
+        "id": 8,
+        "nombre": "Gastronómico"
+      },
+      {
+        "id": 9,
+        "nombre": "Otro"
+      },
+      {
+        "id": 10,
+        "nombre": "Comedia"
+      },
+      {
+        "id": 12,
+        "nombre": "Horror"
+      },
+      {
+        "id": 13,
+        "nombre": "Charla / Conferencia"
+      },
+      {
+        "id": 14,
+        "nombre": "Comicon / Cosplay"
+      },
+      {
+        "id": 15,
+        "nombre": "Experiencia"
+      },
+      {
+        "id": 16,
+        "nombre": "Magia / Ilusionismo"
+      }
+    ]
+  }
+}

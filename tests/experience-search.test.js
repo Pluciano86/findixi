@@ -90,6 +90,8 @@ for(const [label,payload] of [
  ['invalid JSON',{status:'completed',output:[{type:'function_call',name:'search_catalog',arguments:'{'}]}],
  ['unknown event category',{status:'completed',output:[{type:'function_call',name:'search_catalog',arguments:JSON.stringify({...blankIntent(),categorias_evento:[999]})}]}],
  ['duplicate calls',{status:'completed',output:[1,2].map(()=>({type:'function_call',name:'search_catalog',arguments:JSON.stringify(blankIntent())}))}],
+ ['null payload',null],
+ ['invalid output container',{status:'completed',output:{type:'function_call'}}],
 ])test('interpreter rejects '+label,async()=>assert.rejects(()=>interpretSearch({apiKey:'fake',question:'hola',fetchImpl:async()=>Response.json(payload)}),/engine_/));
 test('provider timeout and non-200 are surfaced without manufacturing results',async()=>{
  await assert.rejects(()=>interpretSearch({apiKey:'fake',question:'test',fetchImpl:async()=>new Response('',{status:429})}),/engine_unavailable/);

@@ -1,16 +1,16 @@
 {
-  "checkedAt": "2026-10-31T21:58:29.021185+00:00",
+  "checkedAt": "2026-10-31T22:24:05.506213+00:00",
   "baseCommit": "c3253a1fce97c3295988f5a7c70e458a00f632de",
   "branch": "work/fe-openai-engine",
   "tests": {
-    "passed": 104,
+    "passed": 118,
     "failed": 0,
     "skipped": 0,
     "command": "node --test tests/*.test.js shared/projectionsCalculator.test.js"
   },
   "publicSmoke": "PASS",
   "functionBundle": "PASS with official Netlify zip-it-and-ship-it 12.1.4",
-  "syntaxCheckedFiles": 30,
+  "syntaxCheckedFiles": 33,
   "preservedTESTFiles": 4,
   "approvedPlacesSnapshot": {
     "sourceApproved": 230,
@@ -19,10 +19,18 @@
     "confirmedFree": 7,
     "explicitIndoorEvidence": 0
   },
-  "liveModelEvaluation": "NOT RUN: explicit consumption authorization and existing authenticated session required",
+  "liveModelEvaluation": "NOT RUN: proposed bounded public-snapshot evaluation, synthetic authentication, explicit approval and one existing OpenAI key required",
   "authenticatedBrowserCandidate": "NOT RUN",
   "liveEvaluatorGuardExitCode": 2,
   "deploymentsByThisTask": 0,
   "pushesByThisTask": 0,
-  "databaseMutationsByThisTask": 0
+  "databaseMutationsByThisTask": 0,
+  "localReviewFixes": [
+    "conditional history update cannot reactivate consent",
+    "Unicode history compaction preserves signed constraints",
+    "outdoor evidence must be explicit",
+    "malformed provider payloads are typed engine errors"
+  ],
+  "liveBudgetUSD": 0.5,
+  "testConfiguredModel": "UNVERIFIED: broad environment-variable request denied by automatic review"
 }
