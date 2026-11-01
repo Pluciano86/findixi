@@ -1,0 +1,119 @@
+{
+  "mode": "REAL_OPENAI_PUBLIC_SNAPSHOT_SYNTHETIC_AUTH_NOT_LIVE_DATABASE",
+  "startedAt": "2026-11-01T20:28:06.660Z",
+  "model": "gpt-5.4-mini-2026-03-17",
+  "plannedConversations": 4,
+  "plannedTurns": 10,
+  "maxGenerationCalls": 20,
+  "cases": [
+    {
+      "name": "family-roof-refinement",
+      "turns": [
+        {
+          "question": "Lugares turísticos en Ponce con mis dos hijos de 5 y 9 años y gastar poco",
+          "status": 200,
+          "message": "Parque / Plaza del Tricentenario — Ponce: Su descripción indica: Conjunto de plazas inaugurado para los 300 años de la fundación de Ponce. Sus espacios conmemorativos están dedicados a figuras públicas, próceres y ciudadanos ilustres. Está a 0.6 km en línea recta.\n\nPlaza Las Delicias — Ponce: Su descripción indica: Plaza central de Ponce, junto a la Catedral y el Parque de Bombas. Reúne fuentes, monumentos y espacios para pasear; comprende las secciones Federico Degetau y Luis Muñoz Rivera. Está a 0.1 km en línea recta.",
+          "ids": [
+            17470,
+            12529,
+            17337
+          ],
+          "elapsedMs": 4227,
+          "constraints": {
+            "presupuesto_max": null,
+            "presupuesto_base": null,
+            "presupuesto_preferencia": "economico",
+            "adultos": null,
+            "menores": null,
+            "edades_menores": [
+              5,
+              9
+            ],
+            "solo_gratis": null,
+            "ambiente": null,
+            "excluir_terminos": null,
+            "fecha_visita": null,
+            "hora_visita": null,
+            "abierto_ahora": null,
+            "cerca_de_mi": null,
+            "radio_km": null
+          },
+          "queryType": "busqueda",
+          "searchMunicipio": "Ponce"
+        }
+      ],
+      "passed": false,
+      "failure": "ERR_ASSERTION",
+      "assertion": {
+        "message": "constraint_menores\n\nnull !== 2\n",
+        "expected": 2,
+        "actual": null,
+        "operator": "deepStrictEqual"
+      }
+    }
+  ],
+  "failures": 1,
+  "unrunConversations": [
+    "budget-clarification",
+    "negative-and-destination-change",
+    "location-is-required"
+  ],
+  "budget": {
+    "limitUSD": 0.5,
+    "reservedUpperUSD": 0.01527,
+    "generationCalls": 4,
+    "tokenCountCalls": 4,
+    "stopped": null,
+    "events": [
+      {
+        "kind": "count",
+        "inputTokens": 3487,
+        "reservedUSD": 0.00261525
+      },
+      {
+        "kind": "generation",
+        "model": "gpt-5.4-mini-2026-03-17",
+        "inputTokens": 3487,
+        "outputTokens": 353,
+        "reservedUSD": 0.00420375
+      },
+      {
+        "kind": "count",
+        "inputTokens": 400,
+        "reservedUSD": 0.0003
+      },
+      {
+        "kind": "generation",
+        "model": "gpt-5.4-mini-2026-03-17",
+        "inputTokens": 400,
+        "outputTokens": 39,
+        "reservedUSD": 0.0004755
+      },
+      {
+        "kind": "count",
+        "inputTokens": 3514,
+        "reservedUSD": 0.0026355
+      },
+      {
+        "kind": "generation",
+        "model": "gpt-5.4-mini-2026-03-17",
+        "inputTokens": 3514,
+        "outputTokens": 351,
+        "reservedUSD": 0.004215
+      },
+      {
+        "kind": "count",
+        "inputTokens": 400,
+        "reservedUSD": 0.0003
+      },
+      {
+        "kind": "generation",
+        "model": "gpt-5.4-mini-2026-03-17",
+        "inputTokens": 400,
+        "outputTokens": 50,
+        "reservedUSD": 0.000525
+      }
+    ]
+  },
+  "completedAt": "2026-11-01T20:28:10.894Z"
+}

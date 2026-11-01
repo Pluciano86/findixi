@@ -124,3 +124,14 @@ test('supported mini migration preserves legacy explicit callers without selecti
  assert.deepEqual(modelRequestOptions(DEFAULT_FE_MODEL),{reasoning:{effort:'none'}});
  assert.deepEqual(modelRequestOptions('gpt-4.1-mini'),{});
 });
+
+
+test('explicit omitted minor counts require affirmative group evidence and corroborated child ages',async()=>{
+ const {completeExplicitMinorCount:fill}=await import('../netlify/functions/_shared/experience-search.js');
+ assert.equal(fill('Lugares con mis dos hijos de 5 y 9 años y gastar poco',c({edades_menores:[5,9]})).menores,2);
+ assert.equal(fill('Vamos tres menores',c({})).menores,3);
+ for(const q of ['No vamos con dos niños','Con dos niños o tres','Quizás vamos tres menores','Mis dos hijos adultos','Tengo hijos de cinco y nueve'])assert.equal(fill(q,c({})).menores,null,q);
+ assert.equal(fill('Mis dos hijos',c({edades_menores:[5]})).menores,null);
+ assert.equal(fill('Con mis dos hijos',c({menores:3,edades_menores:[5,9]})).menores,3);
+ assert.equal(fill('Con mis dos hijos y con tres nenes',c({edades_menores:[5,9]})).menores,null);
+});

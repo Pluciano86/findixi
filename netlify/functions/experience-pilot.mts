@@ -1,7 +1,7 @@
 import { DEFAULT_FE_MODEL } from './_shared/experience-model.js';
 import { interpretSearch } from './_shared/experience-intent.js';
 import { openSession, sealSession } from './_shared/experience-session.js';
-import { emptyConstraints, mergeConstraints, constraintQuestion, searchCandidates, searchLimitations, validPosition, prClock, positiveLocationMention } from './_shared/experience-search.js';
+import { emptyConstraints, completeExplicitMinorCount, mergeConstraints, constraintQuestion, searchCandidates, searchLimitations, validPosition, prClock, positiveLocationMention } from './_shared/experience-search.js';
 import { marineReport } from './_shared/experience-marine.js';
 import { namedBeachWeatherReply, areaBeachWeatherReply, weatherQuestionMode } from './_shared/experience-weather.js';
 import { recommendBeaches } from './_shared/experience-beach-engine.js';
@@ -89,7 +89,7 @@ export default async function(request, context) {
   // revalidated from the previous result type may suppress constraint patches.
   const verifiedDetail=intent.tipo_consulta==='detalle'&&!intent.nueva_busqueda&&previousResults.some(r=>(r.tipo||contextType)===intent.tipo_resultado);
   if(intent.tipo_consulta==='detalle'&&!verifiedDetail)intent.tipo_consulta='busqueda';
-  const constraints=verifiedDetail?(priorSession?.constraints||emptyConstraints()):mergeConstraints(priorSession?.constraints||emptyConstraints(),intent.restricciones,intent.reiniciar_restricciones,intent.nueva_busqueda);
+  const constraints=verifiedDetail?(priorSession?.constraints||emptyConstraints()):mergeConstraints(priorSession?.constraints||emptyConstraints(),completeExplicitMinorCount(body.question,intent.restricciones),intent.reiniciar_restricciones,intent.nueva_busqueda);
   const fullIntent=structuredClone(intent);
   if(intent.nueva_busqueda){searchMunicipio=intent.municipio;priorLocation=null;contextIds=[];previousResults=[];}
   sessionState={history:[...(intent.nueva_busqueda?[]:history),body.question.trim()].slice(-8),intent:fullIntent,constraints,contextIds:contextIds,contextType,contextResults:previousResults.map(r=>({id:r.id,tipo:r.tipo||contextType}))};

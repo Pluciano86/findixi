@@ -1,6 +1,6 @@
 {
   "mode": "REAL_OPENAI_PUBLIC_SNAPSHOT_SYNTHETIC_AUTH_NOT_LIVE_DATABASE",
-  "startedAt": "2026-11-01T20:20:12.751Z",
+  "startedAt": "2026-11-01T20:28:06.660Z",
   "model": "gpt-5.4-mini-2026-03-17",
   "plannedConversations": 4,
   "plannedTurns": 10,
@@ -18,11 +18,38 @@
             12529,
             17337
           ],
-          "elapsedMs": 6361
+          "elapsedMs": 4227,
+          "constraints": {
+            "presupuesto_max": null,
+            "presupuesto_base": null,
+            "presupuesto_preferencia": "economico",
+            "adultos": null,
+            "menores": null,
+            "edades_menores": [
+              5,
+              9
+            ],
+            "solo_gratis": null,
+            "ambiente": null,
+            "excluir_terminos": null,
+            "fecha_visita": null,
+            "hora_visita": null,
+            "abierto_ahora": null,
+            "cerca_de_mi": null,
+            "radio_km": null
+          },
+          "queryType": "busqueda",
+          "searchMunicipio": "Ponce"
         }
       ],
       "passed": false,
-      "failure": "ERR_ASSERTION"
+      "failure": "ERR_ASSERTION",
+      "assertion": {
+        "message": "constraint_menores\n\nnull !== 2\n",
+        "expected": 2,
+        "actual": null,
+        "operator": "deepStrictEqual"
+      }
     }
   ],
   "failures": 1,
@@ -33,9 +60,9 @@
   ],
   "budget": {
     "limitUSD": 0.5,
-    "reservedUpperUSD": 0.0075945,
-    "generationCalls": 2,
-    "tokenCountCalls": 2,
+    "reservedUpperUSD": 0.01527,
+    "generationCalls": 4,
+    "tokenCountCalls": 4,
     "stopped": null,
     "events": [
       {
@@ -61,8 +88,32 @@
         "inputTokens": 400,
         "outputTokens": 39,
         "reservedUSD": 0.0004755
+      },
+      {
+        "kind": "count",
+        "inputTokens": 3514,
+        "reservedUSD": 0.0026355
+      },
+      {
+        "kind": "generation",
+        "model": "gpt-5.4-mini-2026-03-17",
+        "inputTokens": 3514,
+        "outputTokens": 351,
+        "reservedUSD": 0.004215
+      },
+      {
+        "kind": "count",
+        "inputTokens": 400,
+        "reservedUSD": 0.0003
+      },
+      {
+        "kind": "generation",
+        "model": "gpt-5.4-mini-2026-03-17",
+        "inputTokens": 400,
+        "outputTokens": 50,
+        "reservedUSD": 0.000525
       }
     ]
   },
-  "completedAt": "2026-11-01T20:20:19.119Z"
+  "completedAt": "2026-11-01T20:28:10.894Z"
 }

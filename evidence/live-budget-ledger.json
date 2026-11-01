@@ -2,9 +2,9 @@
   "version": 2,
   "model": "gpt-5.4-mini-2026-03-17",
   "limitUSD": 0.5,
-  "reserved": 7594500,
-  "calls": 2,
-  "counts": 2,
+  "reserved": 15270000,
+  "calls": 4,
+  "counts": 4,
   "stopped": null,
   "pending": null,
   "events": [
@@ -31,6 +31,30 @@
       "inputTokens": 400,
       "outputTokens": 39,
       "reservedUSD": 0.0004755
+    },
+    {
+      "kind": "count",
+      "inputTokens": 3514,
+      "reservedUSD": 0.0026355
+    },
+    {
+      "kind": "generation",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "inputTokens": 3514,
+      "outputTokens": 351,
+      "reservedUSD": 0.004215
+    },
+    {
+      "kind": "count",
+      "inputTokens": 400,
+      "reservedUSD": 0.0003
+    },
+    {
+      "kind": "generation",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "inputTokens": 400,
+      "outputTokens": 50,
+      "reservedUSD": 0.000525
     }
   ]
 }

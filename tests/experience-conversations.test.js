@@ -89,6 +89,13 @@ test('conversation: detail labels without verified matching results retain expli
  assert.equal(state.intent.tipo_consulta,'busqueda');assert.equal(state.constraints.presupuesto_max,20);assert.equal(state.constraints.menores,2);
 }));
 
+test('conversation: real-provider omission of an explicit child count is recovered without inventing adults',()=>harness(async({ask,getSession})=>{
+ const r=await ask('Lugares turísticos en Ponce con mis dos hijos de 5 y 9 años y gastar poco',intent({restricciones:{edades_menores:[5,9],presupuesto_preferencia:'economico'}}));
+ assert.equal(r.response.status,200);
+ const state=openSession(getSession(),'fixture-user','fixture-signing-secret');
+ assert.equal(state.constraints.menores,2);assert.equal(state.constraints.adultos,null);assert.deepEqual(state.constraints.edades_menores,[5,9]);assert.equal(state.constraints.presupuesto_preferencia,'economico');
+}));
+
 test('conversation: an explicit total budget asks basis and group without fabricating a price',()=>harness(async({ask})=>{
  let r=await ask('Tengo 50 dólares para visitar lugares en Ponce',intent({restricciones:{presupuesto_max:50}}));assert.match(r.body.message,/por persona o/);assert.deepEqual(r.body.cards,[]);
  r=await ask('Para todo el grupo',intent({restricciones:{presupuesto_base:'total'}}));assert.match(r.body.message,/adultos y menores/);

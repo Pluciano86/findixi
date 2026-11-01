@@ -36,6 +36,20 @@ export function matchesSchema(value, schema) {
   if (kind === 'object') return (!schema.additionalProperties ? Object.keys(value).every(k => Object.hasOwn(schema.properties, k)) : true) && (schema.required || []).every(k => Object.hasOwn(value, k)) && Object.entries(value).every(([k,v]) => schema.properties[k] && matchesSchema(v, schema.properties[k]));
   return true;
 }
+// Fill only an omitted count explicitly present in an affirmative group phrase.
+// Ages corroborate that "hijos" means minors; never count all children as minors.
+export function completeExplicitMinorCount(question, patch) {
+  if(patch.menores!==null)return patch;
+  const text=normalize(question);
+  if(/\b(?:no|sin|tampoco|excepto|menos|quizas|tal|vez|podria|si|o)\b/.test(text))return patch;
+  const words={un:1,uno:1,una:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:7,ocho:8,nueve:9,diez:10};
+  const matches=[...text.matchAll(/\b(?:mis|con|somos|vamos)(?: mis)? (\d{1,2}|un|uno|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez) (hijos?|hijas?|menores?|ninos?|ninas?|nenes?|nenas?)\b/g)];
+  if(matches.length!==1)return patch;
+  const [,amount,noun]=matches[0],count=words[amount]??Number(amount);
+  if(count<1||count>20)return patch;
+  if(/^hij/.test(noun)&&patch.edades_menores?.length!==count)return patch;
+  return {...patch,menores:count};
+}
 export function mergeConstraints(previous, patch, reset = [], newSearch = false) {
   const next = { ...emptyConstraints(), ...(newSearch ? {} : previous) };
   for (const key of reset) next[key] = null;

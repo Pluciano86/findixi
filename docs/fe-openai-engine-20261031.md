@@ -109,3 +109,31 @@ renovar los permisos existentes. El agente no abrirá Terminal por otra vía tra
 denegación del control del Mac. No se publicó TEST ni producción, ni se cambió el
 catálogo. La evaluación pendiente sigue usando OpenAI real con autenticación y
 transporte de base de datos simulados; no verifica el recorrido autenticado real.
+
+
+## Segundo intento real del 1 de noviembre
+
+Finalizó a las20:28:10 UTC y vuelve a detenerse en el primer turno de
+`family-roof-refinement`. Esta vez el diagnóstico demuestra la omisión:
+`menores=null`, aunque `edades_menores=[5,9]` y
+`presupuesto_preferencia=economico`. La clasificación fue `busqueda`, por lo que
+el defecto de contexto corregido antes no explica este segundo fallo. Informe
+inalterado: `evidence/live-evaluation-attempt-2.json`. Los otros tres escenarios
+siguen sin ejecutarse.
+
+Se reforzó la extracción de cantidades escritas en las instrucciones y se agregó
+una recuperación conservadora del número explícito de menores omitido por el
+modelo. Solo rellena un campo nulo en una frase afirmativa de grupo, sin negaciones,
+alternativas o cantidades múltiples. Para hijos exige además que la lista de
+edades menores reconocidas corrobore la cantidad. No infiere adultos ni sustituye
+cantidades ya extraídas; los demás casos quedan bajo interpretación/aclaración.
+La regresión reproduce exactamente el estado omitido registrado en el segundo
+intento. Pasan **123 pruebas locales**, revisión web y empaquetado. Esta corrección
+todavía no se ha validado con OpenAI real.
+
+Acumulado intacto: cuatro generaciones, cuatro conteos, sin llamadas pendientes.
+Estimación de generaciones por tokens: **US$0.00941925**. Ledger conservador:
+**US$0.01527 de US$0.50**, quedan US$0.48473 y16 llamadas de generación bajo el
+mismo límite de20. La clave temporal desapareció al terminar el lanzador: para
+continuar es necesaria otra entrada oculta manual en el mismo `.command`.
+No se desplegó ningún candidato ni se modificó catálogo/producción.
