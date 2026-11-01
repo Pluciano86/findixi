@@ -1,0 +1,68 @@
+{
+  "mode": "REAL_OPENAI_PUBLIC_SNAPSHOT_SYNTHETIC_AUTH_NOT_LIVE_DATABASE",
+  "startedAt": "2026-11-01T20:20:12.751Z",
+  "model": "gpt-5.4-mini-2026-03-17",
+  "plannedConversations": 4,
+  "plannedTurns": 10,
+  "maxGenerationCalls": 20,
+  "cases": [
+    {
+      "name": "family-roof-refinement",
+      "turns": [
+        {
+          "question": "Lugares turísticos en Ponce con mis dos hijos de 5 y 9 años y gastar poco",
+          "status": 200,
+          "message": "Parque / Plaza del Tricentenario — Ponce: Su descripción indica: Conjunto de plazas inaugurado para los 300 años de la fundación de Ponce. Sus espacios conmemorativos están dedicados a figuras públicas, próceres y ciudadanos ilustres. Está a 0.6 km en línea recta.\n\nPlaza Las Delicias — Ponce: Su descripción indica: Plaza central de Ponce, junto a la Catedral y el Parque de Bombas. Reúne fuentes, monumentos y espacios para pasear; comprende las secciones Federico Degetau y Luis Muñoz Rivera. Está a 0.1 km en línea recta.",
+          "ids": [
+            17470,
+            12529,
+            17337
+          ],
+          "elapsedMs": 6361
+        }
+      ],
+      "passed": false,
+      "failure": "ERR_ASSERTION"
+    }
+  ],
+  "failures": 1,
+  "unrunConversations": [
+    "budget-clarification",
+    "negative-and-destination-change",
+    "location-is-required"
+  ],
+  "budget": {
+    "limitUSD": 0.5,
+    "reservedUpperUSD": 0.0075945,
+    "generationCalls": 2,
+    "tokenCountCalls": 2,
+    "stopped": null,
+    "events": [
+      {
+        "kind": "count",
+        "inputTokens": 3487,
+        "reservedUSD": 0.00261525
+      },
+      {
+        "kind": "generation",
+        "model": "gpt-5.4-mini-2026-03-17",
+        "inputTokens": 3487,
+        "outputTokens": 353,
+        "reservedUSD": 0.00420375
+      },
+      {
+        "kind": "count",
+        "inputTokens": 400,
+        "reservedUSD": 0.0003
+      },
+      {
+        "kind": "generation",
+        "model": "gpt-5.4-mini-2026-03-17",
+        "inputTokens": 400,
+        "outputTokens": 39,
+        "reservedUSD": 0.0004755
+      }
+    ]
+  },
+  "completedAt": "2026-11-01T20:20:19.119Z"
+}

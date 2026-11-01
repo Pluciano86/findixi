@@ -61,12 +61,14 @@ if(process.env.FE_LIVE_EVAL_APPROVED!=='YES'){
     if(budget.summary().stopped)throw Object.assign(new Error('budget_guard_stopped'),{code:budget.summary().stopped});
     assert.equal(response.status,200,body.error||'endpoint_failed');assert.ok(body.session,'missing_context');session=body.session;
     const state=openSession(session,'synthetic-evaluation-user',signingSecret);
+    // Only synthetic input and its effective search state; never tokens or secrets.
+    Object.assign(results.turns.at(-1),{constraints:state.constraints,queryType:state.intent?.tipo_consulta,searchMunicipio:body.searchMunicipio});
     for(const [key,value] of Object.entries(turn.constraints||{}))assert.deepEqual(state.constraints[key],value,'constraint_'+key);
     if(turn.location)assert.equal(body.searchMunicipio,turn.location,'destination');
     if(turn.notFree)assert.notEqual(state.constraints.solo_gratis,true,'cheap_is_not_free');
     if(turn.exclude)assert.ok(state.constraints.excluir_terminos?.some(s=>s.toLowerCase().includes(turn.exclude)),'missing_exclusion');
     if(turn.clarification){assert.deepEqual(body.cards,[]);assert.match(body.message,turn.clarification);}
-   }catch(error){results.passed=false;failures++;results.failure=String(error.code||error.name||'evaluation_failed');break;}
+   }catch(error){results.passed=false;failures++;results.failure=String(error.code||error.name||'evaluation_failed');if(error.code==='ERR_ASSERTION')results.assertion={message:error.message,expected:error.expected,actual:error.actual,operator:error.operator};break;}
   }
   report.cases.push(results);
   if(!results.passed)break; // stop on first failure; never retry a paid call automatically

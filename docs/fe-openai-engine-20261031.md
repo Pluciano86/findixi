@@ -70,3 +70,42 @@ La interfaz publicada tampoco contiene el candidato; su comprobación autenticad
 - Supabase: https://supabase.com/docs/reference/javascript/using-filters
 
 Se consultaron la documentación oficial de OpenAI y las referencias de Supabase. El acceso web al índice Markdown de cambios de Supabase devolvió un tipo de contenido no admitido; se verificó el contrato real de las columnas con consultas de lectura al proyecto existente. No hubo cambios de esquema, permisos ni dependencias.
+
+
+## Validación real del 1 de noviembre: detenida, pendiente de nueva entrada oculta
+
+El candidato `a95315a` recibió una ejecución real del lanzador, finalizada a las
+20:20:19 UTC. El modelo respondió como `gpt-5.4-mini-2026-03-17`. La primera
+conversación (`family-roof-refinement`) falló una aserción en su primer turno.
+No se ejecutaron los otros tres escenarios (`budget-clarification`,
+`negative-and-destination-change`, `location-is-required`). La respuesta HTTP200
+con lugares públicos no prueba que se conservaran correctamente las restricciones.
+El informe antiguo solo guardó `ERR_ASSERTION`, por lo que no permite determinar
+cuál restricción falló ni atribuir la causa. Se conserva sin alteración en
+`evidence/live-evaluation-attempt-1.json`.
+
+La revisión estática posterior corrigió un defecto independiente y confirmado:
+una etiqueta `detalle` del modelo solo puede omitir parches de restricciones si
+existen resultados anteriores revalidados del tipo solicitado. Sin esos resultados
+se procesa como búsqueda. Se añadió regresión para consulta inicial y resultados
+anteriores desaparecidos, y se explicitó la regla en las instrucciones del modelo.
+El evaluador ahora guarda restricciones efectivas y detalle de la aserción
+(solamente datos sintéticos), sin claves ni tokens de sesión. Estas correcciones
+pasan **121 pruebas locales**, `qa:web-public` y empaquetado oficial de funciones
+con `@netlify/zip-it-and-ship-it`12.1.4. No se afirma que hayan resuelto el fallo
+real hasta repetir la evaluación.
+
+El registro durable permanece intacto: dos generaciones, dos conteos, sin llamada
+pendiente, sin parada por presupuesto. Uso registrado:3887 tokens de entrada y392
+de salida en generaciones. Estimación por tokens a las tarifas ya verificadas:
+**US$0.00467925**, no factura. El guardia reserva conservadoramente
+**US$0.0075945** incluyendo los conteos; quedan US$0.4924055 bajo el máximo
+conjunto US$0.50. No reiniciar `evidence/live-budget-ledger.json`.
+
+El proceso ya terminó y la clave temporal no está disponible para otra llamada.
+Para continuar, Peter debe abrir nuevamente `tools/fe/evaluate-private-key.command`,
+introducir allí la clave existente con entrada oculta y pulsar Enter. No requiere
+renovar los permisos existentes. El agente no abrirá Terminal por otra vía tras la
+denegación del control del Mac. No se publicó TEST ni producción, ni se cambió el
+catálogo. La evaluación pendiente sigue usando OpenAI real con autenticación y
+transporte de base de datos simulados; no verifica el recorrido autenticado real.

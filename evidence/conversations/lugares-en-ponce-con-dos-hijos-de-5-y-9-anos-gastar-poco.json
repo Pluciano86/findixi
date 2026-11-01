@@ -1,0 +1,22 @@
+{
+  "mode": "SCRIPTED_MODEL_AND_DATABASE_FIXTURES_NOT_LIVE",
+  "clock": "2026-11-01T05:00:00Z",
+  "turns": [
+    {
+      "usuario": "Lugares en Ponce con dos hijos de 5 y 9 años, gastar poco",
+      "status": 200,
+      "respuesta": "Museo de prueba — Ponce: Su descripción indica: Área interior bajo techo Está a 0.0 km en línea recta.\n\nMirador de prueba — Ponce: Su descripción indica: Al aire libre Está a 1.5 km en línea recta.",
+      "ids": [
+        11,
+        12,
+        13
+      ]
+    },
+    {
+      "usuario": "Máximo veinte dólares por persona",
+      "status": 200,
+      "respuesta": "No encontré lugares turísticos con esa búsqueda. ¿Quieres probar otro nombre o municipio?\n\nLos importes confirmados son de entrada; no incluyen consumos ni cargos adicionales. La media de un menú no confirma gasto por persona.",
+      "ids": []
+    }
+  ]
+}

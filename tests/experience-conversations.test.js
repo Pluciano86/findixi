@@ -77,6 +77,18 @@ test('conversation: family, cheap, roof, repeated refinements, exclusions and ch
  assert.equal(JSON.parse(requests.at(-1).input).busqueda_anterior.municipio,'Ponce');
  state=openSession(getSession(),'fixture-user','fixture-signing-secret');assert.equal(state.constraints.menores,2);assert.equal(state.contextType,'lugar');
 }));
+test('conversation: detail labels without verified matching results retain explicit search constraints',()=>harness(async({ask,getSession,tables})=>{
+ let r=await ask('Lugares en Ponce con dos hijos de 5 y 9 años, gastar poco',intent({tipo_consulta:'detalle',restricciones:{menores:2,edades_menores:[5,9],presupuesto_preferencia:'economico'}}));
+ assert.equal(r.response.status,200);
+ let state=openSession(getSession(),'fixture-user','fixture-signing-secret');
+ assert.equal(state.intent.tipo_consulta,'busqueda');assert.equal(state.constraints.menores,2);assert.equal(state.constraints.presupuesto_preferencia,'economico');
+ // Rows that have since disappeared cannot establish a detail context either.
+ tables.LugaresTuristicos=[];
+ r=await ask('Máximo veinte dólares por persona',intent({tipo_consulta:'detalle',restricciones:{presupuesto_max:20,presupuesto_base:'persona'}}));
+ state=openSession(getSession(),'fixture-user','fixture-signing-secret');
+ assert.equal(state.intent.tipo_consulta,'busqueda');assert.equal(state.constraints.presupuesto_max,20);assert.equal(state.constraints.menores,2);
+}));
+
 test('conversation: an explicit total budget asks basis and group without fabricating a price',()=>harness(async({ask})=>{
  let r=await ask('Tengo 50 dólares para visitar lugares en Ponce',intent({restricciones:{presupuesto_max:50}}));assert.match(r.body.message,/por persona o/);assert.deepEqual(r.body.cards,[]);
  r=await ask('Para todo el grupo',intent({restricciones:{presupuesto_base:'total'}}));assert.match(r.body.message,/adultos y menores/);

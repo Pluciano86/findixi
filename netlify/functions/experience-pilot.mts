@@ -85,7 +85,11 @@ export default async function(request, context) {
    previousResults=contextSummary(await checked(query),contextIds);
   }
   intent=await interpretSearch({apiKey,model:get('FE_OPENAI_MODEL')||DEFAULT_FE_MODEL,question:body.question.trim(),history,previous:priorSession?{...priorSession.intent,restricciones:priorSession.constraints,respuesta_anterior:priorSession.lastReply||''}:null,preferences,results:previousResults,municipalities:municipalityRows,areas:areaRows,eventCategories:eventCategoryRows,location:searchMunicipio});
-  const constraints=intent.tipo_consulta==='detalle'?(priorSession?.constraints||emptyConstraints()):mergeConstraints(priorSession?.constraints||emptyConstraints(),intent.restricciones,intent.reiniciar_restricciones,intent.nueva_busqueda);
+  // A model label alone cannot establish a detail follow-up. Only rows
+  // revalidated from the previous result type may suppress constraint patches.
+  const verifiedDetail=intent.tipo_consulta==='detalle'&&!intent.nueva_busqueda&&previousResults.some(r=>(r.tipo||contextType)===intent.tipo_resultado);
+  if(intent.tipo_consulta==='detalle'&&!verifiedDetail)intent.tipo_consulta='busqueda';
+  const constraints=verifiedDetail?(priorSession?.constraints||emptyConstraints()):mergeConstraints(priorSession?.constraints||emptyConstraints(),intent.restricciones,intent.reiniciar_restricciones,intent.nueva_busqueda);
   const fullIntent=structuredClone(intent);
   if(intent.nueva_busqueda){searchMunicipio=intent.municipio;priorLocation=null;contextIds=[];previousResults=[];}
   sessionState={history:[...(intent.nueva_busqueda?[]:history),body.question.trim()].slice(-8),intent:fullIntent,constraints,contextIds:contextIds,contextType,contextResults:previousResults.map(r=>({id:r.id,tipo:r.tipo||contextType}))};
