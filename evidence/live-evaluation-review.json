@@ -1,0 +1,32 @@
+{
+  "baseline": "live-evaluation-attempt-3.json",
+  "assertions": {
+    "passedConversations": 4,
+    "passedTurns": 10
+  },
+  "manualReview": "FAILED_NOT_READY_FOR_DEPLOY",
+  "observations": [
+    {
+      "scenario": "budget-clarification",
+      "turn": 1,
+      "problem": "Budget basis was inferred as total without explicit evidence.",
+      "expected": "Ask whether per-person or total; effective basis remains null."
+    },
+    {
+      "scenario": "family-roof-refinement",
+      "turn": 4,
+      "problem": "Empty-state response offered museums after user excluded them.",
+      "expected": "Preserve exclusions in suggestions as well as result filters."
+    },
+    {
+      "scenario": "family-roof-refinement",
+      "turn": 1,
+      "problem": "Computed town-center distance lacked an origin label.",
+      "expected": "Identify town center or actual user origin."
+    }
+  ],
+  "localCorrections": "126 tests, public smoke and official function bundling passed; targeted real validation pending.",
+  "pendingLauncher": "tools/fe/verify-observed-failures.command",
+  "targetedMode": "Two checks within the same four scenario families; exclusion check uses signed synthetic context reconstructed from baseline turn 3, not a real authenticated session.",
+  "deployment": "NOT_EXECUTED"
+}

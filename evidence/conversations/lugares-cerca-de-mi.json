@@ -11,7 +11,7 @@
     {
       "usuario": "Estoy en Ponce",
       "status": 200,
-      "respuesta": "Museo de prueba — Ponce: Su descripción indica: Área interior bajo techo Está a 0.0 km en línea recta.\n\nMirador de prueba — Ponce: Su descripción indica: Al aire libre Está a 1.5 km en línea recta.\n\nLas distancias son en línea recta, no distancias de ruta ni tiempos de viaje. Tomé como referencia el centro de Ponce, no tu ubicación exacta.",
+      "respuesta": "Museo de prueba — Ponce: Su descripción indica: Área interior bajo techo Está a 0.0 km en línea recta del centro de Ponce.\n\nMirador de prueba — Ponce: Su descripción indica: Al aire libre Está a 1.5 km en línea recta del centro de Ponce.\n\nLas distancias son en línea recta, no distancias de ruta ni tiempos de viaje. Tomé como referencia el centro de Ponce, no tu ubicación exacta.",
       "ids": [
         11,
         12

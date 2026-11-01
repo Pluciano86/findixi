@@ -142,3 +142,14 @@ test('endpoint access, method, origin, payload and database failures remain enfo
  tables.LugaresTuristicos=new Error('offline');const failure=await ask('Lugares en Ponce',intent());assert.equal(failure.response.status,503);assert.equal(failure.body.error,'temporarily_unavailable');
  assert.ok(queries.every(t=>['Municipios','Area','categoriaEventos','fe_user_memory','LugaresTuristicos'].includes(t)));
 }));
+
+
+test('conversation: a model-guessed total is clarified and exclusions constrain empty-state suggestions',()=>harness(async({ask,getSession,tables})=>{
+ let r=await ask('Quiero visitar lugares en Ponce, tengo 50 dólares de presupuesto',intent({restricciones:{presupuesto_max:50,presupuesto_base:'total'}}));
+ assert.deepEqual(r.body.cards,[]);assert.match(r.body.message,/por persona/);
+ assert.equal(openSession(getSession(),'fixture-user','fixture-signing-secret').constraints.presupuesto_base,null);
+ await ask('Para todo el grupo',intent({restricciones:{presupuesto_base:'total'}}));
+ tables.LugaresTuristicos=[];
+ r=await ask('Somos dos adultos y dos menores, bajo techo, sin museos',intent({restricciones:{adultos:2,menores:2,ambiente:'interior',excluir_terminos:['museos']}}));
+ assert.deepEqual(r.body.cards,[]);assert.doesNotMatch(r.body.message,/quieres ver museos|te (?:muestro|recomiendo).*museos/i);assert.match(r.body.message,/interior o cubierto/);
+}));

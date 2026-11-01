@@ -47,7 +47,7 @@ export function recommendationFacts(row, card = {}, question = '', followup = fa
     if(safeDescription)add('Su descripción indica: '+safeDescription.slice(0,220));
   }
   if(e.tipos_cocina?.length)add('Cocina registrada: '+e.tipos_cocina.join(', ')+'.');
-  if(Number.isFinite(row.distancia_km))add(`Está a ${row.distancia_km.toFixed(1)} km en línea recta${row.distancia_referencia?' de '+row.distancia_referencia:''}.`);
+  if(Number.isFinite(row.distancia_km))add(`Está a ${row.distancia_km.toFixed(1)} km en línea recta${row.distancia_referencia?(row.distancia_referencia.startsWith('el ')?' del '+row.distancia_referencia.slice(3):' de '+row.distancia_referencia):''}.`);
   if(!facts.length)add('Está registrado en el catálogo de Findixi.');
   return facts;
 }

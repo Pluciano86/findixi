@@ -50,6 +50,14 @@ export function completeExplicitMinorCount(question, patch) {
   if(/^hij/.test(noun)&&patch.edades_menores?.length!==count)return patch;
   return {...patch,menores:count};
 }
+// The model may propose a basis, but an amount alone never establishes it.
+export function requireExplicitBudgetBasis(question, patch) {
+  if(patch.presupuesto_base===null)return patch;
+  const text=normalize(question);
+  const pattern=patch.presupuesto_base==='persona'?/\b(?:(?:por|cada) (?:persona|adulto|menor|nino|nina)|cada uno|individual(?:mente)?|por cabeza)\b/g:/\b(?:(?:para|por) (?:todo el |el |nuestro )?(?:grupo|familia)|en total|presupuesto total|total de|entre todos|para todos|para ambos|para los dos)\b/g;
+  const supported=[...text.matchAll(pattern)].some(m=>!/\b(?:no|sin)(?: es| son)? $/.test(text.slice(0,m.index)));
+  return supported?patch:{...patch,presupuesto_base:null};
+}
 export function mergeConstraints(previous, patch, reset = [], newSearch = false) {
   const next = { ...emptyConstraints(), ...(newSearch ? {} : previous) };
   for (const key of reset) next[key] = null;
@@ -135,7 +143,7 @@ export function searchCandidates(rows, type, c, { origin = null, now = new Date(
     const age=(now.getTime()-consulted)/86400000;
     const freshness=Number.isFinite(age)&&age>=0?Math.max(0,1-age/365):0;
     const economical = c.presupuesto_preferencia === 'economico' && price !== null ? 5/(1+price) : 0;
-    all.push({...row,distancia_km:c.cerca_de_mi?km:row.distancia_km??km,fe_relevance:relevance,fe_score:relevance*10+quality+economical+freshness,fe_evidence:{precio_entrada:price,interior:indoor,horario_regular:schedule}});
+    all.push({...row,distancia_referencia:(c.cerca_de_mi||row.distancia_km==null)&&validPosition(origin)?(origin.nombre?'el centro de '+origin.nombre:'tu ubicación'):row.distancia_referencia,distancia_km:c.cerca_de_mi?km:row.distancia_km??km,fe_relevance:relevance,fe_score:relevance*10+quality+economical+freshness,fe_evidence:{precio_entrada:price,interior:indoor,horario_regular:schedule}});
   }
   all.sort((a,b)=>(c.cerca_de_mi?(b.fe_relevance-a.fe_relevance || (a.distancia_km ?? Infinity)-(b.distancia_km ?? Infinity)):0) || b.fe_score-a.fe_score || (a.distancia_km ?? Infinity)-(b.distancia_km ?? Infinity) || String(a.id).localeCompare(String(b.id)));
   return { rows: all, reasons:[...reasons] };

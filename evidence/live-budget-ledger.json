@@ -2,9 +2,9 @@
   "version": 2,
   "model": "gpt-5.4-mini-2026-03-17",
   "limitUSD": 0.5,
-  "reserved": 15270000,
-  "calls": 4,
-  "counts": 4,
+  "reserved": 90130500,
+  "calls": 16,
+  "counts": 16,
   "stopped": null,
   "pending": null,
   "events": [
@@ -55,6 +55,150 @@
       "inputTokens": 400,
       "outputTokens": 50,
       "reservedUSD": 0.000525
+    },
+    {
+      "kind": "count",
+      "inputTokens": 3565,
+      "reservedUSD": 0.00267375
+    },
+    {
+      "kind": "generation",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "inputTokens": 3565,
+      "outputTokens": 351,
+      "reservedUSD": 0.00425325
+    },
+    {
+      "kind": "count",
+      "inputTokens": 400,
+      "reservedUSD": 0.0003
+    },
+    {
+      "kind": "generation",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "inputTokens": 400,
+      "outputTokens": 54,
+      "reservedUSD": 0.000543
+    },
+    {
+      "kind": "count",
+      "inputTokens": 4114,
+      "reservedUSD": 0.0030855
+    },
+    {
+      "kind": "generation",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "inputTokens": 4114,
+      "outputTokens": 355,
+      "reservedUSD": 0.004683
+    },
+    {
+      "kind": "count",
+      "inputTokens": 3972,
+      "reservedUSD": 0.002979
+    },
+    {
+      "kind": "generation",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "inputTokens": 3972,
+      "outputTokens": 355,
+      "reservedUSD": 0.0045765
+    },
+    {
+      "kind": "count",
+      "inputTokens": 4005,
+      "reservedUSD": 0.00300375
+    },
+    {
+      "kind": "generation",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "inputTokens": 4005,
+      "outputTokens": 358,
+      "reservedUSD": 0.00461475
+    },
+    {
+      "kind": "count",
+      "inputTokens": 3558,
+      "reservedUSD": 0.0026685
+    },
+    {
+      "kind": "generation",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "inputTokens": 3558,
+      "outputTokens": 348,
+      "reservedUSD": 0.0042345
+    },
+    {
+      "kind": "count",
+      "inputTokens": 3914,
+      "reservedUSD": 0.0029355
+    },
+    {
+      "kind": "generation",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "inputTokens": 3914,
+      "outputTokens": 349,
+      "reservedUSD": 0.004506
+    },
+    {
+      "kind": "count",
+      "inputTokens": 3922,
+      "reservedUSD": 0.0029415
+    },
+    {
+      "kind": "generation",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "inputTokens": 3922,
+      "outputTokens": 349,
+      "reservedUSD": 0.004512
+    },
+    {
+      "kind": "count",
+      "inputTokens": 3555,
+      "reservedUSD": 0.00266625
+    },
+    {
+      "kind": "generation",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "inputTokens": 3555,
+      "outputTokens": 351,
+      "reservedUSD": 0.00424575
+    },
+    {
+      "kind": "count",
+      "inputTokens": 383,
+      "reservedUSD": 0.00028725
+    },
+    {
+      "kind": "generation",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "inputTokens": 383,
+      "outputTokens": 48,
+      "reservedUSD": 0.00050325
+    },
+    {
+      "kind": "count",
+      "inputTokens": 4097,
+      "reservedUSD": 0.00307275
+    },
+    {
+      "kind": "generation",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "inputTokens": 4097,
+      "outputTokens": 354,
+      "reservedUSD": 0.00466575
+    },
+    {
+      "kind": "count",
+      "inputTokens": 3550,
+      "reservedUSD": 0.0026625
+    },
+    {
+      "kind": "generation",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "inputTokens": 3550,
+      "outputTokens": 352,
+      "reservedUSD": 0.0042465
     }
   ]
 }

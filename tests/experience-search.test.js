@@ -135,3 +135,24 @@ test('explicit omitted minor counts require affirmative group evidence and corro
  assert.equal(fill('Con mis dos hijos',c({menores:3,edades_menores:[5,9]})).menores,3);
  assert.equal(fill('Con mis dos hijos y con tres nenes',c({edades_menores:[5,9]})).menores,null);
 });
+
+
+test('budget basis requires explicit evidence and an omitted patch preserves prior confirmed basis',async()=>{
+ const {requireExplicitBudgetBasis:check}=await import('../netlify/functions/_shared/experience-search.js');
+ for(const q of ['Tengo 50 dólares de presupuesto','No es por persona','No para todo el grupo']){
+  assert.equal(check(q,c({presupuesto_max:50,presupuesto_base:'total'})).presupuesto_base,null);
+  assert.equal(check(q,c({presupuesto_max:50,presupuesto_base:'persona'})).presupuesto_base,null);
+ }
+ assert.equal(check('Máximo 20 dólares por persona',c({presupuesto_base:'persona'})).presupuesto_base,'persona');
+ assert.equal(check('Para todo el grupo',c({presupuesto_base:'total'})).presupuesto_base,'total');
+ assert.equal(mergeConstraints(c({presupuesto_base:'persona'}),check('Ahora máximo 15',c({presupuesto_max:15,presupuesto_base:'total'}))).presupuesto_base,'persona');
+});
+
+
+test('computed distances identify town center versus actual user origin',()=>{
+ const town=searchCandidates(rows,'lugar',c({}),{origin:{nombre:'Ponce',latitud:18.01,longitud:-66.61}}).rows.find(r=>r.id===1);
+ assert.equal(town.distancia_referencia,'el centro de Ponce');
+ assert.ok(recommendationFacts(town,{},'Lugares',false).some(t=>t.includes('del centro de Ponce')));
+ const gps=searchCandidates(rows,'lugar',c({}),{origin:{latitud:18.01,longitud:-66.61}}).rows.find(r=>r.id===1);
+ assert.equal(gps.distancia_referencia,'tu ubicación');
+});

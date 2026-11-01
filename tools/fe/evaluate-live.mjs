@@ -4,10 +4,14 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import {randomBytes} from 'node:crypto';
 import {DEFAULT_FE_MODEL,isFeMigrationModel} from '../../netlify/functions/_shared/experience-model.js';
-import {openSession} from '../../netlify/functions/_shared/experience-session.js';
+import {searchIntentSchema} from '../../netlify/functions/_shared/experience-intent.js';
+import {emptyConstraints} from '../../netlify/functions/_shared/experience-search.js';
+import {sealSession,openSession} from '../../netlify/functions/_shared/experience-session.js';
 import {createLiveBudget} from './live-budget.mjs';
 import {publicSnapshotClient} from './public-snapshot-client.mjs';
 
+const verifyObservedFailures=process.argv.slice(2).includes('--verify-observed-failures');
+if(process.argv.slice(2).some(a=>a!=='--verify-observed-failures'))throw new Error('unknown_evaluation_mode');
 if(process.env.FE_LIVE_EVAL_APPROVED!=='YES'){
  console.error('NOT RUN: requires explicit authorization for real OpenAI usage and FE_LIVE_EVAL_APPROVED=YES.');process.exitCode=2;
 }else if(!process.env.OPENAI_KEY&&!process.env.OPENAI_API_KEY){
@@ -36,10 +40,10 @@ if(process.env.FE_LIVE_EVAL_APPROVED!=='YES'){
    {question:'Lugares turísticos en Ponce con mis dos hijos de 5 y 9 años y gastar poco',constraints:{menores:2,presupuesto_preferencia:'economico'},notFree:true},
    {question:'Mejor bajo techo',constraints:{menores:2,presupuesto_preferencia:'economico',ambiente:'interior'}},
    {question:'También puede ser pagando, máximo 20 dólares por persona',constraints:{presupuesto_max:20,presupuesto_base:'persona',ambiente:'interior'}},
-   {question:'No quiero museos',exclude:'museo'},
+   {question:'No quiero museos',exclude:'museo',noMuseumSuggestion:true},
   ]},
   {name:'budget-clarification',turns:[
-   {question:'Quiero visitar lugares en Ponce, tengo 50 dólares de presupuesto',constraints:{presupuesto_max:50},clarification:/por persona|grupo|total/i},
+   {question:'Quiero visitar lugares en Ponce, tengo 50 dólares de presupuesto',constraints:{presupuesto_max:50,presupuesto_base:null},clarification:/por persona/i},
    {question:'Para todo el grupo',constraints:{presupuesto_base:'total'},clarification:/adultos|menores|cu[aá]nt[oa]s/i},
    {question:'Somos dos adultos y dos menores',constraints:{adultos:2,menores:2,presupuesto_max:50,presupuesto_base:'total'}},
   ]},
@@ -49,10 +53,25 @@ if(process.env.FE_LIVE_EVAL_APPROVED!=='YES'){
   ]},
   {name:'location-is-required',turns:[{question:'Lugares cerca de mí',clarification:/ubicaci[oó]n|municipio|pueblo/i}]},
  ];
- const report={mode:'REAL_OPENAI_PUBLIC_SNAPSHOT_SYNTHETIC_AUTH_NOT_LIVE_DATABASE',startedAt:new Date().toISOString(),model:env.FE_OPENAI_MODEL,plannedConversations:4,plannedTurns:10,maxGenerationCalls:20,cases:[]};
+ const completedBaseline=new URL('../../evidence/live-evaluation-attempt-3.json',import.meta.url);
+ if(!verifyObservedFailures&&fs.existsSync(completedBaseline))throw new Error('Baseline complete. Open verify-observed-failures.command for the two pending checks.');
+ let evaluationCases=cases;
+ if(verifyObservedFailures){
+  const baseline=JSON.parse(fs.readFileSync(new URL('../../evidence/live-evaluation-attempt-3.json',import.meta.url),'utf8'));
+  if(baseline.cases?.length!==4||baseline.failures!==0||!baseline.completedAt||baseline.unrunConversations?.length)throw new Error('missing_completed_baseline');
+  const family=baseline.cases.find(c=>c.name==='family-roof-refinement');
+  const beforeExclusion=family.turns[2];
+  const priorIntent=Object.fromEntries(Object.entries(searchIntentSchema.properties).map(([k,v])=>[k,k==='restricciones'?emptyConstraints():v.type==='boolean'?false:v.type==='array'?[]:Array.isArray(v.type)?null:v.enum?.[0]||null]));
+  Object.assign(priorIntent,{municipio:'Ponce',tipo_resultado:'lugar',tipo_consulta:'busqueda',categorias_plan:['turismo']});
+  evaluationCases=[
+   {...cases[1],turns:[cases[1].turns[0]]},
+   {name:'family-roof-refinement',seed:{history:family.turns.slice(0,3).map(t=>t.question),intent:priorIntent,constraints:beforeExclusion.constraints,location:'Ponce',lastReply:beforeExclusion.message,contextIds:[],contextType:'lugar',contextResults:[]},turns:[{...cases[0].turns[3],constraints:{menores:2,presupuesto_max:20,presupuesto_base:'persona',ambiente:'interior',presupuesto_preferencia:'economico'},unknownRoof:true}]},
+  ];
+ }
+ const report={mode:verifyObservedFailures?'REAL_OPENAI_PUBLIC_SNAPSHOT_SYNTHETIC_AUTH_SEEDED_CONTEXT_NOT_LIVE_DATABASE':'REAL_OPENAI_PUBLIC_SNAPSHOT_SYNTHETIC_AUTH_NOT_LIVE_DATABASE',startedAt:new Date().toISOString(),model:env.FE_OPENAI_MODEL,plannedConversations:evaluationCases.length,plannedTurns:evaluationCases.reduce((n,c)=>n+c.turns.length,0),baselineReport:verifyObservedFailures?'live-evaluation-attempt-3.json':null,maxGenerationCalls:20,cases:[]};
  let failures=0;
- for(const scenario of cases){
-  let session=null;const results={name:scenario.name,turns:[],passed:true};
+ for(const scenario of evaluationCases){
+  let session=scenario.seed?sealSession(scenario.seed,'synthetic-evaluation-user',signingSecret):null;const results={name:scenario.name,turns:[],passed:true};
   for(const turn of scenario.turns){
    const started=Date.now();
    try{
@@ -67,14 +86,16 @@ if(process.env.FE_LIVE_EVAL_APPROVED!=='YES'){
     if(turn.location)assert.equal(body.searchMunicipio,turn.location,'destination');
     if(turn.notFree)assert.notEqual(state.constraints.solo_gratis,true,'cheap_is_not_free');
     if(turn.exclude)assert.ok(state.constraints.excluir_terminos?.some(s=>s.toLowerCase().includes(turn.exclude)),'missing_exclusion');
+    if(turn.noMuseumSuggestion)assert.doesNotMatch(body.message,/quieres ver museos|te (?:muestro|recomiendo).*museos/i,'excluded_category_suggestion');
+    if(turn.unknownRoof){assert.deepEqual(body.cards,[],'unconfirmed_roof_must_not_produce_cards');assert.match(body.message,/interior|cubierto|techo/i,'unknown_roof_must_remain_explicit');}
     if(turn.clarification){assert.deepEqual(body.cards,[]);assert.match(body.message,turn.clarification);}
    }catch(error){results.passed=false;failures++;results.failure=String(error.code||error.name||'evaluation_failed');if(error.code==='ERR_ASSERTION')results.assertion={message:error.message,expected:error.expected,actual:error.actual,operator:error.operator};break;}
   }
   report.cases.push(results);
   if(!results.passed)break; // stop on first failure; never retry a paid call automatically
  }
- report.failures=failures;report.unrunConversations=cases.slice(report.cases.length).map(c=>c.name);report.budget=budget.summary();report.completedAt=new Date().toISOString();
- fs.writeFileSync(new URL('../../evidence/live-evaluation.json',import.meta.url),JSON.stringify(report,null,2)+'\n');
- console.log(`Real OpenAI evaluation: ${report.cases.filter(c=>c.passed).length}/4 scenarios passed; ${report.budget.generationCalls}/20 generation calls; reserved upper cost $${report.budget.reservedUpperUSD.toFixed(6)} of $0.50. No account data or credentials in the report.`);
+ report.failures=failures;report.unrunConversations=evaluationCases.slice(report.cases.length).map(c=>c.name);report.budget=budget.summary();report.completedAt=new Date().toISOString();
+ fs.writeFileSync(new URL(verifyObservedFailures?'../../evidence/live-regression-evaluation.json':'../../evidence/live-evaluation.json',import.meta.url),JSON.stringify(report,null,2)+'\n');
+ console.log(`Real OpenAI evaluation: ${report.cases.filter(c=>c.passed).length}/${evaluationCases.length} scenarios passed; ${report.budget.generationCalls}/20 generation calls; reserved upper cost $${report.budget.reservedUpperUSD.toFixed(6)} of $0.50. No account data or credentials in the report.`);
  process.exitCode=failures||report.unrunConversations.length?1:0;
 }

@@ -5,7 +5,7 @@
     {
       "usuario": "Comedia mañana en Ponce",
       "status": 200,
-      "respuesta": "Comedia de prueba — Ponce: Fecha registrada: 2026-11-02 a las 20:00 en Teatro de prueba. Está a 0.0 km en línea recta.",
+      "respuesta": "Comedia de prueba — Ponce: Fecha registrada: 2026-11-02 a las 20:00 en Teatro de prueba. Está a 0.0 km en línea recta del centro de Ponce.",
       "ids": [
         31
       ]
@@ -13,7 +13,7 @@
     {
       "usuario": "Eventos",
       "status": 200,
-      "respuesta": "Comedia de prueba — Ponce: Fecha registrada: 2026-11-02 a las 20:00 en Teatro de prueba. Está a 0.0 km en línea recta.",
+      "respuesta": "Comedia de prueba — Ponce: Fecha registrada: 2026-11-02 a las 20:00 en Teatro de prueba. Está a 0.0 km en línea recta del centro de Ponce.",
       "ids": [
         31
       ]

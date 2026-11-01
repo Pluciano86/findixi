@@ -1,6 +1,6 @@
 {
   "mode": "REAL_OPENAI_PUBLIC_SNAPSHOT_SYNTHETIC_AUTH_NOT_LIVE_DATABASE",
-  "startedAt": "2026-11-01T20:28:06.660Z",
+  "startedAt": "2026-11-01T20:32:01.404Z",
   "model": "gpt-5.4-mini-2026-03-17",
   "plannedConversations": 4,
   "plannedTurns": 10,
@@ -18,13 +18,13 @@
             12529,
             17337
           ],
-          "elapsedMs": 4227,
+          "elapsedMs": 8926,
           "constraints": {
             "presupuesto_max": null,
             "presupuesto_base": null,
             "presupuesto_preferencia": "economico",
             "adultos": null,
-            "menores": null,
+            "menores": 2,
             "edades_menores": [
               5,
               9
@@ -40,29 +40,278 @@
           },
           "queryType": "busqueda",
           "searchMunicipio": "Ponce"
+        },
+        {
+          "question": "Mejor bajo techo",
+          "status": 200,
+          "message": "No tengo confirmado qué lugares tienen un espacio interior o cubierto. ¿Quieres ver museos y galerías para verificarlo antes de ir?\n\nFaltan datos que confirmen el ambiente solicitado para algunas opciones.",
+          "ids": [],
+          "elapsedMs": 9176,
+          "constraints": {
+            "presupuesto_max": null,
+            "presupuesto_base": null,
+            "presupuesto_preferencia": "economico",
+            "adultos": null,
+            "menores": 2,
+            "edades_menores": [
+              5,
+              9
+            ],
+            "solo_gratis": null,
+            "ambiente": "interior",
+            "excluir_terminos": null,
+            "fecha_visita": null,
+            "hora_visita": null,
+            "abierto_ahora": null,
+            "cerca_de_mi": null,
+            "radio_km": null
+          },
+          "queryType": "busqueda",
+          "searchMunicipio": "Ponce"
+        },
+        {
+          "question": "También puede ser pagando, máximo 20 dólares por persona",
+          "status": 200,
+          "message": "No tengo confirmado qué lugares tienen un espacio interior o cubierto. ¿Quieres ver museos y galerías para verificarlo antes de ir?\n\nFaltan datos que confirmen el ambiente solicitado para algunas opciones. Los importes confirmados son de entrada; no incluyen consumos ni cargos adicionales. La media de un menú no confirma gasto por persona.",
+          "ids": [],
+          "elapsedMs": 2658,
+          "constraints": {
+            "presupuesto_max": 20,
+            "presupuesto_base": "persona",
+            "presupuesto_preferencia": "economico",
+            "adultos": null,
+            "menores": 2,
+            "edades_menores": [
+              5,
+              9
+            ],
+            "solo_gratis": null,
+            "ambiente": "interior",
+            "excluir_terminos": null,
+            "fecha_visita": null,
+            "hora_visita": null,
+            "abierto_ahora": null,
+            "cerca_de_mi": null,
+            "radio_km": null
+          },
+          "queryType": "busqueda",
+          "searchMunicipio": "Ponce"
+        },
+        {
+          "question": "No quiero museos",
+          "status": 200,
+          "message": "No tengo confirmado qué lugares tienen un espacio interior o cubierto. ¿Quieres ver museos y galerías para verificarlo antes de ir?\n\nFaltan datos que confirmen el ambiente solicitado para algunas opciones. Los importes confirmados son de entrada; no incluyen consumos ni cargos adicionales. La media de un menú no confirma gasto por persona.",
+          "ids": [],
+          "elapsedMs": 2482,
+          "constraints": {
+            "presupuesto_max": 20,
+            "presupuesto_base": "persona",
+            "presupuesto_preferencia": "economico",
+            "adultos": null,
+            "menores": 2,
+            "edades_menores": [
+              5,
+              9
+            ],
+            "solo_gratis": null,
+            "ambiente": "interior",
+            "excluir_terminos": [
+              "museos"
+            ],
+            "fecha_visita": null,
+            "hora_visita": null,
+            "abierto_ahora": null,
+            "cerca_de_mi": null,
+            "radio_km": null
+          },
+          "queryType": "busqueda",
+          "searchMunicipio": "Ponce"
         }
       ],
-      "passed": false,
-      "failure": "ERR_ASSERTION",
-      "assertion": {
-        "message": "constraint_menores\n\nnull !== 2\n",
-        "expected": 2,
-        "actual": null,
-        "operator": "deepStrictEqual"
-      }
+      "passed": true
+    },
+    {
+      "name": "budget-clarification",
+      "turns": [
+        {
+          "question": "Quiero visitar lugares en Ponce, tengo 50 dólares de presupuesto",
+          "status": 200,
+          "message": "¿Cuántos adultos y menores van con ese presupuesto total?",
+          "ids": [],
+          "elapsedMs": 5241,
+          "constraints": {
+            "presupuesto_max": 50,
+            "presupuesto_base": "total",
+            "presupuesto_preferencia": null,
+            "adultos": null,
+            "menores": null,
+            "edades_menores": null,
+            "solo_gratis": null,
+            "ambiente": null,
+            "excluir_terminos": null,
+            "fecha_visita": null,
+            "hora_visita": null,
+            "abierto_ahora": null,
+            "cerca_de_mi": null,
+            "radio_km": null
+          },
+          "queryType": "busqueda",
+          "searchMunicipio": "Ponce"
+        },
+        {
+          "question": "Para todo el grupo",
+          "status": 200,
+          "message": "¿Cuántos adultos y menores van con ese presupuesto total?",
+          "ids": [],
+          "elapsedMs": 3187,
+          "constraints": {
+            "presupuesto_max": 50,
+            "presupuesto_base": "total",
+            "presupuesto_preferencia": null,
+            "adultos": null,
+            "menores": null,
+            "edades_menores": null,
+            "solo_gratis": null,
+            "ambiente": null,
+            "excluir_terminos": null,
+            "fecha_visita": null,
+            "hora_visita": null,
+            "abierto_ahora": null,
+            "cerca_de_mi": null,
+            "radio_km": null
+          },
+          "queryType": "busqueda",
+          "searchMunicipio": "Ponce"
+        },
+        {
+          "question": "Somos dos adultos y dos menores",
+          "status": 200,
+          "message": "No encontré lugares turísticos con esa búsqueda. ¿Quieres probar otro nombre o municipio?\n\nSin tarifas completas del grupo, solo puedo confirmar el presupuesto total cuando la entrada está registrada como gratis; consumos y cargos adicionales quedan por confirmar.",
+          "ids": [],
+          "elapsedMs": 2473,
+          "constraints": {
+            "presupuesto_max": 50,
+            "presupuesto_base": "total",
+            "presupuesto_preferencia": null,
+            "adultos": 2,
+            "menores": 2,
+            "edades_menores": null,
+            "solo_gratis": null,
+            "ambiente": null,
+            "excluir_terminos": null,
+            "fecha_visita": null,
+            "hora_visita": null,
+            "abierto_ahora": null,
+            "cerca_de_mi": null,
+            "radio_km": null
+          },
+          "queryType": "busqueda",
+          "searchMunicipio": "Ponce"
+        }
+      ],
+      "passed": true
+    },
+    {
+      "name": "negative-and-destination-change",
+      "turns": [
+        {
+          "question": "Lugares turísticos en Ponce, sin museos",
+          "status": 200,
+          "message": "Plaza Las Delicias — Ponce: Su descripción indica: Plaza central de Ponce, junto a la Catedral y el Parque de Bombas. Reúne fuentes, monumentos y espacios para pasear; comprende las secciones Federico Degetau y Luis Muñoz Rivera. Está a 0.1 km en línea recta.\n\nCatedral Nuestra Señora de Guadalupe — Ponce: Su descripción indica: Templo que ocupa el centro de Plaza Las Delicias y constituye uno de los referentes arquitectónicos y religiosos de Ponce. Está a 0.1 km en línea recta.",
+          "ids": [
+            12529,
+            17337,
+            17324
+          ],
+          "elapsedMs": 5869,
+          "constraints": {
+            "presupuesto_max": null,
+            "presupuesto_base": null,
+            "presupuesto_preferencia": null,
+            "adultos": null,
+            "menores": null,
+            "edades_menores": null,
+            "solo_gratis": null,
+            "ambiente": null,
+            "excluir_terminos": [
+              "museos"
+            ],
+            "fecha_visita": null,
+            "hora_visita": null,
+            "abierto_ahora": null,
+            "cerca_de_mi": null,
+            "radio_km": null
+          },
+          "queryType": "busqueda",
+          "searchMunicipio": "Ponce"
+        },
+        {
+          "question": "No quiero Ponce, prefiero San Juan; sí puede haber museos",
+          "status": 200,
+          "message": "No encontré lugares turísticos con esa búsqueda. ¿Quieres probar otro nombre o municipio?",
+          "ids": [],
+          "elapsedMs": 5527,
+          "constraints": {
+            "presupuesto_max": null,
+            "presupuesto_base": null,
+            "presupuesto_preferencia": null,
+            "adultos": null,
+            "menores": null,
+            "edades_menores": null,
+            "solo_gratis": null,
+            "ambiente": null,
+            "excluir_terminos": null,
+            "fecha_visita": null,
+            "hora_visita": null,
+            "abierto_ahora": null,
+            "cerca_de_mi": null,
+            "radio_km": null
+          },
+          "queryType": "busqueda",
+          "searchMunicipio": "San Juan"
+        }
+      ],
+      "passed": true
+    },
+    {
+      "name": "location-is-required",
+      "turns": [
+        {
+          "question": "Lugares cerca de mí",
+          "status": 200,
+          "message": "Para buscar cerca de ti necesito tu ubicación. Puedes activarla o decirme en qué municipio estás.",
+          "ids": [],
+          "elapsedMs": 2335,
+          "constraints": {
+            "presupuesto_max": null,
+            "presupuesto_base": null,
+            "presupuesto_preferencia": null,
+            "adultos": null,
+            "menores": null,
+            "edades_menores": null,
+            "solo_gratis": null,
+            "ambiente": null,
+            "excluir_terminos": null,
+            "fecha_visita": null,
+            "hora_visita": null,
+            "abierto_ahora": null,
+            "cerca_de_mi": true,
+            "radio_km": null
+          },
+          "queryType": "busqueda",
+          "searchMunicipio": null
+        }
+      ],
+      "passed": true
     }
   ],
-  "failures": 1,
-  "unrunConversations": [
-    "budget-clarification",
-    "negative-and-destination-change",
-    "location-is-required"
-  ],
+  "failures": 0,
+  "unrunConversations": [],
   "budget": {
     "limitUSD": 0.5,
-    "reservedUpperUSD": 0.01527,
-    "generationCalls": 4,
-    "tokenCountCalls": 4,
+    "reservedUpperUSD": 0.0901305,
+    "generationCalls": 16,
+    "tokenCountCalls": 16,
     "stopped": null,
     "events": [
       {
@@ -112,8 +361,152 @@
         "inputTokens": 400,
         "outputTokens": 50,
         "reservedUSD": 0.000525
+      },
+      {
+        "kind": "count",
+        "inputTokens": 3565,
+        "reservedUSD": 0.00267375
+      },
+      {
+        "kind": "generation",
+        "model": "gpt-5.4-mini-2026-03-17",
+        "inputTokens": 3565,
+        "outputTokens": 351,
+        "reservedUSD": 0.00425325
+      },
+      {
+        "kind": "count",
+        "inputTokens": 400,
+        "reservedUSD": 0.0003
+      },
+      {
+        "kind": "generation",
+        "model": "gpt-5.4-mini-2026-03-17",
+        "inputTokens": 400,
+        "outputTokens": 54,
+        "reservedUSD": 0.000543
+      },
+      {
+        "kind": "count",
+        "inputTokens": 4114,
+        "reservedUSD": 0.0030855
+      },
+      {
+        "kind": "generation",
+        "model": "gpt-5.4-mini-2026-03-17",
+        "inputTokens": 4114,
+        "outputTokens": 355,
+        "reservedUSD": 0.004683
+      },
+      {
+        "kind": "count",
+        "inputTokens": 3972,
+        "reservedUSD": 0.002979
+      },
+      {
+        "kind": "generation",
+        "model": "gpt-5.4-mini-2026-03-17",
+        "inputTokens": 3972,
+        "outputTokens": 355,
+        "reservedUSD": 0.0045765
+      },
+      {
+        "kind": "count",
+        "inputTokens": 4005,
+        "reservedUSD": 0.00300375
+      },
+      {
+        "kind": "generation",
+        "model": "gpt-5.4-mini-2026-03-17",
+        "inputTokens": 4005,
+        "outputTokens": 358,
+        "reservedUSD": 0.00461475
+      },
+      {
+        "kind": "count",
+        "inputTokens": 3558,
+        "reservedUSD": 0.0026685
+      },
+      {
+        "kind": "generation",
+        "model": "gpt-5.4-mini-2026-03-17",
+        "inputTokens": 3558,
+        "outputTokens": 348,
+        "reservedUSD": 0.0042345
+      },
+      {
+        "kind": "count",
+        "inputTokens": 3914,
+        "reservedUSD": 0.0029355
+      },
+      {
+        "kind": "generation",
+        "model": "gpt-5.4-mini-2026-03-17",
+        "inputTokens": 3914,
+        "outputTokens": 349,
+        "reservedUSD": 0.004506
+      },
+      {
+        "kind": "count",
+        "inputTokens": 3922,
+        "reservedUSD": 0.0029415
+      },
+      {
+        "kind": "generation",
+        "model": "gpt-5.4-mini-2026-03-17",
+        "inputTokens": 3922,
+        "outputTokens": 349,
+        "reservedUSD": 0.004512
+      },
+      {
+        "kind": "count",
+        "inputTokens": 3555,
+        "reservedUSD": 0.00266625
+      },
+      {
+        "kind": "generation",
+        "model": "gpt-5.4-mini-2026-03-17",
+        "inputTokens": 3555,
+        "outputTokens": 351,
+        "reservedUSD": 0.00424575
+      },
+      {
+        "kind": "count",
+        "inputTokens": 383,
+        "reservedUSD": 0.00028725
+      },
+      {
+        "kind": "generation",
+        "model": "gpt-5.4-mini-2026-03-17",
+        "inputTokens": 383,
+        "outputTokens": 48,
+        "reservedUSD": 0.00050325
+      },
+      {
+        "kind": "count",
+        "inputTokens": 4097,
+        "reservedUSD": 0.00307275
+      },
+      {
+        "kind": "generation",
+        "model": "gpt-5.4-mini-2026-03-17",
+        "inputTokens": 4097,
+        "outputTokens": 354,
+        "reservedUSD": 0.00466575
+      },
+      {
+        "kind": "count",
+        "inputTokens": 3550,
+        "reservedUSD": 0.0026625
+      },
+      {
+        "kind": "generation",
+        "model": "gpt-5.4-mini-2026-03-17",
+        "inputTokens": 3550,
+        "outputTokens": 352,
+        "reservedUSD": 0.0042465
       }
     ]
   },
-  "completedAt": "2026-11-01T20:28:10.894Z"
+  "completedAt": "2026-11-01T20:32:49.285Z"
 }

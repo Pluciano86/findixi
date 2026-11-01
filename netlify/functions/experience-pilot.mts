@@ -1,7 +1,7 @@
 import { DEFAULT_FE_MODEL } from './_shared/experience-model.js';
 import { interpretSearch } from './_shared/experience-intent.js';
 import { openSession, sealSession } from './_shared/experience-session.js';
-import { emptyConstraints, completeExplicitMinorCount, mergeConstraints, constraintQuestion, searchCandidates, searchLimitations, validPosition, prClock, positiveLocationMention } from './_shared/experience-search.js';
+import { emptyConstraints, completeExplicitMinorCount, requireExplicitBudgetBasis, mergeConstraints, constraintQuestion, searchCandidates, searchLimitations, validPosition, prClock, positiveLocationMention } from './_shared/experience-search.js';
 import { marineReport } from './_shared/experience-marine.js';
 import { namedBeachWeatherReply, areaBeachWeatherReply, weatherQuestionMode } from './_shared/experience-weather.js';
 import { recommendBeaches } from './_shared/experience-beach-engine.js';
@@ -89,7 +89,7 @@ export default async function(request, context) {
   // revalidated from the previous result type may suppress constraint patches.
   const verifiedDetail=intent.tipo_consulta==='detalle'&&!intent.nueva_busqueda&&previousResults.some(r=>(r.tipo||contextType)===intent.tipo_resultado);
   if(intent.tipo_consulta==='detalle'&&!verifiedDetail)intent.tipo_consulta='busqueda';
-  const constraints=verifiedDetail?(priorSession?.constraints||emptyConstraints()):mergeConstraints(priorSession?.constraints||emptyConstraints(),completeExplicitMinorCount(body.question,intent.restricciones),intent.reiniciar_restricciones,intent.nueva_busqueda);
+  const constraints=verifiedDetail?(priorSession?.constraints||emptyConstraints()):mergeConstraints(priorSession?.constraints||emptyConstraints(),requireExplicitBudgetBasis(body.question,completeExplicitMinorCount(body.question,intent.restricciones)),intent.reiniciar_restricciones,intent.nueva_busqueda);
   const fullIntent=structuredClone(intent);
   if(intent.nueva_busqueda){searchMunicipio=intent.municipio;priorLocation=null;contextIds=[];previousResults=[];}
   sessionState={history:[...(intent.nueva_busqueda?[]:history),body.question.trim()].slice(-8),intent:fullIntent,constraints,contextIds:contextIds,contextType,contextResults:previousResults.map(r=>({id:r.id,tipo:r.tipo||contextType}))};
@@ -234,7 +234,7 @@ export default async function(request, context) {
    allMatches=matches;
   const selected=recommendationChoices(matches,resultType,3).map(p=>({...p,amenidades:[],experience:{tipo:'lugar',horario:p.horario,precioEntrada:p.precioEntrada,gratis:p.gratis,cerradoTemporalmente:p.cerradoTemporalmente,abiertoSiempre:p.abiertoSiempre}}));
    const cards=selected.map(placeCard);
-   const fallback=!cards.length&&constraints.ambiente==='interior'?'No tengo confirmado qué lugares tienen un espacio interior o cubierto. ¿Quieres ver museos y galerías para verificarlo antes de ir?':inferredLocation&&cards.length?`Te muestro primero lugares en ${inferredTown.nombre}. ¿Estás buscando en ${inferredTown.nombre} o en otro municipio?`:cards.length?`Encontré ${matches.length} lugares turísticos. ${matches.length>12?'Te muestro los primeros 12.':''}`:'No encontré lugares turísticos con esa búsqueda. ¿Quieres probar otro nombre o municipio?';
+   const fallback=!cards.length&&constraints.ambiente==='interior'?'No tengo confirmado qué lugares cumplen el requisito de espacio interior o cubierto con los demás filtros. ¿Quieres ampliar la búsqueda o cambiar algún requisito?':inferredLocation&&cards.length?`Te muestro primero lugares en ${inferredTown.nombre}. ¿Estás buscando en ${inferredTown.nombre} o en otro municipio?`:cards.length?`Encontré ${matches.length} lugares turísticos. ${matches.length>12?'Te muestro los primeros 12.':''}`:'No encontré lugares turísticos con esa búsqueda. ¿Quieres probar otro nombre o municipio?';
    const message=await narrate({apiKey,model:get('FE_OPENAI_MODEL')||DEFAULT_FE_MODEL,question:body.question.trim(),history,selected,cards,fallback,followup});
    return reply(200,{message,cards,count:cards.length,tipo:'lugar'});
   }

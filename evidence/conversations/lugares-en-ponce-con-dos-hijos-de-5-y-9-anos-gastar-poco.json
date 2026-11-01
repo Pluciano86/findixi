@@ -5,7 +5,7 @@
     {
       "usuario": "Lugares en Ponce con dos hijos de 5 y 9 años, gastar poco",
       "status": 200,
-      "respuesta": "Museo de prueba — Ponce: Su descripción indica: Área interior bajo techo Está a 0.0 km en línea recta.\n\nMirador de prueba — Ponce: Su descripción indica: Al aire libre Está a 1.5 km en línea recta.",
+      "respuesta": "Museo de prueba — Ponce: Su descripción indica: Área interior bajo techo Está a 0.0 km en línea recta del centro de Ponce.\n\nMirador de prueba — Ponce: Su descripción indica: Al aire libre Está a 1.5 km en línea recta del centro de Ponce.",
       "ids": [
         11,
         12,

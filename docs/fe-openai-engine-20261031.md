@@ -137,3 +137,41 @@ Estimación de generaciones por tokens: **US$0.00941925**. Ledger conservador:
 mismo límite de20. La clave temporal desapareció al terminar el lanzador: para
 continuar es necesaria otra entrada oculta manual en el mismo `.command`.
 No se desplegó ningún candidato ni se modificó catálogo/producción.
+
+
+## Tercer intento y revisión cualitativa
+
+Finalizó a las20:32:49 UTC: cuatro escenarios, diez turnos y cero aserciones
+fallidas del evaluador anterior. Se preserva en `live-evaluation-attempt-3.json`.
+**La revisión manual no aprueba el candidato:** el primer turno de presupuesto
+asumió base total sin evidencia y el último refinamiento ofreció museos después
+de excluirlos. La aserción anterior de presupuesto era demasiado amplia porque
+aceptaba cualquier pregunta con “grupo” o “total”; se reforzó para exigir base
+nula y pregunta por persona. También se exige ausencia de sugerencias excluidas.
+No se rebajaron las comprobaciones. Ver `live-evaluation-review.json`.
+
+San Juan devolvió cero lugares, coherente con cero filas aprobadas de ese municipio
+en esta instantánea; no se promovieron registros pendientes para llenar resultados.
+Además se etiquetó el origen de las distancias: centro municipal frente a ubicación
+real, conservando el origen de un punto de referencia cuando corresponde.
+
+La corrección exige evidencia explícita antes de aceptar una base presupuestaria
+del modelo; una base previamente confirmada en sesión se conserva si el nuevo turno
+solo cambia el importe. La respuesta sin resultados bajo techo ahora permite
+ampliar o cambiar requisitos sin volver a sugerir categorías rechazadas. Pasan
+**126 pruebas locales**, revisión web y empaquetado, incluida reproducción del
+presupuesto mal clasificado y las sugerencias posteriores a exclusiones.
+
+El acumulado es16 generaciones,16 conteos,46836 tokens de entrada y4417 de salida
+en generaciones. Estimación por tokens: **US$0.0550035**, no factura. El ledger
+reserva **US$0.0901305 de US$0.50**; no hay llamada pendiente ni incierta.
+Quedan cuatro generaciones bajo el límite original de20. El ledger no se reinicia.
+
+Para la siguiente entrada oculta usar **`tools/fe/verify-observed-failures.command`**.
+Solo ejecuta dos comprobaciones de los escenarios ya autorizados: presupuesto
+ambiguo y exclusión de museos. Esta última reconstruye un contexto sintético firmado
+con las restricciones y conversación pública del tercer turno del informe anterior.
+El resultado se guarda en `live-regression-evaluation.json` y no sobrescribe la
+pasada completa. Esto comprueba OpenAI real con DB/auth/contexto simulados, sin
+presentarlo como E2E. El lanzador original rechaza otra pasada completa tras esta
+base concluida para evitar repetir consumo innecesario. No se ha desplegado TEST.

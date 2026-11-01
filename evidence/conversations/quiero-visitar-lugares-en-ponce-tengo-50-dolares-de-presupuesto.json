@@ -1,0 +1,24 @@
+{
+  "mode": "SCRIPTED_MODEL_AND_DATABASE_FIXTURES_NOT_LIVE",
+  "clock": "2026-11-01T05:00:00Z",
+  "turns": [
+    {
+      "usuario": "Quiero visitar lugares en Ponce, tengo 50 dólares de presupuesto",
+      "status": 200,
+      "respuesta": "¿Ese presupuesto es por persona o para todo el grupo?",
+      "ids": []
+    },
+    {
+      "usuario": "Para todo el grupo",
+      "status": 200,
+      "respuesta": "¿Cuántos adultos y menores van con ese presupuesto total?",
+      "ids": []
+    },
+    {
+      "usuario": "Somos dos adultos y dos menores, bajo techo, sin museos",
+      "status": 200,
+      "respuesta": "No tengo confirmado qué lugares cumplen el requisito de espacio interior o cubierto con los demás filtros. ¿Quieres ampliar la búsqueda o cambiar algún requisito?\n\nSin tarifas completas del grupo, solo puedo confirmar el presupuesto total cuando la entrada está registrada como gratis; consumos y cargos adicionales quedan por confirmar. Solo incluí opciones con evidencia del ambiente solicitado.",
+      "ids": []
+    }
+  ]
+}

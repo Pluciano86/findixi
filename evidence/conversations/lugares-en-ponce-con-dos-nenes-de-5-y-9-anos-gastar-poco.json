@@ -5,7 +5,7 @@
     {
       "usuario": "Lugares en Ponce con dos nenes de 5 y 9 años, gastar poco",
       "status": 200,
-      "respuesta": "Museo de prueba — Ponce: Su descripción indica: Área interior bajo techo Está a 0.0 km en línea recta.\n\nMirador de prueba — Ponce: Su descripción indica: Al aire libre Está a 1.5 km en línea recta.",
+      "respuesta": "Museo de prueba — Ponce: Su descripción indica: Área interior bajo techo Está a 0.0 km en línea recta del centro de Ponce.\n\nMirador de prueba — Ponce: Su descripción indica: Al aire libre Está a 1.5 km en línea recta del centro de Ponce.",
       "ids": [
         11,
         12,
@@ -23,7 +23,7 @@
     {
       "usuario": "Mantén esa búsqueda, otra vez 1",
       "status": 200,
-      "respuesta": "Museo de prueba — Ponce: Su descripción indica: Área interior bajo techo Está a 0.0 km en línea recta.\n\nFaltan datos que confirmen el ambiente solicitado para algunas opciones.",
+      "respuesta": "Museo de prueba — Ponce: Su descripción indica: Área interior bajo techo Está a 0.0 km en línea recta del centro de Ponce.\n\nFaltan datos que confirmen el ambiente solicitado para algunas opciones.",
       "ids": [
         11
       ]
@@ -31,7 +31,7 @@
     {
       "usuario": "Mantén esa búsqueda, otra vez 2",
       "status": 200,
-      "respuesta": "Museo de prueba — Ponce: Su descripción indica: Área interior bajo techo Está a 0.0 km en línea recta.\n\nFaltan datos que confirmen el ambiente solicitado para algunas opciones.",
+      "respuesta": "Museo de prueba — Ponce: Su descripción indica: Área interior bajo techo Está a 0.0 km en línea recta del centro de Ponce.\n\nFaltan datos que confirmen el ambiente solicitado para algunas opciones.",
       "ids": [
         11
       ]
@@ -39,7 +39,7 @@
     {
       "usuario": "Mantén esa búsqueda, otra vez 3",
       "status": 200,
-      "respuesta": "Museo de prueba — Ponce: Su descripción indica: Área interior bajo techo Está a 0.0 km en línea recta.\n\nFaltan datos que confirmen el ambiente solicitado para algunas opciones.",
+      "respuesta": "Museo de prueba — Ponce: Su descripción indica: Área interior bajo techo Está a 0.0 km en línea recta del centro de Ponce.\n\nFaltan datos que confirmen el ambiente solicitado para algunas opciones.",
       "ids": [
         11
       ]
@@ -47,7 +47,7 @@
     {
       "usuario": "Mantén esa búsqueda, otra vez 4",
       "status": 200,
-      "respuesta": "Museo de prueba — Ponce: Su descripción indica: Área interior bajo techo Está a 0.0 km en línea recta.\n\nFaltan datos que confirmen el ambiente solicitado para algunas opciones.",
+      "respuesta": "Museo de prueba — Ponce: Su descripción indica: Área interior bajo techo Está a 0.0 km en línea recta del centro de Ponce.\n\nFaltan datos que confirmen el ambiente solicitado para algunas opciones.",
       "ids": [
         11
       ]
@@ -55,7 +55,7 @@
     {
       "usuario": "Mantén esa búsqueda, otra vez 5",
       "status": 200,
-      "respuesta": "Museo de prueba — Ponce: Su descripción indica: Área interior bajo techo Está a 0.0 km en línea recta.\n\nFaltan datos que confirmen el ambiente solicitado para algunas opciones.",
+      "respuesta": "Museo de prueba — Ponce: Su descripción indica: Área interior bajo techo Está a 0.0 km en línea recta del centro de Ponce.\n\nFaltan datos que confirmen el ambiente solicitado para algunas opciones.",
       "ids": [
         11
       ]
@@ -63,7 +63,7 @@
     {
       "usuario": "Sin museos",
       "status": 200,
-      "respuesta": "No tengo confirmado qué lugares tienen un espacio interior o cubierto. ¿Quieres ver museos y galerías para verificarlo antes de ir?\n\nFaltan datos que confirmen el ambiente solicitado para algunas opciones.",
+      "respuesta": "No tengo confirmado qué lugares cumplen el requisito de espacio interior o cubierto con los demás filtros. ¿Quieres ampliar la búsqueda o cambiar algún requisito?\n\nFaltan datos que confirmen el ambiente solicitado para algunas opciones.",
       "ids": []
     },
     {
