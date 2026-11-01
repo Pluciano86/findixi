@@ -1,0 +1,34 @@
+{
+  "mode": "OFFLINE_READ_ONLY_RETRY_PLAN",
+  "eligibleCountOnly": true,
+  "unknownHoldAccounted": true,
+  "preservedReservedUSD": 0.3901305,
+  "limitUSD": 2,
+  "remainingUSD": 1.6098695,
+  "twoChecksIncludingCountAndGeneration": {
+    "requiredReserveUSD": 1.2198,
+    "maximumCombinedReservedUSD": 1.6099305,
+    "fits": true
+  },
+  "countRetry": {
+    "requiredReserveUSD": 0.3,
+    "fits": true
+  },
+  "directGeneration": {
+    "documentedInputUpperTokens": 400000,
+    "maxOutputTokens": 2200,
+    "requiredReserveUSD": 0.3099,
+    "fits": true
+  },
+  "twoDirectGenerations": {
+    "requiredReserveUSD": 0.6198,
+    "fits": true,
+    "maximumAffordableTotalInputTokens": 2120092
+  },
+  "smallerTextBound": {
+    "accepted": false,
+    "reason": "UTF8 bounds literal text but not the complete model-specific Responses/tool serialization. A reconstructed envelope fingerprint is not a saved provider count receipt for the new request."
+  },
+  "ready": true,
+  "reason": "two_checks_fit_with_retained_unknown_reservation"
+}

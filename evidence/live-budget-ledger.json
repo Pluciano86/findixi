@@ -1,12 +1,12 @@
 {
   "version": 2,
   "model": "gpt-5.4-mini-2026-03-17",
-  "limitUSD": 0.5,
+  "limitUSD": 2,
   "reserved": 390130500,
   "calls": 16,
   "counts": 17,
-  "stopped": "evaluation_token_count_uncertain",
-  "pending": "count",
+  "stopped": null,
+  "pending": null,
   "events": [
     {
       "kind": "count",
@@ -199,6 +199,36 @@
       "inputTokens": 3550,
       "outputTokens": 352,
       "reservedUSD": 0.0042465
+    }
+  ],
+  "closedUnknownAttempts": [
+    {
+      "phase": "count",
+      "outcome": "unknown_closed_for_retry",
+      "heldNanodollars": 300000000,
+      "generationCalls": 16,
+      "tokenCountCalls": 17,
+      "originalStopCode": "evaluation_token_count_uncertain",
+      "charge": "unknown_not_reconciled"
+    }
+  ],
+  "continuationScope": {
+    "id": "two-observed-corrections-total-2usd",
+    "scenarios": [
+      "budget-clarification",
+      "family-roof-refinement"
+    ],
+    "generationCallsAtAuthorization": 16,
+    "generationCeiling": 18,
+    "globalGenerationCeiling": 20
+  },
+  "budgetAuthorizations": [
+    {
+      "previousLimitUSD": 0.5,
+      "totalLimitUSD": 2,
+      "authorizedAt": "2026-11-01T21:12:23Z",
+      "evidence": "Peter: Si lo autorizo",
+      "scope": "Only the two observed corrections; existing unknown USD0.30 remains held."
     }
   ]
 }

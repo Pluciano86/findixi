@@ -24,12 +24,25 @@ if ledger.exists():
         print('No se pudo verificar el registro de gasto. No se solicitó la clave ni se inició ninguna llamada.')
         raise SystemExit(3)
 
+# This subprocess only reads the sanitized ledger and performs local arithmetic.
+# It never imports the evaluator or sends HTTP.
+preflight = subprocess.run(['node', str(root / 'tools/fe/plan-count-retry.mjs')], cwd=root,
+                           stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+try:
+    plan = json.loads(preflight.stdout)
+except ValueError:
+    print('No se pudo comprobar el presupuesto. No se solicitó la clave.')
+    raise SystemExit(3)
+if sys.argv[1:] != ['--verify-observed-failures'] or not plan.get('ready') or plan.get('limitUSD') != 2:
+    print('El presupuesto o el alcance no permite iniciar estas dos verificaciones.')
+    raise SystemExit(3)
+
 if not sys.stdin.isatty():
     print('Abre este lanzador en Terminal: necesita entrada oculta interactiva.')
     raise SystemExit(2)
 
 print('Findixi: revisión de dos fallos observados.' if sys.argv[1:] else 'Findixi: cuatro conversaciones de prueba.')
-print('Tope combinado US$0.50; conserva el consumo de todos los intentos.')
+print('Tope TOTAL acumulado US$2.00; conserva el consumo de todos los intentos.')
 print('Solo consultas ficticias y catálogo público. No publica ni cambia datos.')
 print('Usa la clave OpenAI existente. No se mostrará ni se guardará.')
 secret = getpass.getpass('Clave existente de Findixi (entrada oculta): ').strip()

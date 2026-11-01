@@ -108,3 +108,40 @@ rechazo de generaciones inciertas y cero despacho ante falta de presupuesto.
 El ledger real conserva el mismo hash y US$0.3901305; no se pidió la clave ni se
 realizaron llamadas, deploys o mensajes externos. Resultado del planificador:
 `evidence/retained-count-retry-plan.json`.
+
+
+## Total acumulado autorizado de US$2.00 —1/nov21:12:23UTC
+
+Peter autorizó subir el **total conjunto** a US$2.00 exclusivamente para las dos
+correcciones pendientes. Se aplicó con el planificador probado, manteniendo todos
+los eventos,16 generaciones,17 conteos y **US$0.3901305** reservados. El count
+incierto queda registrado en `closedUnknownAttempts` como desconocido cerrado para
+reintento, conservando300000000 nanodólares; no se declara gratis ni reconciliado.
+La operación limpia `pending/stopped` solo administrativamente. La causa original
+sigue desconocida y la reserva no se libera. `budgetAuthorizations` registra el
+límite previo, el nuevo total y el alcance autorizado.
+
+El preflight exige espacio para **ambos conteos y ambas generaciones** antes de
+pedir una clave:2×(US$0.30+US$0.3099)=US$1.2198 de reserva adicional conservadora;
+con lo anterior, máximo simultáneo planificado **US$1.6099305**, inferior aUS$2.00.
+Se conservan el modelo fijado, los límites de entrada/salida, diagnósticos seguros,
+peticiones secuenciales y ausencia de reintentos automáticos. El límite global
+sigue siendo20 generaciones y esta continuación admite solo dos nuevas (hasta18).
+Se bloquean narraciones adicionales no previstas antes de cualquier consumo.
+Un nuevo resultado incierto vuelve a congelar la ejecución; nunca se cierra una
+generación incierta para repetirla.
+
+`verify-observed-failures.command` usa el mismo prompt de entrada oculta y comprueba
+localmente alcance/presupuesto antes de pedir la clave. Se probó desde una sesión
+no interactiva: salió con código2 antes de pedir clave o enviar HTTP. Las pruebas
+con proveedor simulado verificaron migración del ledger, conservación de reservas,
+histórico/autorización tras dos llamadas, techo de dos generaciones y rechazo de
+una tercera sin red. Pasan **133 pruebas offline** y verificación de sintaxis.
+No se efectuaron llamadas OpenAI reales ni despliegues durante esta preparación.
+
+Cuando Peter esté en el Mac, abrir manualmente:
+`/Users/pedroluciano/Documents/Codex/2026-10-31/task/findixi/tools/fe/verify-observed-failures.command`
+e introducir allí la clave existente de forma oculta. No enviarla por chat. El
+lanzador realiza exclusivamente las dos comprobaciones pendientes; no publica.
+TEST continúa condicionado a validación real satisfactoria. Producción y catálogo
+siguen intactos. Preflight: `evidence/retained-count-retry-plan-total-2usd.json`.

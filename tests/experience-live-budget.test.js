@@ -120,3 +120,26 @@ test('a reservation denied before dispatch does not create a fictitious pending 
  let calls=0;const gate=createLiveBudget({limitUSD:0.1,fetchImpl:async()=>{calls++;throw Error('not dispatched');}});
  await assert.rejects(()=>gate.fetch(url,request()),/budget_limit/);assert.equal(calls,0);assert.equal(gate.summary().pending,null);assert.equal(gate.summary().reservedUpperUSD,0);
 });
+
+test('authorized total USD2 retains uncertain count and funds exactly two targeted checks without resetting history',async()=>{
+ const {planCountRetry}=await import('../tools/fe/plan-count-retry.mjs');
+ const state={version:2,model:'gpt-5.4-mini-2026-03-17',limitUSD:0.5,reserved:390130500,calls:16,counts:17,pending:'count',stopped:'evaluation_token_count_uncertain',events:[{kind:'historical_combined',reservedUSD:0.0901305}]};
+ const plan=planCountRetry(state,{limitUSD:2});assert.equal(plan.ready,true);assert.equal(plan.twoChecksIncludingCountAndGeneration.maximumCombinedReservedUSD,1.6099305);assert.equal(plan.closureCandidate.limitUSD,2);assert.equal(plan.closureCandidate.reserved,state.reserved);assert.equal(state.limitUSD,0.5);assert.equal(state.pending,'count');
+ const approved=plan.closureCandidate;assert.equal(approved.closedUnknownAttempts[0].charge,'unknown_not_reconciled');assert.equal(approved.continuationScope.generationCeiling,18);assert.equal(planCountRetry(approved).ready,true);
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'fe-budget-authorized-')),ledger=path.join(dir,'ledger.json');
+ try{
+  fs.writeFileSync(ledger,JSON.stringify(approved));let requests=0;
+  const gate=createLiveBudget({ledgerPath:ledger,limitUSD:2,fetchImpl:async u=>{requests++;return u.endsWith('input_tokens')?count(1000):generation();}});
+  const targeted=request({tools:[{type:'function',name:'search_catalog'}]});
+  await gate.fetch(url,targeted);await gate.fetch(url,targeted);
+  const after=JSON.parse(fs.readFileSync(ledger));assert.equal(after.calls,18);assert.equal(after.counts,19);assert.equal(after.reserved,394030500);assert.deepEqual(after.closedUnknownAttempts,approved.closedUnknownAttempts);assert.deepEqual(after.budgetAuthorizations,approved.budgetAuthorizations);assert.deepEqual(after.events[0],state.events[0]);assert.equal(after.pending,null);
+  await assert.rejects(()=>gate.fetch(url,targeted),/evaluation_call_limit/);assert.equal(requests,4);
+ }finally{fs.rmSync(dir,{recursive:true,force:true});}
+});
+
+test('authorization never closes an uncertain generation or accepts an unsupported total',async()=>{
+ const {planCountRetry}=await import('../tools/fe/plan-count-retry.mjs');
+ const state={version:2,model:'gpt-5.4-mini-2026-03-17',limitUSD:0.5,reserved:390130500,calls:16,counts:17,pending:'generation',stopped:'evaluation_generation_uncertain',events:[{reservedUSD:0.0901305}]};
+ assert.equal(planCountRetry(state,{limitUSD:2}).ready,false);assert.equal(planCountRetry(state,{limitUSD:2}).closureCandidate,null);
+ assert.throws(()=>planCountRetry({...state,pending:'count'},{limitUSD:3}),/retry_ledger_invalid/);
+});

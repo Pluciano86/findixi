@@ -7,6 +7,7 @@ import {DEFAULT_FE_MODEL,isFeMigrationModel} from '../../netlify/functions/_shar
 import {searchIntentSchema} from '../../netlify/functions/_shared/experience-intent.js';
 import {emptyConstraints} from '../../netlify/functions/_shared/experience-search.js';
 import {sealSession,openSession} from '../../netlify/functions/_shared/experience-session.js';
+import {planCountRetry} from './plan-count-retry.mjs';
 import {createLiveBudget} from './live-budget.mjs';
 import {publicSnapshotClient} from './public-snapshot-client.mjs';
 
@@ -28,7 +29,9 @@ if(process.env.FE_LIVE_EVAL_APPROVED!=='YES'){
  const lock=new URL('../../evidence/live-budget-ledger.lock',import.meta.url);
  const lockFd=fs.openSync(lock,'wx',0o600);
  process.on('exit',()=>{fs.closeSync(lockFd);fs.unlinkSync(lock);});
- const budget=createLiveBudget({ledgerPath:ledger});
+ const currentBudget=JSON.parse(fs.readFileSync(ledger,'utf8'));
+ if(!verifyObservedFailures||!planCountRetry(currentBudget).ready)throw new Error('targeted_budget_preflight_failed');
+ const budget=createLiveBudget({ledgerPath:ledger,limitUSD:2,maxCalls:20});
  globalThis.Netlify={env:{get:key=>env[key]}};
  globalThis.__fePublicSnapshotClient=()=>db;
  globalThis.fetch=budget.fetch;
@@ -68,7 +71,7 @@ if(process.env.FE_LIVE_EVAL_APPROVED!=='YES'){
    {name:'family-roof-refinement',seed:{history:family.turns.slice(0,3).map(t=>t.question),intent:priorIntent,constraints:beforeExclusion.constraints,location:'Ponce',lastReply:beforeExclusion.message,contextIds:[],contextType:'lugar',contextResults:[]},turns:[{...cases[0].turns[3],constraints:{menores:2,presupuesto_max:20,presupuesto_base:'persona',ambiente:'interior',presupuesto_preferencia:'economico'},unknownRoof:true}]},
   ];
  }
- const report={mode:verifyObservedFailures?'REAL_OPENAI_PUBLIC_SNAPSHOT_SYNTHETIC_AUTH_SEEDED_CONTEXT_NOT_LIVE_DATABASE':'REAL_OPENAI_PUBLIC_SNAPSHOT_SYNTHETIC_AUTH_NOT_LIVE_DATABASE',startedAt:new Date().toISOString(),model:env.FE_OPENAI_MODEL,plannedConversations:evaluationCases.length,plannedTurns:evaluationCases.reduce((n,c)=>n+c.turns.length,0),baselineReport:verifyObservedFailures?'live-evaluation-attempt-3.json':null,maxGenerationCalls:20,cases:[]};
+ const report={mode:verifyObservedFailures?'REAL_OPENAI_PUBLIC_SNAPSHOT_SYNTHETIC_AUTH_SEEDED_CONTEXT_NOT_LIVE_DATABASE':'REAL_OPENAI_PUBLIC_SNAPSHOT_SYNTHETIC_AUTH_NOT_LIVE_DATABASE',startedAt:new Date().toISOString(),model:env.FE_OPENAI_MODEL,plannedConversations:evaluationCases.length,plannedTurns:evaluationCases.reduce((n,c)=>n+c.turns.length,0),baselineReport:verifyObservedFailures?'live-evaluation-attempt-3.json':null,maxGenerationCalls:20,scopeGenerationCeiling:currentBudget.continuationScope.generationCeiling,cases:[]};
  let failures=0;
  for(const scenario of evaluationCases){
   let session=scenario.seed?sealSession(scenario.seed,'synthetic-evaluation-user',signingSecret):null;const results={name:scenario.name,turns:[],passed:true};
@@ -96,6 +99,6 @@ if(process.env.FE_LIVE_EVAL_APPROVED!=='YES'){
  }
  report.failures=failures;report.unrunConversations=evaluationCases.slice(report.cases.length).map(c=>c.name);report.budget=budget.summary();report.completedAt=new Date().toISOString();
  fs.writeFileSync(new URL(verifyObservedFailures?'../../evidence/live-regression-evaluation.json':'../../evidence/live-evaluation.json',import.meta.url),JSON.stringify(report,null,2)+'\n');
- console.log(`Real OpenAI evaluation: ${report.cases.filter(c=>c.passed).length}/${evaluationCases.length} scenarios passed; ${report.budget.generationCalls}/20 generation calls; reserved upper cost $${report.budget.reservedUpperUSD.toFixed(6)} of $0.50. No account data or credentials in the report.`);
+ console.log(`Real OpenAI evaluation: ${report.cases.filter(c=>c.passed).length}/${evaluationCases.length} scenarios passed; ${report.budget.generationCalls}/20 generation calls; reserved upper cost $${report.budget.reservedUpperUSD.toFixed(6)} of $${report.budget.limitUSD.toFixed(2)}. No account data or credentials in the report.`);
  process.exitCode=failures||report.unrunConversations.length?1:0;
 }

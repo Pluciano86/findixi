@@ -21,10 +21,11 @@ export function createLiveBudget({fetchImpl=fetch,limitUSD=0.50,maxCalls=20,ledg
  const ceiling=Math.floor(limitUSD*1e9);
  let saved=ledgerPath&&fs.existsSync(ledgerPath)?JSON.parse(fs.readFileSync(ledgerPath,'utf8')):null;
  if(saved&&(saved.version!==2||saved.model!=='gpt-5.4-mini-2026-03-17'||saved.limitUSD!==limitUSD||!Number.isSafeInteger(saved.reserved)||saved.reserved<0||saved.reserved>ceiling))throw new Error('evaluation_ledger_invalid');
+ if(saved?.continuationScope){if(saved.continuationScope.id!=='two-observed-corrections-total-2usd'||saved.limitUSD!==2||saved.continuationScope.generationCeiling>20)throw new Error('evaluation_scope_invalid');maxCalls=Math.min(maxCalls,saved.continuationScope.generationCeiling);}
  const events=saved?.events||[],diagnostics=saved?.diagnostics||[];
  let reserved=saved?.reserved||0,calls=saved?.calls||0,counts=saved?.counts||0,stopped=saved?.stopped||null,inFlight=false,pending=saved?.pending||null;
  if(pending&&!stopped)stopped='evaluation_previous_call_uncertain';
- const persist=()=>{if(!ledgerPath)return;const tmp=ledgerPath+'.tmp';fs.writeFileSync(tmp,JSON.stringify({version:2,model:'gpt-5.4-mini-2026-03-17',limitUSD,reserved,calls,counts,stopped,pending,events,diagnostics},null,2)+'\n',{mode:0o600});fs.renameSync(tmp,ledgerPath);};
+ const persist=()=>{if(!ledgerPath)return;const tmp=ledgerPath+'.tmp';fs.writeFileSync(tmp,JSON.stringify({...saved,version:2,model:'gpt-5.4-mini-2026-03-17',limitUSD,reserved,calls,counts,stopped,pending,events,diagnostics},null,2)+'\n',{mode:0o600});fs.renameSync(tmp,ledgerPath);};
  persist();
  const record=(kind,stage,fields={})=>{diagnostics.push({kind,stage,at:new Date().toISOString(),...fields});persist();};
  const stop=code=>{stopped=code;persist();throw Object.assign(new Error(code),{code});};
@@ -41,6 +42,7 @@ export function createLiveBudget({fetchImpl=fetch,limitUSD=0.50,maxCalls=20,ledg
   if(!MODELS.has(body.model)||body.store!==false||!Number.isSafeInteger(body.max_output_tokens)||body.max_output_tokens<1||body.max_output_tokens>2200)stop('evaluation_model_or_limits_denied');
   if(body.conversation||body.previous_response_id||typeof body.input!=='string'||Buffer.byteLength(options.body)>50000)stop('evaluation_payload_denied');
   if(body.tools?.some(t=>t.type!=='function'||t.name!=='search_catalog'))stop('evaluation_tool_denied');
+  if(saved?.continuationScope&&(!Array.isArray(body.tools)||body.tools.length!==1))stop('evaluation_targeted_request_denied');
   let input;try{input=JSON.parse(body.input);}catch{stop('evaluation_input_invalid');}
   if(input.preferencias_consentidas)stop('evaluation_private_preferences_denied');
   if(calls>=maxCalls)stop('evaluation_call_limit');
