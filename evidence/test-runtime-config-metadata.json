@@ -1,0 +1,37 @@
+{
+  "siteId": "f935bb3d-8904-43cc-b67d-448fde9f7b5b",
+  "domain": "test.findixi.com",
+  "deployId": "6ae7bac03517266e7bf28243",
+  "method": "Two scoped HEAD requests only; no environment response body fetched/read/exported.",
+  "variables": [
+    {
+      "key": "SUPABASE_URL",
+      "headStatus": 200,
+      "siteRecordPresent": true,
+      "scopes": "unknown",
+      "contexts": "unknown",
+      "valueRead": false
+    },
+    {
+      "key": "SUPABASE_SERVICE_ROLE_KEY",
+      "headStatus": 200,
+      "siteRecordPresent": true,
+      "scopes": "unknown",
+      "contexts": "unknown",
+      "valueRead": false
+    }
+  ],
+  "codeContract": "Both exact names are expected by current code and c3253a1f. configuration_pending is emitted if either trimmed runtime value is unavailable/empty.",
+  "conclusion": "Names exist; cannot distinguish missing runtime scope, missing deploy-context value, empty value, or runtime injection issue from presence metadata alone.",
+  "metadataAccessLimit": "Installed API schema exposes only account_id/key/site_id for getEnvVar, with no metadata-only projection. Available connector site operation is bulk getAllEnvVars, which was not used. Browser navigation to Netlify environment page timed out twice, with the first confirmed remaining about:blank before the second attempt. Login requirement not established.",
+  "prior503": "Unknown; no saved pre-publication runtime response establishing it. Same contract in prior source is not proof of prior outage.",
+  "minimumProposedAction": "Read scopes and deploy contexts of exactly these two existing variables in Netlify dashboard with values hidden. If one lacks Functions/production runtime availability, propose adding only that required availability for TEST and seek specific approval before changing it. Do not create or rename variables based on current evidence.",
+  "risk": "Exposing a Supabase service-role credential to function runtime is privileged access; context/scope changes require specific approval.",
+  "sideEffects": {
+    "environmentValuesRead": false,
+    "bulkSecretLists": false,
+    "configurationChanges": false,
+    "deployments": false,
+    "OpenAIGenerations": false
+  }
+}

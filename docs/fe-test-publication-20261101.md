@@ -45,3 +45,27 @@ de publicación o la configuración Git.
 
 Evidencia: `evidence/test-deployment-verification.json` y
 `evidence/live-regression-evaluation-passed-20261101.json`.
+
+
+## Diagnóstico restringido posterior del503
+
+HEAD de los dos registros exactos, limitado al sitio TEST, devolvió200 tanto para
+SUPABASE_URL como SUPABASE_SERVICE_ROLE_KEY. No se descargaron cuerpos ni se leyeron
+valores. Ambos nombres existen y coinciden con los esperados por el código actual
+y el contrato previo. No hay evidencia para crear o renombrar variables.
+
+No se pudo determinar el ámbito/contexto: la API instalada no documenta una
+proyección solo de metadatos y el conector del sitio ofrece listado masivo, que no
+se utilizó. La navegación del panel Netlify agotó tiempo; el primer intento quedó
+confirmado en about:blank antes del segundo. No se determinó si requiere login.
+Por tanto, siguen abiertas disponibilidad Functions/runtime, valor del contexto
+production, valor vacío o inyección de entorno. No se atribuye503a una de ellas.
+No existe evidencia de respuesta previa al despliegue que pruebe503histórico.
+
+Cambio mínimo propuesto, todavía no ejecutable con certeza: revisar solo Scopes y
+Deploy contexts de esas dos variables existentes con valores ocultos; si una carece
+de Functions/production, añadir exclusivamente esa disponibilidad para TEST tras
+aprobación específica. No ampliar ámbitos ni crear credenciales por inferencia.
+Dar acceso runtime a una service-role key es una modificación de acceso privilegiado.
+No hubo nuevas generaciones, despliegues ni cambios de configuración en esta fase.
+Evidencia: `evidence/test-runtime-config-metadata.json`.
