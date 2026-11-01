@@ -51,3 +51,60 @@ TEST siguen bloqueados bajo el tope original. No ampliar presupuesto ni crear
 credenciales para resolverlo.
 
 Evidencia estructurada: `evidence/openai-platform-readonly-review.json`.
+
+
+## Reevaluación del reintento: guard local, no prohibición de OpenAI
+
+El conteo es un cálculo previo sobre entrada/herramientas, no una generación. En
+nuestro payload no hay conversation ID, previous response ID, archivos externos
+ni herramientas hospedadas ejecutables. Repetir ese cálculo es semánticamente de
+solo lectura para Findixi y no duplicaría una generación. La [guía oficial](https://developers.openai.com/api/docs/guides/token-counting)
+y la [referencia](https://developers.openai.com/api/reference/resources/responses/subresources/input_tokens/methods/count/)
+respaldan esa distinción; no constituyen una garantía de facturación gratuita de
+intentos separados. OpenAI no denegó el reintento: el freno era nuestro guard.
+Contactar soporte no es un requisito impuesto por la API ni la única vía técnica.
+
+Se implementó `tools/fe/plan-count-retry.mjs`, un planificador puro sin HTTP ni
+entrada de secretos. Demuestra cómo cerrar administrativamente el count desconocido
+para reintentar conservando sus300000000 nanodólares, todos los eventos y contadores.
+Devuelve ese estado candidato separado, sin escribirlo en el ledger real. Rechaza
+cerrar generaciones inciertas. El candidato no se instala si la nueva reserva no
+puede demostrarse bajo el tope; no se usa la reserva vieja para pagar dos intentos.
+
+Para el caso actual el plan **no aprueba un lanzador real**. Quedan US$0.1098695.
+La política actual de conteo pide US$0.30 antes de otro count. Evitar ese endpoint
+mediante generación directa necesita una cota de la entrada completa. La [ficha
+actual de GPT5.4 mini](https://developers.openai.com/api/docs/models/gpt-5.4-mini)
+publica400000 de contexto y tarifas0.75/4.50 USD por millón: el límite conservador
+con2200 de salida es US$0.3099 por generación. No significa que nuestro prompt
+pequeño cueste eso; es la cota documentada que sí conocemos. Dos llamadas necesitan
+un límite conjunto de120092 tokens de entrada para caber en el saldo disponible.
+
+Se investigó una cota por UTF8 y ancla previa:3487 tokens contados por el proveedor,
+con huella del esquema reconstruida desde `a95315a`. Esa reconstrucción queda en
+`evidence/text-envelope-bound-anchor.json` marcada explícitamente como **NO
+ACEPTADA COMO COTA RIGUROSA**. No se guardó la huella del payload original en la
+llamada real. Además contar bytes acota el texto literal, no demuestra por sí solo
+la tokenización completa del formato interno de Responses y funciones. El [cookbook
+oficial de tiktoken](https://developers.openai.com/cookbook/examples/how_to_count_tokens_with_tiktoken)
+advierte que los conteos de mensajes son estimaciones dependientes del modelo y que
+las funciones añaden tokens. No se reemplazó esa parte desconocida por un margen
+arbitrario ni se activó una garantía de gasto basada en la huella reconstruida.
+No se encontró un parámetro de límite de entrada configurable y documentado para
+este contrato de Responses equivalente al límite de salida. Los límites de
+truncación de Realtime corresponden a otro contrato y no validan este motor.
+
+Esto deja una restricción de ingeniería precisa, no una exigencia de soporte: hace
+falta una cota verificable de la entrada **completa** para estos payloads o evidencia
+contractual del costo del count que permita presupuestar otro cálculo. Una huella
+y recibo de conteo completo idéntico permitirían reutilizar conteos sin repetir
+la solicitud; no existen para los dos payloads actuales. Cambiar modelo/endpoint
+cambiaría qué implementación se valida y no se hizo para fabricar un resultado.
+
+También se corrigió el estado del guard: si una reserva es rechazada antes del
+despacho, no inventa `pending=count` o `pending=generation`. Pasan **131 pruebas
+offline**, incluidas conservación de reservas e histórico al planificar cierre,
+rechazo de generaciones inciertas y cero despacho ante falta de presupuesto.
+El ledger real conserva el mismo hash y US$0.3901305; no se pidió la clave ni se
+realizaron llamadas, deploys o mensajes externos. Resultado del planificador:
+`evidence/retained-count-retry-plan.json`.

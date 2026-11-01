@@ -1,0 +1,425 @@
+{
+  "version": 1,
+  "model": "gpt-5.4-mini-2026-03-17",
+  "sourceCommit": "a95315a",
+  "providerCount": 3487,
+  "baselineTextBytes": 11085,
+  "envelope": {
+    "model": "gpt-5.4-mini-2026-03-17",
+    "reasoning": {
+      "effort": "none"
+    },
+    "tools": [
+      {
+        "type": "function",
+        "name": "search_catalog",
+        "description": "Solicita una búsqueda o aclaración del catálogo Findixi con filtros validados por servidor. Sin SQL, mutaciones ni datos inventados.",
+        "strict": true,
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "referencia": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "busca_comida": {
+              "type": "boolean"
+            },
+            "preferencias_ambiente": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 6
+            },
+            "terminos": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 6
+            },
+            "municipio": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "cocina": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "mascotas": {
+              "type": "boolean"
+            },
+            "vista_al_mar": {
+              "type": "boolean"
+            },
+            "fuera_de_alcance": {
+              "type": "boolean"
+            },
+            "aclaracion": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "menu_infantil": {
+              "type": "boolean"
+            },
+            "sillas_altas": {
+              "type": "boolean"
+            },
+            "cambiador": {
+              "type": "boolean"
+            },
+            "bano_accesible": {
+              "type": "boolean"
+            },
+            "acepta_grupos": {
+              "type": "boolean"
+            },
+            "opciones_veganas": {
+              "type": "boolean"
+            },
+            "sirve_almuerzo": {
+              "type": "boolean"
+            },
+            "sirve_cena": {
+              "type": "boolean"
+            },
+            "categorias_evento": {
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "maxItems": 10
+            },
+            "terminos_evento": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              "maxItems": 6
+            },
+            "mar_playa_actual": {
+              "type": "boolean"
+            },
+            "playa_cerca": {
+              "type": "boolean"
+            },
+            "playa_sin_bote": {
+              "type": "boolean"
+            },
+            "clima_playa_actual": {
+              "type": "boolean"
+            },
+            "categorias_plan": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "turismo",
+                  "parques",
+                  "playas",
+                  "jangueo",
+                  "comida",
+                  "eventos"
+                ]
+              },
+              "maxItems": 6
+            },
+            "necesita_tipo_plan": {
+              "type": "boolean"
+            },
+            "tipo_consulta": {
+              "type": "string",
+              "enum": [
+                "busqueda",
+                "detalle"
+              ]
+            },
+            "fecha_desde": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "fecha_hasta": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "tipo_resultado": {
+              "type": "string",
+              "enum": [
+                "comercio",
+                "playa",
+                "lugar",
+                "evento"
+              ]
+            },
+            "nombre_playa": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "actividades_playa": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "nadar",
+                  "surfear",
+                  "snorkeling"
+                ]
+              },
+              "maxItems": 3
+            },
+            "nueva_busqueda": {
+              "type": "boolean"
+            },
+            "restricciones": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "presupuesto_max": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "minimum": 0,
+                  "maximum": 100000
+                },
+                "presupuesto_base": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "persona",
+                    "total",
+                    null
+                  ]
+                },
+                "presupuesto_preferencia": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "economico",
+                    "indiferente",
+                    null
+                  ]
+                },
+                "adultos": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 1,
+                  "maximum": 100
+                },
+                "menores": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                "edades_menores": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "items": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 17
+                  },
+                  "maxItems": 20
+                },
+                "solo_gratis": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                },
+                "ambiente": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "interior",
+                    "exterior",
+                    "indiferente",
+                    null
+                  ]
+                },
+                "excluir_terminos": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "maxItems": 12
+                },
+                "fecha_visita": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                "hora_visita": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                },
+                "abierto_ahora": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                },
+                "cerca_de_mi": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                },
+                "radio_km": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "minimum": 0.1,
+                  "maximum": 100
+                }
+              },
+              "required": [
+                "presupuesto_max",
+                "presupuesto_base",
+                "presupuesto_preferencia",
+                "adultos",
+                "menores",
+                "edades_menores",
+                "solo_gratis",
+                "ambiente",
+                "excluir_terminos",
+                "fecha_visita",
+                "hora_visita",
+                "abierto_ahora",
+                "cerca_de_mi",
+                "radio_km"
+              ]
+            },
+            "motivo_aclaracion": {
+              "type": "string",
+              "enum": [
+                "ninguno",
+                "destino",
+                "referencia_ambigua",
+                "categoria",
+                "fecha",
+                "presupuesto",
+                "detalle_no_confirmado",
+                "fuera_de_alcance"
+              ]
+            },
+            "reiniciar_restricciones": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "presupuesto_max",
+                  "presupuesto_base",
+                  "presupuesto_preferencia",
+                  "adultos",
+                  "menores",
+                  "edades_menores",
+                  "solo_gratis",
+                  "ambiente",
+                  "excluir_terminos",
+                  "fecha_visita",
+                  "hora_visita",
+                  "abierto_ahora",
+                  "cerca_de_mi",
+                  "radio_km"
+                ]
+              },
+              "maxItems": 14
+            }
+          },
+          "required": [
+            "referencia",
+            "busca_comida",
+            "preferencias_ambiente",
+            "terminos",
+            "municipio",
+            "cocina",
+            "mascotas",
+            "vista_al_mar",
+            "fuera_de_alcance",
+            "aclaracion",
+            "menu_infantil",
+            "sillas_altas",
+            "cambiador",
+            "bano_accesible",
+            "acepta_grupos",
+            "opciones_veganas",
+            "sirve_almuerzo",
+            "sirve_cena",
+            "categorias_evento",
+            "terminos_evento",
+            "mar_playa_actual",
+            "playa_cerca",
+            "playa_sin_bote",
+            "clima_playa_actual",
+            "categorias_plan",
+            "necesita_tipo_plan",
+            "tipo_consulta",
+            "fecha_desde",
+            "fecha_hasta",
+            "tipo_resultado",
+            "nombre_playa",
+            "actividades_playa",
+            "nueva_busqueda",
+            "restricciones",
+            "motivo_aclaracion",
+            "reiniciar_restricciones"
+          ]
+        }
+      }
+    ],
+    "tool_choice": {
+      "type": "function",
+      "name": "search_catalog"
+    },
+    "parallel_tool_calls": false
+  },
+  "envelopeSHA256": "780cfce78a1c3831ebd5717772cefb8265ca3e44a49cf12cda384682c28ba640",
+  "sourceReport": "live-evaluation-attempt-1.json",
+  "sourceReportSHA256": "abee4e4e79844b5266b0337bafe6343fb027a5ae46046eb95a1dfa6f649fe54e",
+  "provenance": "Reconstructed fixed tool envelope from the committed interpreter and unchanged public catalogs. The original report records the first matching count and generation input as3487. No original request-body hash was stored; the envelope fingerprint is reconstructed, not claimed as a provider receipt.",
+  "status": "EXPLORATORY_NOT_ACCEPTED_AS_RIGOROUS_BOUND",
+  "rejectionReason": "The original request body/envelope hash was not retained by the live run, and the provider does not document a fixed token overhead/separability contract for this Responses function schema. Do not use this reconstructed fingerprint to authorize spend."
+}

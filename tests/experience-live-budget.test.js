@@ -103,3 +103,20 @@ test('an existing frozen count ledger is never released or transmitted again by 
   const after=JSON.parse(fs.readFileSync(ledger));for(const k of ['reserved','calls','counts','stopped','pending'])assert.equal(after[k],saved[k],k);
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });
+
+
+test('count retry planning can archive uncertainty while retaining every reserved nanodollar, but refuses an unproved bound',async()=>{
+ const {planCountRetry}=await import('../tools/fe/plan-count-retry.mjs');
+ const state={version:2,model:'gpt-5.4-mini-2026-03-17',limitUSD:0.5,reserved:390130500,calls:16,counts:17,pending:'count',stopped:'evaluation_token_count_uncertain',events:[{kind:'historical_combined',reservedUSD:0.0901305}]};
+ const before=JSON.stringify(state),plan=planCountRetry(state);
+ assert.equal(JSON.stringify(state),before);assert.equal(plan.eligibleCountOnly,true);assert.equal(plan.unknownHoldAccounted,true);
+ assert.equal(plan.closureCandidate.reserved,state.reserved);assert.equal(plan.closureCandidate.closedUnknownAttempts.at(-1).heldNanodollars,300000000);assert.deepEqual(plan.closureCandidate.events,state.events);
+ assert.equal(plan.countRetry.fits,false);assert.equal(plan.directGeneration.fits,false);assert.equal(plan.ready,false);assert.equal(plan.smallerTextBound.accepted,false);
+ assert.equal(plan.twoDirectGenerations.maximumAffordableTotalInputTokens,120092);
+ const generation=planCountRetry({...state,pending:'generation',stopped:'evaluation_generation_uncertain'});assert.equal(generation.closureCandidate,null);assert.equal(generation.eligibleCountOnly,false);
+});
+
+test('a reservation denied before dispatch does not create a fictitious pending request',async()=>{
+ let calls=0;const gate=createLiveBudget({limitUSD:0.1,fetchImpl:async()=>{calls++;throw Error('not dispatched');}});
+ await assert.rejects(()=>gate.fetch(url,request()),/budget_limit/);assert.equal(calls,0);assert.equal(gate.summary().pending,null);assert.equal(gate.summary().reservedUpperUSD,0);
+});

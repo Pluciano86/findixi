@@ -49,7 +49,7 @@ export function createLiveBudget({fetchImpl=fetch,limitUSD=0.50,maxCalls=20,ledg
   // successful counting conservatively as another input, without claiming that
   // this endpoint itself is billed. There is no automatic retry.
   const countHold=300000000;
-  pending='count';hold(countHold);counts++;inFlight=true;persist();
+  hold(countHold);pending='count';counts++;inFlight=true;persist();
   const countBody=Object.fromEntries(['model','input','instructions','tools','tool_choice','parallel_tool_calls','text','reasoning'].filter(k=>body[k]!==undefined).map(k=>[k,body[k]]));
   let counted;
   try{
@@ -66,9 +66,8 @@ export function createLiveBudget({fetchImpl=fetch,limitUSD=0.50,maxCalls=20,ledg
   if(stopped){inFlight=false;stop(stopped);}
   if(counted.input_tokens>8000){inFlight=false;stop('evaluation_input_token_limit');}
   const generationHold=inputCost+body.max_output_tokens*OUTPUT_NANODOLLARS;
-  pending='generation';
   try{hold(generationHold);}catch(error){inFlight=false;throw error;}
-  calls++;persist();
+  pending='generation';calls++;persist();
   try{
    record('generation','dispatch_attempted');
    const response=await fetchImpl(url,options);
