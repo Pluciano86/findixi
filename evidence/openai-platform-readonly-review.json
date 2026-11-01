@@ -1,0 +1,64 @@
+{
+  "observedAt": "2026-11-01T20:55:39.943618+00:00",
+  "method": "READ_ONLY_EXISTING_AUTHENTICATED_BROWSER_DOM_NO_API_KEYS_OR_TOKENS_READ",
+  "platform": {
+    "organizationDisplayName": "Personal",
+    "projectDisplayName": "Default project",
+    "projectIdFromVisibleSettingsHref": "proj_VNnM6ibBwP6tIqv6MVadpFPN",
+    "loginRequired": false
+  },
+  "usage": {
+    "url": "https://platform.openai.com/usage/chat-completions?breakdownBy=model&endDate=2026-11-01&interval=1m&metrics=input_tokens&metrics=num_model_requests&metrics=output_tokens&startDate=2026-11-01",
+    "dateUTC": "2026-11-01",
+    "interval": "1m",
+    "modelDisplayed": "gpt-5_4-mini-2026-03-17",
+    "modelRequests": 16,
+    "inputTokens": 46836,
+    "outputTokens": 4417,
+    "matchesLocalGenerationTotalsExactly": true,
+    "weekToDateRoundedSpendDisplayUSD": 0.04,
+    "spendCaveat": "Rounded project aggregate for Oct26-Nov1, including earlier unrelated usage; not an invoice or attribution of the uncertain count."
+  },
+  "responseLogs": {
+    "url": "https://platform.openai.com/logs",
+    "selectedSource": "Responses",
+    "dateFilterDisplay": "11/01/26",
+    "results": 0,
+    "caveat": "No stored response appeared. Our generation requests use store:false, and token counting is a separate endpoint. This cannot establish absence of count transmission."
+  },
+  "billingDocumentation": {
+    "countingGuide": "https://developers.openai.com/api/docs/guides/token-counting",
+    "reference": "https://developers.openai.com/api/reference/resources/responses/subresources/input_tokens/methods/count/",
+    "pricing": "https://developers.openai.com/api/docs/pricing",
+    "finding": "Official pages consulted document input counting before model generation and its return shape; no explicit endpoint-specific tariff or no-charge guarantee was located. Do not infer charge or free status from this absence."
+  },
+  "usageDocumentation": {
+    "source": "https://help.openai.com/en/articles/10478918-reviewing-api-usage-and-costs",
+    "facts": "UTC, independent dashboard project filter, minute resolution for usage rather than billing. No current Standard API dashboard freshness SLA established by this article.",
+    "scopeLimitation": "A documented up-to-five-minute lag applies to Scale Tier, not proven applicable to this Personal project; do not reuse it as a guaranteed deadline."
+  },
+  "exactEvidenceMissing": [
+    "Original client error type and transport cause were discarded before safe diagnostics existed.",
+    "No local x-request-id or provider receipt/status for POST /v1/responses/input_tokens around2026-11-01T20:41:05Z.",
+    "No count-specific receipt/error/billing record surfaced in the accessible Responses and model-usage UI.",
+    "No definitive endpoint-specific billing statement found in the official pages consulted."
+  ],
+  "reconciliation": "NOT_JUSTIFIED; existing hold and freeze retained unchanged.",
+  "budget": {
+    "reservedUpperUSD": 0.3901305,
+    "unallocatedUnderCapUSD": 0.1098695,
+    "limitUSD": 0.5,
+    "stopped": "evaluation_token_count_uncertain",
+    "pending": "count",
+    "ledgerSHA256BeforeAndAfter": "9a84613ffedb332d9b17473c30282374dabd72c0e2a72be43beacd6bc150bc9f"
+  },
+  "continuation": "Keep frozen. Seek read-only provider confirmation of count receipt/error/billing using existing project, endpoint and timestamp. Do not retry the uncertain call or re-run evaluation. If no conclusive receipt/non-transmission or financial settlement evidence is available, report the remaining two checks blocked.",
+  "sideEffects": {
+    "newBillableAPICalls": 0,
+    "keyOrCredentialReads": 0,
+    "accountOrBudgetConfigurationChanges": 0,
+    "messagesSent": 0,
+    "exportsDownloaded": 0,
+    "deployments": 0
+  }
+}
