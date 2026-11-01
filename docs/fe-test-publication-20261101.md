@@ -69,3 +69,35 @@ aprobación específica. No ampliar ámbitos ni crear credenciales por inferenci
 Dar acceso runtime a una service-role key es una modificación de acceso privilegiado.
 No hubo nuevas generaciones, despliegues ni cambios de configuración en esta fase.
 Evidencia: `evidence/test-runtime-config-metadata.json`.
+
+
+## Panel recuperado y defecto concreto de empaquetado
+
+La navegación normal desde app.netlify.com funcionó con sesión autenticada existente.
+Se filtró cada registro por nombre y se leyeron solo etiquetas de ámbito/contexto,
+sin inspeccionar valores/campos/copias. SUPABASE_SERVICE_ROLE_KEY:Builds,Functions,
+Runtime;3valores y Production/Deploy Previews/Branch deploys. SUPABASE_URL:todos
+los ámbitos,4valores, incluyendo Production. Se dejó el registro colapsado. No hay
+fundamento para ampliar scopes ni crear/renombrar variables. La no vaciedad de los
+valores no se inspeccionó.
+
+Se confirmó un defecto de nuestra publicación: el manifiesto y metadata del ZIP
+son bootstrap2.1.1/API2 y runtimeVersion=nodejs22.x, pero se copió build_data de la
+función anterior que anunciaba2.18.0 y se subió con runtime=js. El código2.1.1 lee
+process.env directamente. Se descargó sin instalar/ejecutar el paquete oficial
+[serverless-functions-api](https://www.npmjs.com/package/@netlify/serverless-functions-api)
+2.18.0 para comparar: ese runtime reconoce environmentVarsEncryptionKey del evento,
+lee/descifra un archivo de variables y completa process.env antes del handler.
+El2.1.1empaquetado carece de esa inicialización. El desajuste de protocolo es una
+explicación concreta probable del503con metadata de variables correcta; no se leyó
+el evento runtime real, por lo que la confirmación causal final requiere corregir
+el paquete/metadatos y comprobar401sin sesión.
+
+Corrección mínima propuesta: para experience-pilot tomar build_data y runtimeVersion
+del manifiesto del paquete nuevo, no del deploy anterior. Alternativa preferible
+para conservar inicialización moderna: reconstruir con bootstrap oficial2.18.0o
+posterior y anunciar exactamente la versión realmente incluida. En ambos casos
+mantener credenciales, ámbitos, contextos y las demás funciones intactos. La
+comprobación POST sin sesión no genera consumo OpenAI. No se volvió a desplegar
+en esta fase de diagnóstico read-only. Evidencia y propuesta concreta:
+`evidence/test-runtime-packaging-diagnosis.json`.

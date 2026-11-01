@@ -1,0 +1,63 @@
+{
+  "site": "test.findixi.com",
+  "session": "Existing authenticated Chrome session; normal navigation through dashboard succeeded. No login handoff required.",
+  "metadata": [
+    {
+      "key": "SUPABASE_SERVICE_ROLE_KEY",
+      "scopes": [
+        "Builds",
+        "Functions",
+        "Runtime"
+      ],
+      "configuredValueCount": 3,
+      "observedDeployContexts": [
+        "Production",
+        "Deploy Previews",
+        "Branch deploys"
+      ]
+    },
+    {
+      "key": "SUPABASE_URL",
+      "scopes": "All scopes (Builds, Functions, Runtime, Post processing)",
+      "configuredValueCount": 4,
+      "observedDeployContexts": [
+        "Production",
+        "Deploy Previews",
+        "Branch deploys"
+      ],
+      "fourthContext": "not needed for Production diagnosis; not read"
+    }
+  ],
+  "valuesReadOrExported": false,
+  "scopeConclusion": "Both existing variables are available by configured scope and Production context. Do not broaden scopes or create/rename variables. Value contents/non-emptiness were not inspected.",
+  "packagingDefect": {
+    "uploadedBundleBootstrapVersion": "2.1.1",
+    "advertisedDeployBuildDataBootstrapVersion": "2.18.0",
+    "uploadedRuntimeQuery": "js",
+    "bundleManifestRuntimeVersion": "nodejs22.x",
+    "previousFunctionRuntime": "nodejs24.x",
+    "manifestBuildData": {
+      "bootstrapVersion": "2.1.1",
+      "runtimeAPIVersion": 2
+    }
+  },
+  "mechanism": {
+    "source": "Official @netlify/serverless-functions-api2.18.0 tarball downloaded read-only from registry.npmjs.org; not installed/executed.",
+    "sourceTarballSHA256": "51ae6e072c893a3496f8828076b83b8507d92e3bd809795116a867e042668768",
+    "newRuntime": "Reads environmentVarsEncryptionKey from the invocation, loads and decrypts the environment-variable file, then fills process.env before the handler.",
+    "packagedRuntime": "No environmentVarsEncryptionKey or environmentVariables handling; Netlify.env.get reads process.env directly.",
+    "assessment": "Confirmed metadata/package mismatch; concrete likely explanation for empty runtime environment when the platform selects the2.18 delivery protocol. Actual invocation encryption flag was not inspected, so final causal confirmation requires corrected-package guard verification."
+  },
+  "minimumCorrection": {
+    "function": "experience-pilot only",
+    "buildData": "Use the generated package manifest buildData instead of copying the old function buildData. Current package requires bootstrapVersion2.1.1/runtimeAPIVersion2.",
+    "uploadRuntime": "Use manifest runtimeVersion nodejs22.x rather than generic js.",
+    "alternative": "Rebuild with official bootstrap2.18.0 or newer and advertise exactly the version actually bundled, retaining the platform encrypted-env initialization.",
+    "credentials": "Keep existing variables/scopes/contexts unchanged; do not read values.",
+    "verification": "POST without authorization should reach401login_required instead of503configuration_pending. No OpenAI generation is needed."
+  },
+  "deploymentsInThisPhase": 0,
+  "configurationChanges": 0,
+  "OpenAIGenerations": 0,
+  "historical503": "Not established by historical runtime evidence."
+}
