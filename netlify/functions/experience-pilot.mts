@@ -6,7 +6,7 @@ import { marineReport } from './_shared/experience-marine.js';
 import { namedBeachWeatherReply, areaBeachWeatherReply, weatherQuestionMode } from './_shared/experience-weather.js';
 import { recommendBeaches } from './_shared/experience-beach-engine.js';
 import { loadBeachEvidence } from './_shared/experience-beach-evidence.js';
-import { recommendationChoices, describePlan } from './_shared/experience-recommendations.js';
+import { recommendationChoices, describePlan, compactPlanGroups } from './_shared/experience-recommendations.js';
 import { resolveSearchLocation, withinSearchLocation, explicitSearchAreas } from './_shared/experience-location.js';
 import { puertoRicoDate, validDate, currentWeekend, selectEvents, eventCard, eventAlternatives, rankEventOccurrences } from './_shared/experience-events.js';
 import { contextCatalog, contextSummary, resolveResultReference } from './_shared/experience-context.js';
@@ -108,7 +108,8 @@ export default async function(request, context) {
   if(!intent || !['busqueda','detalle'].includes(intent.tipo_consulta))return reply(502,{error:'engine_invalid_response'});
   if(typeof intent.necesita_tipo_plan!=='boolean')return reply(502,{error:'engine_invalid_response'});
   if(!Array.isArray(intent.categorias_plan)||intent.categorias_plan.some(c=>!Object.hasOwn(planCategoryLabels,c)))return reply(502,{error:'engine_invalid_response'});
-  const explicitSelection=selectedPlanCategories(body.question);
+  const acceptsAnyPlan=priorSession?.awaitingPlanChoice===true&&/^\s*(?:no tengo preferencias?|sin preferencias?|me da igual|cualquiera|lo que sea)\s*[.!?…]*\s*$/i.test(body.question);
+  const explicitSelection=acceptsAnyPlan?Object.keys(planCategoryLabels):selectedPlanCategories(body.question);
   let planCategories=explicitSelection.length?explicitSelection:[...new Set(intent.categorias_plan)];
   const weatherMode=weatherQuestionMode(body.question);
   const beachQuestion=String(body.question||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
@@ -144,7 +145,7 @@ export default async function(request, context) {
   const beachNearby=intent.playa_cerca===true,withoutBoat=intent.playa_sin_bote===true;
   delete intent.mar_playa_actual;delete intent.playa_cerca;delete intent.playa_sin_bote;
   delete intent.clima_playa_actual;
-  const needsPlan=!mixedAlternative&&!otherBeaches&&!weatherSearch&&!marineSearch&&shouldAskPlan(body.question,intent.necesita_tipo_plan);
+  const needsPlan=!acceptsAnyPlan&&!mixedAlternative&&!otherBeaches&&!weatherSearch&&!marineSearch&&shouldAskPlan(body.question,intent.necesita_tipo_plan);
   delete intent.categorias_plan;
   delete intent.necesita_tipo_plan;
   followup=contextIds.length>0 && intent.tipo_consulta==='detalle';
@@ -157,8 +158,11 @@ export default async function(request, context) {
   }
   followup=followup&&contextType===resultType;
   if(!weatherSearch&&!marineSearch&&followup&&intent.aclaracion&&!intent.fuera_de_alcance)return reply(200,{message:intent.aclaracion,cards:[],count:0,keepContext:true});
-  const weekend=(resultType==='evento'||planCategories.includes('eventos'))?currentWeekend(body.question,puertoRicoDate()):null;
-  const desde=weekend?.desde||intent.fecha_desde,hasta=weekend?.hasta||intent.fecha_hasta;
+  const weekend=currentWeekend(body.question,puertoRicoDate());
+  const temporal=/\b(?:hoy|ma[nñ]ana|lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo|semana|weekend|fecha|enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)\b|\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2}/i.test(body.question);
+  const inheritedWindow=!fullIntent.nueva_busqueda&&!temporal?priorSession?.eventWindow:null;
+  const desde=weekend?.desde||inheritedWindow?.desde||(fullIntent.nueva_busqueda&&!temporal?null:intent.fecha_desde),hasta=weekend?.hasta||inheritedWindow?.hasta||(fullIntent.nueva_busqueda&&!temporal?null:intent.fecha_hasta);
+  sessionState.eventWindow={desde,hasta};
   const eventCategories=intent.categorias_evento||[],eventTerms=intent.terminos_evento||[];
   if(!Array.isArray(eventCategories)||eventCategories.some(id=>!Number.isInteger(id)||!eventCategoryRows.some(c=>c.id===id))||!Array.isArray(eventTerms)||eventTerms.some(t=>typeof t!=='string'))return reply(502,{error:'engine_invalid_response'});
   delete intent.categorias_evento;delete intent.terminos_evento;
@@ -173,6 +177,7 @@ export default async function(request, context) {
   if(requestedLocation){searchMunicipio=requestedLocation.label;intent.municipio=searchMunicipio;}
   sessionState.intent={...sessionState.intent,municipio:searchMunicipio,categorias_plan:planCategories,tipo_resultado:resultType,fecha_desde:desde,fecha_hasta:hasta};
   if(needsPlan&&!followup){
+   sessionState.awaitingPlanChoice=true;
    const hasCoast=requestedLocation&&municipalityRows.some(m=>requestedLocation.towns.includes(m.nombre)&&m.costa===true);
    return reply(200,{message:planChoiceReply(searchMunicipio,!!hasCoast),cards:[],count:0});
   }
@@ -364,13 +369,15 @@ export default async function(request, context) {
   }
   if(!followup&&planCategories.length>1){
    if(!searchMunicipio)return reply(200,{message:'¡Dale! Buscamos esas opciones. ¿En qué pueblo o área prefieres?',cards:[],count:0});
-   const groups=await Promise.all(planCategories.map(async category=>{
+   const allGroups=await Promise.all(planCategories.map(async category=>{
     const categoryIntent=planCategoryIntent(intent,category,searchMunicipio);
     const data=await runSearch(categoryIntent.intent,categoryIntent.type,true);
     return {category,label:planCategoryLabels[category],...data,cards:(data.cards||[]).map(card=>({...card,tipo:card.tipo||categoryIntent.type,grupo:planCategoryLabels[category]}))};
    }));
+   const groups=compactPlanGroups(allGroups,{desde,hasta});
    const cards=groups.flatMap(g=>g.cards);
-   const message=await describePlan({groups,question:body.question.trim(),location:searchMunicipio,desde,hasta,apiKey,model:get('FE_OPENAI_MODEL')||DEFAULT_FE_MODEL});
+   const missingEvents=!acceptsAnyPlan&&planCategories.includes('eventos')&&!allGroups.some(g=>g.category==='eventos'&&g.cards?.length);
+   const message=await describePlan({groups,location:searchMunicipio,desde,hasta,missingEvents});
    const sections=groups.map(g=>({label:g.label,category:g.category,cards:g.cards,listing:g.listing,labelFilters:g.sections?.[0]?.labelFilters||[g.label,searchMunicipio,desde&&hasta?`${desde} a ${hasta}`:null].filter(Boolean).join(' · ')}));
    return finish({message,cards,sections,count:cards.length,tipo:'mixto'});
   }

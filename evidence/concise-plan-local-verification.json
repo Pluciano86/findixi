@@ -1,0 +1,47 @@
+{
+  "mode": "OFFLINE_SCRIPTED_MODEL_AND_DATABASE_FIXTURES_NOT_LIVE",
+  "problem": "Broad mixed plans repeated raw descriptions and the same venue across categories. Next weekend was not resolved server-side and dates could drift during plan-category selection.",
+  "confirmed_causes": [
+    "describePlan rendered every group and two raw fact descriptions per group, with no cross-group deduplication.",
+    "currentWeekend recognized only este, not próximo weekend. Date bounds depended on the model, and the broad initial question could return before an event window was recorded."
+  ],
+  "changes": [
+    "At most three distinct cards across all mixed-plan categories, preserving ranking within each category.",
+    "Concise server-owned action, name, registered cuisine or event date; one follow-up question. No raw description copy in mixed plans.",
+    "No preference after a signed pending plan-choice advances deterministically, even if the interpreter asks again.",
+    "Next weekend uses the next Friday through Sunday on the Puerto Rico calendar. Undated refinements retain the signed window; explicit dates replace it, new undated searches clear it.",
+    "Explicit event requests with no matches retain a short truthful absence notice."
+  ],
+  "verification": {
+    "tests": {
+      "passed": 141,
+      "failed": 0,
+      "command": "node --test tests/*.test.js shared/projectionsCalculator.test.js"
+    },
+    "public_smoke": "PASS",
+    "function_build": {
+      "bootstrap": "2.18.0",
+      "runtime": "nodejs22.x",
+      "authentic_manifest_matches_zip": true
+    },
+    "mixed_reply": "Para ese plan en Ponce, te propongo:\n\n• Visitar Museo de prueba.\n• Comer en Restaurante de prueba.\n• Comedia de prueba — 7 nov.\n\n¿Con cuál arrancamos?",
+    "mixed_reply_characters": 150,
+    "window": {
+      "desde": "2026-11-06",
+      "hasta": "2026-11-08"
+    },
+    "excluded_fixture_event_date": "2026-11-14",
+    "anaphora_regression": "PASS"
+  },
+  "external_actions": {
+    "new_openai_calls": 0,
+    "deploy": false,
+    "catalog_writes": 0,
+    "credential_changes": 0
+  },
+  "limitations": [
+    "Fixtures validate server selection and rendering; this correction has not been replayed with live OpenAI or a browser session.",
+    "The mixed-plan response is changed; single-category detail facts remain governed by existing grounding.",
+    "Fewer than two proposals may be available when the catalog cannot satisfy the filters. No placeholders are invented."
+  ]
+}

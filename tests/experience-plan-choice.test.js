@@ -38,7 +38,7 @@ test('multiple choices advance even if interpreter mistakenly asks for categorie
   tables.eventos[0].eventos_municipios[0].eventoFechas.push({id:10,fecha:later.toISOString().slice(0,10),horainicio:'20:00'});
   Object.assign(interpreted,{municipio:'Metro',necesita_tipo_plan:false,categorias_plan:['comida','jangueo','eventos','turismo'],fecha_desde:today,fecha_hasta:today});
   const regionalResponse=await handler(new Request('https://test.findixi.com/.netlify/functions/experience-pilot',{method:'POST',headers:{authorization:'Bearer test'},body:JSON.stringify({question:'Quiero restaurantes, jangueo, eventos y lugares a visitar en el área Metro hoy'})}),{site:{id:'f935bb3d-8904-43cc-b67d-448fde9f7b5b'}});
-  const regional=await regionalResponse.json();assert.equal(regionalResponse.status,200);assert.equal(regional.searchMunicipio,'Metro');assert.match(regional.message,/Metro/);assert.deepEqual(regional.cards.map(c=>c.id),[2,3,4,7]);assert.equal(regional.cards.find(c=>c.tipo==='evento').fecha,today);assert.ok(regional.cards.every(c=>['San Juan','Bayamón'].includes(c.municipio)));
+  const regional=await regionalResponse.json();assert.equal(regionalResponse.status,200);assert.equal(regional.searchMunicipio,'Metro');assert.match(regional.message,/Metro/);assert.deepEqual(regional.cards.map(c=>c.id),[2,4,7]);assert.equal(regional.cards.find(c=>c.tipo==='evento').fecha,today);assert.ok(regional.cards.every(c=>['San Juan','Bayamón'].includes(c.municipio)));
   const beforeThanks=modelCalls;
   const thanksResponse=await handler(new Request('https://test.findixi.com/.netlify/functions/experience-pilot',{method:'POST',headers:{authorization:'Bearer test'},body:JSON.stringify({question:'Muchas gracias por la ayuda',history:['Busco playas'],thanksCount:1})}),{site:{id:'f935bb3d-8904-43cc-b67d-448fde9f7b5b'}});
   const thanks=await thanksResponse.json();assert.equal(thanks.social,true);assert.equal(thanks.keepContext,true);assert.match(thanks.message,/otra playa/);assert.equal(modelCalls,beforeThanks);
@@ -85,14 +85,17 @@ test('multiple choices advance even if interpreter mistakenly asks for categorie
   const third=await step({question:'Que me recomiendas aparte de playa, con este clima cerca de Aguadilla?',history:['Crash Boat está buena para ir hoy?','Que otras playas me recomiendas en el oeste?'],searchMunicipio:'Oeste',contextType:'playa',contextIds:[500]});
   assert.equal(third.tipo,'mixto');assert.equal(third.searchMunicipio,'Aguadilla');
   assert.ok(third.cards.some(c=>c.id===802));assert.ok(third.cards.some(c=>c.id===803));assert.ok(third.cards.every(c=>c.id!==801&&c.tipo!=='playa'));
-  assert.deepEqual(third.sections.map(s=>s.category),['turismo','comida','jangueo','eventos']);
+  assert.deepEqual(third.sections.map(s=>s.category),['turismo','comida','jangueo']);
+  assert.equal(third.cards.length,3);
   for(const question of ['Aparte de playa, que me recomiendas hacer en el Oeste?','Además de la playa, qué opciones hay en el oeste?']){
    // Force a tourism-only interpreter output; all four sources must still be consulted.
    Object.assign(interpreted,{categorias_plan:['turismo'],tipo_resultado:'lugar',municipio:'Aguadilla',terminos:['museo'],tipo_consulta:'detalle'});
    const mixed=await step({question,history:['Crash Boat está buena para ir hoy?','Todas las playas en el Oeste están igual?'],searchMunicipio:'Oeste',contextType:'playa',contextIds:[500]});
    assert.equal(mixed.tipo,'mixto');assert.equal(mixed.searchMunicipio,'Oeste');
-   assert.deepEqual(mixed.sections.map(s=>s.category),['turismo','comida','jangueo','eventos']);
-   for(const id of [802,803,804,805])assert.ok(mixed.cards.some(c=>c.id===id),'Missing category card '+id);
+   assert.deepEqual(mixed.sections.map(s=>s.category),['turismo','comida','eventos']);
+   assert.equal(mixed.cards.length,3);
+   assert.ok(mixed.cards.some(c=>c.tipo==='lugar'));
+   for(const id of [803,805])assert.ok(mixed.cards.some(c=>c.id===id),'Missing category card '+id);
    assert.ok(mixed.cards.every(c=>c.tipo!=='playa'));
   }
   // Regression: the word "este" in a date must not override a correct model intent with region Este.

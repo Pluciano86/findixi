@@ -11,7 +11,7 @@
     {
       "usuario": "Eventos y comida",
       "status": 200,
-      "respuesta": "Estas son las opciones en Ponce:\n\nPara eventos, no encontré opciones que pueda confirmar con esa búsqueda.\n\nPara comer:\nRestaurante de prueba en Ponce: Su descripción indica: Comida criolla en área interior Está a 0.0 km en línea recta.\nComercio sin horario en Ponce: Está registrado en el catálogo de Findixi.",
+      "respuesta": "Para ese plan en Ponce, te propongo: No encontré eventos confirmados con esos filtros.\n\n• Comer en Restaurante de prueba.\n• Comer en Comercio sin horario.\n\n¿Con cuál arrancamos?",
       "ids": [
         21,
         22

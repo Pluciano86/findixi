@@ -22,7 +22,7 @@ function database(tables,log) {
   return q;
  }};
 }
-async function harness(run) {
+async function harness(run,evidenceSuffix='') {
  const old={fetch:globalThis.fetch,Netlify:globalThis.Netlify,testDBClient:globalThis.testDBClient,Date:globalThis.Date};
  const ActualDate=Date;
  globalThis.Date=class extends ActualDate {constructor(...args){super(...(args.length?args:['2026-11-01T05:00:00Z']));}static now(){return new ActualDate('2026-11-01T05:00:00Z').getTime();}};
@@ -60,7 +60,7 @@ async function harness(run) {
   };
   await run({ask,tables,queries,requests,handler,transcript,getSession:()=>session,failProvider:fn=>{providerFailure=fn;}});
   fs.mkdirSync(new URL('../evidence/conversations/',import.meta.url),{recursive:true});
-  const name=normalizeName(transcript[0]?.usuario||'access');
+  const name=normalizeName(transcript[0]?.usuario||'access')+evidenceSuffix;
   fs.writeFileSync(new URL(`../evidence/conversations/${name}.json`,import.meta.url),JSON.stringify({mode:'SCRIPTED_MODEL_AND_DATABASE_FIXTURES_NOT_LIVE',clock:'2026-11-01T05:00:00Z',turns:transcript},null,2)+'\n');
  }finally{Object.assign(globalThis,old);}
 }
@@ -167,3 +167,21 @@ test('reported dialogue: empty events plus food, then a dish refers to those mer
  r=await ask('¿Alguno sirve pasta?',intent({tipo_resultado:'evento',tipo_consulta:'busqueda',categorias_plan:['eventos','comida']}));assert.doesNotMatch(r.body.message,/No encontré eventos/);assert.deepEqual(r.body.cards.map(c=>c.id),offered);
  r=await ask('Ahora quiero eventos en San Juan',intent({municipio:'San Juan',tipo_resultado:'evento',categorias_plan:['eventos']}));assert.equal(r.body.tipo,'evento');assert.equal(r.body.searchMunicipio,'San Juan');
 }));
+
+test('reported broad plan: no preference yields a short distinct plan and preserves next weekend despite model date drift',()=>harness(async({ask,tables,getSession})=>{
+ tables.eventos[0].eventos_municipios[0].eventoFechas=[{id:311,fecha:'2026-11-07'},{id:312,fecha:'2026-11-14'}];
+ tables.eventos[1].eventos_municipios[0].eventoFechas=[{id:321,fecha:'2026-11-14'}];
+ let r=await ask('que puedo hacer el próximo weekend en Ponce, con mi pareja e hijas?',intent({necesita_tipo_plan:true,categorias_plan:[],fecha_desde:null,fecha_hasta:null}));
+ assert.deepEqual(r.body.cards,[]);assert.match(r.body.message,/explorar primero/);
+ let state=openSession(getSession(),'fixture-user','fixture-signing-secret');assert.deepEqual(state.eventWindow,{desde:'2026-11-06',hasta:'2026-11-08'});
+ // Model erroneously repeats the plan question and supplies a two-week window.
+ r=await ask('No tengo preferencia ..',intent({necesita_tipo_plan:true,categorias_plan:[],fecha_desde:'2026-11-07',fecha_hasta:'2026-11-15'}));
+ assert.equal(r.response.status,200);assert.equal(r.body.tipo,'mixto');assert.equal(r.body.cards.length,3);assert.equal(new Set(r.body.cards.map(c=>c.tipo+':'+c.nombre)).size,3);
+ assert.ok(r.body.cards.some(c=>c.tipo==='evento'&&c.fecha==='2026-11-07'));assert.ok(!r.body.cards.some(c=>c.fecha==='2026-11-14'));
+ assert.ok(r.body.message.length<450);assert.equal((r.body.message.match(/\?/g)||[]).length,1);assert.doesNotMatch(r.body.message,/Su descripción indica|explorar primero|Concierto de prueba/);
+ state=openSession(getSession(),'fixture-user','fixture-signing-secret');assert.deepEqual(state.eventWindow,{desde:'2026-11-06',hasta:'2026-11-08'});
+ // An explicit new date can replace that window; a new undated search clears it.
+ r=await ask('Mejor eventos el 14 de noviembre',intent({tipo_resultado:'evento',categorias_plan:['eventos'],fecha_desde:'2026-11-14',fecha_hasta:'2026-11-14'}));assert.ok(r.body.cards.every(c=>c.fecha==='2026-11-14'));assert.ok(r.body.cards.length);
+ await ask('Nueva búsqueda: restaurantes en Ponce',intent({nueva_busqueda:true,tipo_resultado:'comercio',categorias_plan:['comida'],fecha_desde:'2026-11-14',fecha_hasta:'2026-11-14'}));
+ state=openSession(getSession(),'fixture-user','fixture-signing-secret');assert.deepEqual(state.eventWindow,{desde:null,hasta:null});
+},'-broad-no-preference'));

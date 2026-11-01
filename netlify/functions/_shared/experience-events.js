@@ -7,10 +7,11 @@ export function eventSearchTerms(terms=[]){
  return [...new Set(clean.flatMap(t=>/^(?:stand[ -]?up(?: comedy)?|comedia|comedy|humor|reirme|reir|impro(?:visacion)?)$/.test(t)?comedyTerms:[t]))];
 }
 export function currentWeekend(question,today){
- if(!/\beste (?:fin de semana|weekend)\b/.test(norm(question)))return null;
+ const q=norm(question),next=/\b(?:proximo (?:fin de semana|weekend)|(?:fin de semana|weekend) que viene)\b/.test(q);
+ if(!next&&!/\beste (?:fin de semana|weekend)\b/.test(q))return null;
  const date=new Date(today+'T12:00:00Z');
  const day=date.getUTCDay();
- date.setUTCDate(date.getUTCDate()+(day===0?-2:5-day));
+ date.setUTCDate(date.getUTCDate()+(next?((5-day+7)%7||7):(day===0?-2:5-day)));
  const friday=date.toISOString().slice(0,10);
  date.setUTCDate(date.getUTCDate()+2);
  return {desde:friday<today?today:friday,hasta:date.toISOString().slice(0,10)};

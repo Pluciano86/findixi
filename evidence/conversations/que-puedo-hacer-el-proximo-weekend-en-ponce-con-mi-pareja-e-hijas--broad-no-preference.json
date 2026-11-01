@@ -1,0 +1,40 @@
+{
+  "mode": "SCRIPTED_MODEL_AND_DATABASE_FIXTURES_NOT_LIVE",
+  "clock": "2026-11-01T05:00:00Z",
+  "turns": [
+    {
+      "usuario": "que puedo hacer el próximo weekend en Ponce, con mi pareja e hijas?",
+      "status": 200,
+      "respuesta": "Vamos a cuadrar ese plan en Ponce. ¿Qué te gustaría explorar primero?\n\n• Lugares turísticos\n• Parques\n• Jangueo\n• Eventos\n• Algo para comer",
+      "ids": []
+    },
+    {
+      "usuario": "No tengo preferencia ..",
+      "status": 200,
+      "respuesta": "Para ese plan en Ponce, te propongo:\n\n• Visitar Museo de prueba.\n• Comer en Restaurante de prueba.\n• Comedia de prueba — 7 nov.\n\n¿Con cuál arrancamos?",
+      "ids": [
+        11,
+        21,
+        31
+      ]
+    },
+    {
+      "usuario": "Mejor eventos el 14 de noviembre",
+      "status": 200,
+      "respuesta": "Comedia de prueba — Ponce: Fecha registrada: 2026-11-14 en Teatro de prueba. Está a 0.0 km en línea recta del centro de Ponce.\n\nConcierto de prueba — Ponce: Fecha registrada: 2026-11-14. Está a 0.0 km en línea recta del centro de Ponce.",
+      "ids": [
+        31,
+        32
+      ]
+    },
+    {
+      "usuario": "Nueva búsqueda: restaurantes en Ponce",
+      "status": 200,
+      "respuesta": "Restaurante de prueba — Ponce: Su descripción indica: Comida criolla en área interior Está a 0.0 km en línea recta del centro de Ponce.\n\nComercio sin horario — Ponce: Está registrado en el catálogo de Findixi.",
+      "ids": [
+        21,
+        22
+      ]
+    }
+  ]
+}

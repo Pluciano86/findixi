@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {selectEvents,currentWeekend,eventSearchTerms,rankEventOccurrences,eventCard} from '../netlify/functions/_shared/experience-events.js';
+import {selectEvents,currentWeekend,puertoRicoDate,eventSearchTerms,rankEventOccurrences,eventCard} from '../netlify/functions/_shared/experience-events.js';
 import {recommendationChoices} from '../netlify/functions/_shared/experience-recommendations.js';
 test('comedy alternatives match catalog vocabulary within requested weekend',()=>{
  const dates=['2026-09-18','2026-09-19','2026-09-20','2026-09-21'];
@@ -15,7 +15,7 @@ test('comedy alternatives match catalog vocabulary within requested weekend',()=
 test('weekend boundaries retain only remaining days and cross year',()=>{
  assert.deepEqual(currentWeekend('este weekend','2026-09-20'),{desde:'2026-09-20',hasta:'2026-09-20'});
  assert.deepEqual(currentWeekend('este fin de semana','2026-12-31'),{desde:'2027-01-01',hasta:'2027-01-03'});
- assert.equal(currentWeekend('el próximo fin de semana','2026-09-17'),null);
+ assert.deepEqual(currentWeekend('el próximo fin de semana','2026-09-17'),{desde:'2026-09-18',hasta:'2026-09-20'});
 });
 test('event category filters stay exclusive and repeated dates become one card',()=>{
  const rows=[
@@ -34,4 +34,13 @@ test('event occurrences are ranked by the user location and unsafe ticket links 
  const ranked=rankEventOccurrences(rows,{latitud:18.02,longitud:-66.62});
  assert.equal(ranked[0].id,2);assert.ok(ranked[0].distancia_km<ranked[1].distancia_km);
  assert.equal(eventCard({...rows[0],nombre:'Evento',municipio:'San Juan',enlaceboletos:'javascript:alert(1)'}).boleteria,null);
+});
+
+test('next weekend is the coming Friday through Sunday on the Puerto Rico calendar',()=>{
+ for(const [today,desde,hasta] of [['2026-11-01','2026-11-06','2026-11-08'],['2026-11-06','2026-11-13','2026-11-15'],['2026-11-07','2026-11-13','2026-11-15'],['2026-12-31','2027-01-01','2027-01-03']]){
+  assert.deepEqual(currentWeekend('el próximo weekend',today),{desde,hasta});
+  assert.deepEqual(currentWeekend('el fin de semana que viene',today),{desde,hasta});
+ }
+ const prDate=puertoRicoDate(new Date('2026-11-06T02:00:00Z'));assert.equal(prDate,'2026-11-05');
+ assert.deepEqual(currentWeekend('próximo weekend',prDate),{desde:'2026-11-06',hasta:'2026-11-08'});
 });
