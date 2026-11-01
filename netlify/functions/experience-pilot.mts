@@ -9,7 +9,7 @@ import { loadBeachEvidence } from './_shared/experience-beach-evidence.js';
 import { recommendationChoices, describePlan } from './_shared/experience-recommendations.js';
 import { resolveSearchLocation, withinSearchLocation, explicitSearchAreas } from './_shared/experience-location.js';
 import { puertoRicoDate, validDate, currentWeekend, selectEvents, eventCard, eventAlternatives, rankEventOccurrences } from './_shared/experience-events.js';
-import { contextCatalog, contextSummary } from './_shared/experience-context.js';
+import { contextCatalog, contextSummary, resolveResultReference } from './_shared/experience-context.js';
 import { pendingExperienceReply, planChoiceReply, selectedPlanCategories, planCategoryIntent, planCategoryLabels, shouldAskPlan, gratitudeReply } from './_shared/experience-conversation.js';
 import { selectPlaces, placeCard, approvedPlace, approvedPlaceStatuses, placeEvidence } from './_shared/experience-places.js';
 import { selectBeaches, beachCard } from './_shared/experience-beaches.js';
@@ -82,9 +82,17 @@ export default async function(request, context) {
    if(source.active)query=query.eq(source.active,true);
     if(source.approved)query=query.eq('fuente_aprobada',true).in('verification_status',approvedPlaceStatuses);
    if(contextType==='comercio')query=query.eq('estado_listing','publicado');
-   previousResults=contextSummary(await checked(query),contextIds);
+   previousResults=contextSummary(await checked(query),contextIds).map(r=>({...r,tipo:contextType}));
   }
   intent=await interpretSearch({apiKey,model:get('FE_OPENAI_MODEL')||DEFAULT_FE_MODEL,question:body.question.trim(),history,previous:priorSession?{...priorSession.intent,restricciones:priorSession.constraints,respuesta_anterior:priorSession.lastReply||''}:null,preferences,results:previousResults,municipalities:municipalityRows,areas:areaRows,eventCategories:eventCategoryRows,location:searchMunicipio});
+  const reference=resolveResultReference(body.question,previousResults);
+  const changedTown=municipalityRows.some(m=>positiveLocationMention(body.question,m.nombre)&&m.nombre!==searchMunicipio);
+  if(reference&&!changedTown){
+   if(reference.ambiguous){sessionState=priorSession;return reply(200,{message:'¿Te refieres a los restaurantes, eventos u otras opciones anteriores?',cards:[],count:0,keepContext:true});}
+   intent.tipo_resultado=reference.type;intent.tipo_consulta='detalle';intent.categorias_plan=[];intent.necesita_tipo_plan=false;intent.nueva_busqueda=false;intent.aclaracion=null;
+   if(reference.type!=='evento'){intent.categorias_evento=[];intent.terminos_evento=[];}
+   contextIds=reference.ids;
+  }
   // A model label alone cannot establish a detail follow-up. Only rows
   // revalidated from the previous result type may suppress constraint patches.
   const verifiedDetail=intent.tipo_consulta==='detalle'&&!intent.nueva_busqueda&&previousResults.some(r=>(r.tipo||contextType)===intent.tipo_resultado);
@@ -347,6 +355,7 @@ export default async function(request, context) {
    cocina:r.experience.tipos_cocina||[],vista_al_mar:r.amenidades.some(a=>a.toLowerCase().trim()==='vista al mar'),codigo_vestimenta:r.experience.codigo_vestimenta,
    perfil:`/perfilComercio.html?id=${r.id}`,
    menu:r.permite_menu||r.id===7?`/menu/menucomercio?idComercio=${r.id}&modo=pickup&source=app`:null,
+   menu_items:products.filter(p=>p.activo!==false&&menus.some(m=>m.id===p.idMenu&&m.idComercio===r.id)).map(p=>String(p.nombre||'').slice(0,160)),
    media_menu:menuMean(products.filter(p=>menus.some(m=>m.id===p.idMenu&&m.idComercio===r.id)).map(p=>({...p,seccion:menus.find(m=>m.id===p.idMenu)?.titulo})))
   }));
   const fallback=inferredLocation&&cards.length?`Te muestro primero las opciones más cercanas a ${inferredTown.nombre}. ¿Estás buscando en ${inferredTown.nombre} o en otro municipio?`:expandNearby?(cards.length?`Encontré ${cards.length} opciones alrededor de ${intent.municipio}; las tarjetas indican el pueblo de cada una.`:`Busqué también alrededor de ${intent.municipio}, pero no encontré opciones que coincidan con lo que pides. ¿Quieres que busque otro tipo de comida?`):landmark?(cards.length?'Encontré '+cards.length+' opciones a menos de 10 km de '+landmark.nombre+', ordenadas por distancia en línea recta.':'No encontré opciones con esos requisitos a menos de 10 km de '+landmark.nombre+'. ¿Quieres buscar en todo '+landmark.municipio+'?'):cards.length?`Encontré ${cards.length} ${cards.length===1?'opción':'opciones'} en el catálogo que coinciden con tu búsqueda.${matches.length>cards.length ? ` Muestro ${cards.length} de ${matches.length} coincidencias; puedes precisar la búsqueda.` : ''}`:'No encontré una opción que pueda confirmar con lo que buscas. ¿Quieres que probemos en un pueblo cercano?';

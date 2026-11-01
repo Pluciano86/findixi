@@ -153,3 +153,17 @@ test('conversation: a model-guessed total is clarified and exclusions constrain 
  r=await ask('Somos dos adultos y dos menores, bajo techo, sin museos',intent({restricciones:{adultos:2,menores:2,ambiente:'interior',excluir_terminos:['museos']}}));
  assert.deepEqual(r.body.cards,[]);assert.doesNotMatch(r.body.message,/quieres ver museos|te (?:muestro|recomiendo).*museos/i);assert.match(r.body.message,/interior o cubierto/);
 }));
+
+test('reported dialogue: empty events plus food, then a dish refers to those merchants despite stale event classification',()=>harness(async({ask,tables,getSession,requests})=>{
+ tables.eventos=[];
+ await ask('que puedo hacer el próximo weekend en Ponce, con mi pareja e hijas?',intent({necesita_tipo_plan:true,categorias_plan:[],restricciones:{menores:2}}));
+ let r=await ask('Eventos y comida',intent({tipo_resultado:'evento',categorias_plan:['eventos','comida'],fecha_desde:'2026-11-07',fecha_hasta:'2026-11-08'}));
+ assert.equal(r.body.tipo,'mixto');assert.ok(r.body.cards.some(c=>c.tipo==='comercio'));
+ const offered=r.body.cards.map(c=>c.id);
+ r=await ask('En alguno hacen Mofongo ?',intent({tipo_resultado:'evento',tipo_consulta:'detalle',categorias_plan:['eventos'],terminos_evento:['Mofongo']}));
+ assert.equal(r.response.status,200);assert.doesNotMatch(r.body.message,/No encontré eventos/);assert.match(r.body.message,/No tengo confirmado ese plato/);assert.deepEqual(r.body.cards.map(c=>c.id),offered);
+ const state=openSession(getSession(),'fixture-user','fixture-signing-secret');assert.equal(state.intent.tipo_resultado,'comercio');assert.equal(state.constraints.menores,2);
+ const input=JSON.parse(requests.at(-1).input);assert.ok(input.resultados_verificados.every(r=>r.tipo==='comercio'));
+ r=await ask('¿Alguno sirve pasta?',intent({tipo_resultado:'evento',tipo_consulta:'busqueda',categorias_plan:['eventos','comida']}));assert.doesNotMatch(r.body.message,/No encontré eventos/);assert.deepEqual(r.body.cards.map(c=>c.id),offered);
+ r=await ask('Ahora quiero eventos en San Juan',intent({municipio:'San Juan',tipo_resultado:'evento',categorias_plan:['eventos']}));assert.equal(r.body.tipo,'evento');assert.equal(r.body.searchMunicipio,'San Juan');
+}));

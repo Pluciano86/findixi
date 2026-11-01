@@ -1,0 +1,30 @@
+{
+  "status": "LOCAL_FIX_ONLY_NOT_DEPLOYED",
+  "originalModelOutputAvailable": false,
+  "reproduction": "Scripted provider classification inherits evento after empty event group and nonempty food group. Previous handler reproduces exactly No encontré eventos publicados para esa búsqueda; corrected handler answers referenced merchants.",
+  "confirmedDefects": [
+    "Mixed session stores original tipo_resultado and categorias_plan, which can retain evento even when event cards are empty.",
+    "Server accepted inherited event type, converted unmatched detalle to busqueda and routed to empty event group instead of resolving a group reference from verified result types.",
+    "Single-type context summaries did not carry tipo; typed context was inconsistently available to the interpreter.",
+    "Menu products were fetched but not supplied as dish evidence to the grounded detail renderer."
+  ],
+  "changes": [
+    "Resolve deictic group references against revalidated typed results; use sole applicable type or explicit domain, clarify genuinely mixed ambiguity.",
+    "Do not use detail reference resolution for explicit new searches, destination changes or filter refinements.",
+    "Clear inherited plan/event search categories when resolving a non-event detail.",
+    "Return menu dish evidence per merchant only if requested phrase matches that merchant published active menu item; otherwise explicit unknown. Never claim live availability.",
+    "Strengthen interpreter instructions about group references and empty category groups."
+  ],
+  "tests": {
+    "all": 138,
+    "passed": 138,
+    "beforeFix": "Exact regression fails against HEAD pre-fix handler with the reported empty-event reply.",
+    "afterFix": "Passes exact dialogue, inherited-event search/detail variants, ambiguous mixed contexts, singular ambiguity, explicit intent/destination changes, different dishes and unknown menu cases.",
+    "publicSmoke": "PASS",
+    "build": "Official bundler with bootstrap2.18.0/nodejs22.x PASS"
+  },
+  "liveCalls": 0,
+  "deployment": "Existing TEST deploy unchanged:6ae7bfdbf99b1b527aa605a2",
+  "limitations": "This proves a server failure path compatible with Peter’s transcript, not that the unavailable original model output used precisely that classification. No real Campioni/Bahías menu or personal history was accessed.",
+  "minimumNextStep": "Review local diff, then authorize publication of this new correction to TEST. Real replay would require separately bounded billing under the remaining ledger; no extra consumption assumed."
+}

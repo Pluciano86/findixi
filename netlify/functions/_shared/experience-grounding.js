@@ -39,6 +39,11 @@ export function recommendationFacts(row, card = {}, question = '', followup = fa
     add(amenity?'Amenidad registrada: '+amenity+'.':'No tengo confirmado el estacionamiento.');
   }
   if (/bajo techo|interior|cubierto/.test(q))add(row.fe_evidence?.interior===true?'Su descripción o amenidades registran un espacio interior o cubierto.':'No tengo confirmado que tenga espacio bajo techo.');
+  if(followup&&!facts.length&&/\b(hacen|sirven|preparan|venden|tienen|menu|plato)\b/.test(q)){
+   const requested=q.match(/\b(?:hacen|sirven|preparan|venden|tienen)\s+(.+)$/)?.[1]?.trim();
+   const listed=requested?(card.menu_items||[]).filter(name=>(' '+normalize(name)+' ').includes(' '+requested+' ')):[];
+   add(listed.length?'El menú publicado registra: '+listed.slice(0,3).join(', ')+'. La disponibilidad actual queda por confirmar.':'No tengo confirmado ese plato o producto en el menú registrado de este comercio.');
+  }
   if (followup) return facts.length?facts:['No tengo ese detalle confirmado en Findixi.'];
   if(card.tipo==='evento'||e.tipo==='evento')add(`Fecha registrada: ${card.fecha||e.fecha||'sin confirmar'}${card.horainicio||e.hora?' a las '+(card.horainicio||e.hora):''}${card.lugar||e.lugar?' en '+(card.lugar||e.lugar):''}.`);
   // Attribute descriptions rather than turning promotional text into a guarantee.

@@ -1,0 +1,45 @@
+{
+  "mode": "SCRIPTED_MODEL_AND_DATABASE_FIXTURES_NOT_LIVE",
+  "clock": "2026-11-01T05:00:00Z",
+  "turns": [
+    {
+      "usuario": "que puedo hacer el próximo weekend en Ponce, con mi pareja e hijas?",
+      "status": 200,
+      "respuesta": "Vamos a cuadrar ese plan en Ponce. ¿Qué te gustaría explorar primero?\n\n• Lugares turísticos\n• Parques\n• Jangueo\n• Eventos\n• Algo para comer",
+      "ids": []
+    },
+    {
+      "usuario": "Eventos y comida",
+      "status": 200,
+      "respuesta": "Estas son las opciones en Ponce:\n\nPara eventos, no encontré opciones que pueda confirmar con esa búsqueda.\n\nPara comer:\nRestaurante de prueba en Ponce: Su descripción indica: Comida criolla en área interior Está a 0.0 km en línea recta.\nComercio sin horario en Ponce: Está registrado en el catálogo de Findixi.",
+      "ids": [
+        21,
+        22
+      ]
+    },
+    {
+      "usuario": "En alguno hacen Mofongo ?",
+      "status": 200,
+      "respuesta": "Restaurante de prueba — Ponce: No tengo confirmado ese plato o producto en el menú registrado de este comercio.\n\nComercio sin horario — Ponce: No tengo confirmado ese plato o producto en el menú registrado de este comercio.",
+      "ids": [
+        21,
+        22
+      ]
+    },
+    {
+      "usuario": "¿Alguno sirve pasta?",
+      "status": 200,
+      "respuesta": "Restaurante de prueba — Ponce: No tengo ese detalle confirmado en Findixi.\n\nComercio sin horario — Ponce: No tengo ese detalle confirmado en Findixi.",
+      "ids": [
+        21,
+        22
+      ]
+    },
+    {
+      "usuario": "Ahora quiero eventos en San Juan",
+      "status": 200,
+      "respuesta": "No encontré eventos publicados para esa búsqueda. ¿Quieres probar otra fecha o municipio?",
+      "ids": []
+    }
+  ]
+}
