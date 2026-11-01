@@ -101,3 +101,33 @@ mantener credenciales, ámbitos, contextos y las demás funciones intactos. La
 comprobación POST sin sesión no genera consumo OpenAI. No se volvió a desplegar
 en esta fase de diagnóstico read-only. Evidencia y propuesta concreta:
 `evidence/test-runtime-packaging-diagnosis.json`.
+
+
+## Corrección publicada y503resuelto
+
+Deploy final **6ae7bfdbf99b1b527aa605a2**, ready y publicado en TEST. Se reconstruyó
+en directorio temporal con el bundler oficial12.1.4 y bootstrap oficial2.18.0, sin
+modificar herramientas globales. Manifiesto y ZIP coinciden:bootstrap2.18.0/API2,
+nodejs22.x,stream. El bundle de aplicación es idéntico byte a byte al validado.
+
+El intento no publicado6ae7bed9ce92b029f2fe10b9 exigía también cuatro ZIP ajenos.
+El guard no los sustituyó por compilaciones locales. Se inspeccionó su estado,
+se canceló (error confirmado, nunca publicado) y se publicó limpiamente el paquete
+moderno coincidente. No se repitió una operación de resultado incierto. Todas las
+demás funciones y horarios quedaron con sus huellas originales.
+
+Verificación22:41:19UTC: **POST sin sesión401login_required**, GET405y origen ajeno403.
+Los siete recursos coinciden, incluidos cuatro protegidos; el resto de archivos y
+funciones se preservan. El503desapareció tras corregir solo el bootstrap/runtime,
+sin cambiar variables, valores, ámbitos, permisos o catálogo. Esto confirma que
+el defecto de publicación afectaba la inicialización del entorno. No se afirma
+cuál parte aislada del cambio (bootstrap/metadata/runtime) era suficiente por sí sola.
+
+Se agregó `function-deploy-metadata.mjs` para derivar la configuración del paquete
+nuevo y rechazar ZIP/metadata discrepantes o runtime genérico. Pasan **135 pruebas
+locales**, incluidas dos regresiones del defecto observado. No hubo nuevas
+llamadas OpenAI; el ledger conserva18generaciones,19conteos y reserva0.404751/2USD.
+La validación funcional previa sigue siendo OpenAI real con DB/auth simuladas.
+**El recorrido autenticado en navegador no fue probado**; los controles y paquetes
+publicados sí quedaron verificados. Producción y datos de catálogo no se tocaron.
+Evidencia final: `test-deployment-verification.json` y `test-runtime-correction.json`.

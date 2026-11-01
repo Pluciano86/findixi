@@ -1,0 +1,25 @@
+{
+  "id": "6ae7bfdbf99b1b527aa605a2",
+  "state": "ready",
+  "publishedId": "6ae7bfdbf99b1b527aa605a2",
+  "url": "https://test.findixi.com",
+  "sha": "1ea5c07ba1849ba30403cc02bbe035e4b4d5f3a94165497195c28295b35381ec",
+  "buildData": {
+    "bootstrapVersion": "2.18.0",
+    "runtimeAPIVersion": 2
+  },
+  "runtime": "nodejs22.x",
+  "applicationBundleUnchanged": true,
+  "manifest": {
+    "name": "experience-pilot",
+    "buildData": {
+      "bootstrapVersion": "2.18.0",
+      "runtimeAPIVersion": 2
+    },
+    "runtimeVersion": "nodejs22.x",
+    "invocationMode": "stream",
+    "runtime": "js"
+  },
+  "canceledUnpublishedAttempt": "6ae7bed9ce92b029f2fe10b9",
+  "notes": "The stale prepared attempt required unrelated function packages and was canceled before publication. Clean corrected deployment reused their exact digests."
+}

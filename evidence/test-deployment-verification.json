@@ -1,10 +1,12 @@
 {
-  "verifiedAt": "2026-11-01T22:20:34.076Z",
-  "deployId": "6ae7bac03517266e7bf28243",
+  "verifiedAt": "2026-11-01T22:41:19.519Z",
+  "deployId": "6ae7bfdbf99b1b527aa605a2",
   "url": "https://test.findixi.com",
   "functionsPreserved": true,
   "engineDigestMatches": true,
   "staticPreserved": true,
+  "bootstrapVersion": "2.18.0",
+  "nodeRuntime": "nodejs22.x",
   "checks": [
     {
       "path": "js/experience.js",
@@ -50,10 +52,10 @@
     },
     {
       "name": "login_guard",
-      "status": 503,
-      "error": "configuration_pending",
+      "status": 401,
+      "error": "login_required",
       "expected": 401,
-      "passed": false
+      "passed": true
     },
     {
       "name": "origin_guard",
