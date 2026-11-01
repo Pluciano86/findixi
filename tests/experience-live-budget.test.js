@@ -73,3 +73,33 @@ test('persisted ledger combines costs across processes and refuses an uncertain 
   let calls=0;const interrupted=createLiveBudget({ledgerPath:ledger,fetchImpl:async()=>{calls++;return count(1000);}});await assert.rejects(()=>interrupted.fetch(url,request()),/previous_call_uncertain/);assert.equal(calls,0);
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });
+
+
+test('safe diagnostics distinguish a transport rejection from a received HTTP response without exposing secrets',async()=>{
+ let calls=0;
+ const gate=createLiveBudget({fetchImpl:async()=>{calls++;throw Object.assign(new TypeError('Bearer sk-do-not-save-this-message'),{cause:{code:'ENOTFOUND',message:'private detail'}});}});
+ await assert.rejects(()=>gate.fetch(url,request()),/token_count_uncertain/);
+ const state=gate.summary();assert.equal(state.generationCalls,0);assert.equal(state.tokenCountCalls,1);assert.equal(state.pending,'count');assert.equal(state.reservedUpperUSD,0.3);
+ assert.deepEqual(state.diagnostics.map(d=>d.stage),['dispatch_attempted','error']);
+ assert.equal(state.diagnostics[1].errorType,'TypeError');assert.deepEqual(state.diagnostics[1].causeCodes,['ENOTFOUND']);
+ assert.doesNotMatch(JSON.stringify(state),/Bearer|sk-|private detail/);
+ await assert.rejects(()=>gate.fetch(url,request()),/token_count_uncertain/);assert.equal(calls,1);
+});
+
+test('a received but unreadable count response records only HTTP metadata and preserves its hold',async()=>{
+ const gate=createLiveBudget({fetchImpl:async()=>new Response('sk-private-body-is-not-a-diagnostic',{status:200,headers:{'x-request-id':'req_abcdef12345'}})});
+ await assert.rejects(()=>gate.fetch(url,request()),/token_count_uncertain/);
+ const state=gate.summary();assert.equal(state.reservedUpperUSD,0.3);assert.equal(state.pending,'count');assert.equal(state.generationCalls,0);
+ assert.deepEqual(state.diagnostics.map(d=>d.stage),['dispatch_attempted','http_response','error']);assert.equal(state.diagnostics[1].httpStatus,200);assert.equal(state.diagnostics[1].providerRequestId,'req_abcdef12345');assert.equal(state.diagnostics[2].errorType,'SyntaxError');
+ assert.doesNotMatch(JSON.stringify(state),/sk-private|diagnostic.*Bearer/);
+});
+
+test('an existing frozen count ledger is never released or transmitted again by diagnostic changes',async()=>{
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'fe-budget-frozen-')),ledger=path.join(dir,'ledger.json');
+ try{
+  const saved={version:2,model:'gpt-5.4-mini-2026-03-17',limitUSD:0.5,reserved:390130500,calls:16,counts:17,stopped:'evaluation_token_count_uncertain',pending:'count',events:[]};fs.writeFileSync(ledger,JSON.stringify(saved));
+  let calls=0;const gate=createLiveBudget({ledgerPath:ledger,fetchImpl:async()=>{calls++;throw Error('must not dispatch');}});
+  await assert.rejects(()=>gate.fetch(url,request()),/token_count_uncertain/);assert.equal(calls,0);
+  const after=JSON.parse(fs.readFileSync(ledger));for(const k of ['reserved','calls','counts','stopped','pending'])assert.equal(after[k],saved[k],k);
+ }finally{fs.rmSync(dir,{recursive:true,force:true});}
+});

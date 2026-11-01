@@ -1,0 +1,54 @@
+{
+  "source": "live-regression-evaluation-attempt-1.json",
+  "status": "FROZEN_NO_RETRY_NO_DEPLOY",
+  "completedAt": "2026-11-01T20:41:05.425Z",
+  "proven": {
+    "failure": "evaluation_token_count_uncertain",
+    "phase": "count",
+    "generationCallsBefore": 16,
+    "generationCallsAfter": 16,
+    "tokenCountCallsAfter": 17,
+    "pending": "count",
+    "lockExists": false,
+    "newGenerationDispatch": "Not reached: count phase failed before the generation branch.",
+    "countTransmission": "Unknown; local fetch was attempted, no provider request ID or HTTP metadata was retained.",
+    "originalError": "Not retained by the previous catch handler; cannot recover its type/cause from available sanitized evidence."
+  },
+  "notEstablished": [
+    "DNS/TLS/connectivity failure",
+    "HTTP200 with unreadable or null JSON",
+    "API key rejection",
+    "Actual billing of the uncertain count request"
+  ],
+  "budget": {
+    "limitUSD": 0.5,
+    "priorReservedUpperUSD": 0.0901305,
+    "uncertainCountHoldUSD": 0.3,
+    "reservedUpperUSD": 0.3901305,
+    "unallocatedUnderCapUSD": 0.1098695,
+    "knownGenerationTokenCostEstimateUSD": 0.0550035,
+    "holdRationale": "Existing guard reserved 400000 input tokens at USD0.75 per million before token counting. This local hold is not proof of a billed charge.",
+    "ledgerModifiedDuringDiagnosis": false,
+    "ledgerSHA256": "9a84613ffedb332d9b17473c30282374dabd72c0e2a72be43beacd6bc150bc9f"
+  },
+  "scenarios": [
+    {
+      "name": "budget-clarification",
+      "result": "ERROR_BEFORE_VALIDATION",
+      "httpStatusFromLocalHandler": 503,
+      "message": "temporarily_unavailable"
+    },
+    {
+      "name": "family-roof-refinement",
+      "result": "NOT_RUN"
+    }
+  ],
+  "localRemediation": [
+    "Safe future diagnostics: dispatch phase, HTTP status, allowlisted provider request ID and error/cause codes; no raw error messages, bodies, secrets or request headers.",
+    "Launcher checks frozen ledger before asking for a key.",
+    "129 offline tests passed, including transport-vs-response diagnostics and persistent frozen-ledger preservation."
+  ],
+  "nextSafeStep": "Review provider-side read-only request/audit evidence for 2026-11-01 20:41:05 UTC in the existing OpenAI project before proposing any resolution. A log absence alone does not prove no transmission. If no conclusive evidence exists, keep the hold/freeze and report validation blocked. Do not rerun the launcher.",
+  "newNetworkCallsDuringDiagnosis": 0,
+  "deployment": "NOT_EXECUTED"
+}

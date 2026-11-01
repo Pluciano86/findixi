@@ -1,19 +1,33 @@
 """Use an existing key for the approved, capped test without saving the key."""
 import getpass
+import json
 import os
 from pathlib import Path
 import re
 import subprocess
 import sys
 
-if not sys.stdin.isatty():
-    print('Abre este lanzador en Terminal: necesita entrada oculta interactiva.')
-    raise SystemExit(2)
-
 if sys.argv[1:] not in ([], ['--verify-observed-failures']):
     raise SystemExit('Modo de evaluación no permitido.')
 
 root = Path(__file__).resolve().parents[2]
+# Check the durable freeze before requesting a secret. This never resets it.
+ledger = root / 'evidence/live-budget-ledger.json'
+if ledger.exists():
+    try:
+        state = json.loads(ledger.read_text())
+        if not isinstance(state, dict) or state.get('pending') or state.get('stopped'):
+            print('El registro de gasto tiene una operación incierta o un bloqueo.')
+            print('No introduzcas la clave ni repitas la prueba; primero hay que revisar ese registro.')
+            raise SystemExit(3)
+    except (OSError, ValueError):
+        print('No se pudo verificar el registro de gasto. No se solicitó la clave ni se inició ninguna llamada.')
+        raise SystemExit(3)
+
+if not sys.stdin.isatty():
+    print('Abre este lanzador en Terminal: necesita entrada oculta interactiva.')
+    raise SystemExit(2)
+
 print('Findixi: revisión de dos fallos observados.' if sys.argv[1:] else 'Findixi: cuatro conversaciones de prueba.')
 print('Tope combinado US$0.50; conserva el consumo de todos los intentos.')
 print('Solo consultas ficticias y catálogo público. No publica ni cambia datos.')

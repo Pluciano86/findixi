@@ -175,3 +175,45 @@ El resultado se guarda en `live-regression-evaluation.json` y no sobrescribe la
 pasada completa. Esto comprueba OpenAI real con DB/auth/contexto simulados, sin
 presentarlo como E2E. El lanzador original rechaza otra pasada completa tras esta
 base concluida para evitar repetir consumo innecesario. No se ha desplegado TEST.
+
+
+## Verificación específica: conteo incierto y congelación conservada
+
+La ejecución específica finalizó a las20:41:05.425 UTC sin validar ninguna de las
+dos correcciones. `budget-clarification` recibió HTTP503 del manejador local,
+`temporarily_unavailable`, y el guardia reportó
+`evaluation_token_count_uncertain`. `family-roof-refinement` no se ejecutó.
+Se preserva el informe en `live-regression-evaluation-attempt-1.json`.
+
+La generación nueva no se alcanzó: permanecen16 generaciones. El contador de
+solicitudes de conteo pasó a17 y `pending=count`; el proceso terminó y no existe
+archivo de bloqueo. El guardia intentó llamar al conteo, pero no conservó respuesta
+HTTP, request ID ni el error original. No es posible confirmar transmisión o
+terminación en OpenAI. El nombre de error solo identifica el bloque de conteo;
+no demuestra DNS, TLS, clave inválida ni fallo del modelo. También puede representar
+una respuesta recibida que no pudo interpretarse. Los93ms no establecen la causa.
+
+El salto exacto de US$0.30 corresponde al hold local que el código crea antes del
+conteo:400000 tokens por US$0.75/millón. No demuestra un cargo. El ledger conserva
+**US$0.3901305**, con US$0.1098695 restantes bajo el tope, y permanece congelado.
+La estimación de generaciones conocidas sigue en **US$0.0550035**. No se liberó la
+reserva, no se reinició el registro y no se repitió la solicitud incierta. El hash
+del ledger antes/después del diagnóstico es
+`9a84613ffedb332d9b17473c30282374dabd72c0e2a72be43beacd6bc150bc9f`.
+
+Se corrigió la pérdida de diagnósticos para futuras ejecuciones: únicamente etapa,
+estado HTTP, request ID con formato permitido y tipos/códigos de error enumerados,
+sin mensajes crudos, cuerpos, cabeceras de petición ni secretos. El lanzador ahora
+comprueba la congelación antes de pedir una clave. Su comprobación local terminó
+con código3 sin prompt, red ni escritura del ledger. Pasan **129 pruebas offline**,
+incluidas distinción entre rechazo de transporte y HTTP ilegible, protección de
+secretos y conservación de la congelación tras reiniciar. No se hicieron llamadas
+OpenAI ni despliegues durante este diagnóstico.
+
+Siguiente paso seguro: examinar evidencia de solicitud/auditoría de solo lectura en
+el proyecto OpenAI existente, alrededor de20:41:05 UTC del1/noviembre, antes de
+proponer resolver la incertidumbre. No se obtuvo request ID local que permita
+vinculación inequívoca; la ausencia de un registro visible por sí sola no prueba
+que no hubo transmisión. Si no existe evidencia concluyente, mantener reserva y
+bloqueo. **No solicitar otro intento ni volver a abrir el lanzador ahora.**
+Diagnóstico estructurado: `evidence/live-count-failure-diagnosis.json`.

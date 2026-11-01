@@ -2,11 +2,11 @@
   "version": 2,
   "model": "gpt-5.4-mini-2026-03-17",
   "limitUSD": 0.5,
-  "reserved": 90130500,
+  "reserved": 390130500,
   "calls": 16,
-  "counts": 16,
-  "stopped": null,
-  "pending": null,
+  "counts": 17,
+  "stopped": "evaluation_token_count_uncertain",
+  "pending": "count",
   "events": [
     {
       "kind": "count",
