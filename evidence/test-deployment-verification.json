@@ -1,0 +1,68 @@
+{
+  "verifiedAt": "2026-11-01T22:20:34.076Z",
+  "deployId": "6ae7bac03517266e7bf28243",
+  "url": "https://test.findixi.com",
+  "functionsPreserved": true,
+  "engineDigestMatches": true,
+  "staticPreserved": true,
+  "checks": [
+    {
+      "path": "js/experience.js",
+      "status": 200,
+      "matches": true
+    },
+    {
+      "path": "js/experienceMemory.js",
+      "status": 200,
+      "matches": true
+    },
+    {
+      "path": "shared/experienceHours.js",
+      "status": 200,
+      "matches": true
+    },
+    {
+      "path": "js/lugares.js",
+      "status": 200,
+      "matches": true
+    },
+    {
+      "path": "js/perfilLugar.js",
+      "status": 200,
+      "matches": true
+    },
+    {
+      "path": "js/horariosLugar.js",
+      "status": 200,
+      "matches": true
+    },
+    {
+      "path": "perfilLugar.html",
+      "status": 200,
+      "matches": true
+    },
+    {
+      "name": "method_guard",
+      "status": 405,
+      "error": "method_not_allowed",
+      "expected": 405,
+      "passed": true
+    },
+    {
+      "name": "login_guard",
+      "status": 503,
+      "error": "configuration_pending",
+      "expected": 401,
+      "passed": false
+    },
+    {
+      "name": "origin_guard",
+      "status": 403,
+      "error": "origin_denied",
+      "expected": 403,
+      "passed": true
+    }
+  ],
+  "noNewOpenAIGenerations": true,
+  "scope": "TEST ONLY; real OpenAI validation used public snapshot, synthetic auth and seeded refinement context. Authenticated deployed browser journey not tested."
+}

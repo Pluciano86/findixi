@@ -1,37 +1,90 @@
 {
   "mode": "REAL_OPENAI_PUBLIC_SNAPSHOT_SYNTHETIC_AUTH_SEEDED_CONTEXT_NOT_LIVE_DATABASE",
-  "startedAt": "2026-11-01T20:41:05.327Z",
+  "startedAt": "2026-11-01T22:11:05.856Z",
   "model": "gpt-5.4-mini-2026-03-17",
   "plannedConversations": 2,
   "plannedTurns": 2,
   "baselineReport": "live-evaluation-attempt-3.json",
   "maxGenerationCalls": 20,
+  "scopeGenerationCeiling": 18,
   "cases": [
     {
       "name": "budget-clarification",
       "turns": [
         {
           "question": "Quiero visitar lugares en Ponce, tengo 50 dólares de presupuesto",
-          "status": 503,
-          "message": "temporarily_unavailable",
+          "status": 200,
+          "message": "¿Ese presupuesto es por persona o para todo el grupo?",
           "ids": [],
-          "elapsedMs": 93
+          "elapsedMs": 6972,
+          "constraints": {
+            "presupuesto_max": 50,
+            "presupuesto_base": null,
+            "presupuesto_preferencia": null,
+            "adultos": null,
+            "menores": null,
+            "edades_menores": null,
+            "solo_gratis": null,
+            "ambiente": null,
+            "excluir_terminos": null,
+            "fecha_visita": null,
+            "hora_visita": null,
+            "abierto_ahora": null,
+            "cerca_de_mi": null,
+            "radio_km": null
+          },
+          "queryType": "busqueda",
+          "searchMunicipio": "Ponce"
         }
       ],
-      "passed": false,
-      "failure": "evaluation_token_count_uncertain"
+      "passed": true
+    },
+    {
+      "name": "family-roof-refinement",
+      "turns": [
+        {
+          "question": "No quiero museos",
+          "status": 200,
+          "message": "No tengo confirmado qué lugares cumplen el requisito de espacio interior o cubierto con los demás filtros. ¿Quieres ampliar la búsqueda o cambiar algún requisito?\n\nFaltan datos que confirmen el ambiente solicitado para algunas opciones. Los importes confirmados son de entrada; no incluyen consumos ni cargos adicionales. La media de un menú no confirma gasto por persona.",
+          "ids": [],
+          "elapsedMs": 3604,
+          "constraints": {
+            "presupuesto_max": 20,
+            "presupuesto_base": "persona",
+            "presupuesto_preferencia": "economico",
+            "adultos": null,
+            "menores": 2,
+            "edades_menores": [
+              5,
+              9
+            ],
+            "solo_gratis": null,
+            "ambiente": "interior",
+            "excluir_terminos": [
+              "museos"
+            ],
+            "fecha_visita": null,
+            "hora_visita": null,
+            "abierto_ahora": null,
+            "cerca_de_mi": null,
+            "radio_km": null
+          },
+          "queryType": "busqueda",
+          "searchMunicipio": "Ponce"
+        }
+      ],
+      "passed": true
     }
   ],
-  "failures": 1,
-  "unrunConversations": [
-    "family-roof-refinement"
-  ],
+  "failures": 0,
+  "unrunConversations": [],
   "budget": {
-    "limitUSD": 0.5,
-    "reservedUpperUSD": 0.3901305,
-    "generationCalls": 16,
-    "tokenCountCalls": 17,
-    "stopped": "evaluation_token_count_uncertain",
+    "limitUSD": 2,
+    "reservedUpperUSD": 0.404751,
+    "generationCalls": 18,
+    "tokenCountCalls": 19,
+    "stopped": null,
+    "pending": null,
     "events": [
       {
         "kind": "count",
@@ -224,8 +277,82 @@
         "inputTokens": 3550,
         "outputTokens": 352,
         "reservedUSD": 0.0042465
+      },
+      {
+        "kind": "count",
+        "inputTokens": 3591,
+        "reservedUSD": 0.00269325
+      },
+      {
+        "kind": "generation",
+        "model": "gpt-5.4-mini-2026-03-17",
+        "inputTokens": 3591,
+        "outputTokens": 348,
+        "reservedUSD": 0.00425925
+      },
+      {
+        "kind": "count",
+        "inputTokens": 4035,
+        "reservedUSD": 0.00302625
+      },
+      {
+        "kind": "generation",
+        "model": "gpt-5.4-mini-2026-03-17",
+        "inputTokens": 4035,
+        "outputTokens": 359,
+        "reservedUSD": 0.00464175
+      }
+    ],
+    "diagnostics": [
+      {
+        "kind": "count",
+        "stage": "dispatch_attempted",
+        "at": "2026-11-01T22:11:05.920Z"
+      },
+      {
+        "kind": "count",
+        "stage": "http_response",
+        "at": "2026-11-01T22:11:09.838Z",
+        "httpStatus": 200,
+        "providerRequestId": "req_59a3a7b3ee6144e3ad14110147a52edd"
+      },
+      {
+        "kind": "generation",
+        "stage": "dispatch_attempted",
+        "at": "2026-11-01T22:11:09.847Z"
+      },
+      {
+        "kind": "generation",
+        "stage": "http_response",
+        "at": "2026-11-01T22:11:12.817Z",
+        "httpStatus": 200,
+        "providerRequestId": "req_a09e6d959273453da921921ab7114f1d"
+      },
+      {
+        "kind": "count",
+        "stage": "dispatch_attempted",
+        "at": "2026-11-01T22:11:12.838Z"
+      },
+      {
+        "kind": "count",
+        "stage": "http_response",
+        "at": "2026-11-01T22:11:14.115Z",
+        "httpStatus": 200,
+        "providerRequestId": "req_5cc894cc560a4ccd81dca173288e7790"
+      },
+      {
+        "kind": "generation",
+        "stage": "dispatch_attempted",
+        "at": "2026-11-01T22:11:14.123Z"
+      },
+      {
+        "kind": "generation",
+        "stage": "http_response",
+        "at": "2026-11-01T22:11:16.415Z",
+        "httpStatus": 200,
+        "providerRequestId": "req_5a1c785c7d9e48789c7b7ca3d319632e"
       }
     ]
   },
-  "completedAt": "2026-11-01T20:41:05.425Z"
+  "completedAt": "2026-11-01T22:11:16.438Z"
 }

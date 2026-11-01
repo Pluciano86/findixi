@@ -2,9 +2,9 @@
   "version": 2,
   "model": "gpt-5.4-mini-2026-03-17",
   "limitUSD": 2,
-  "reserved": 390130500,
-  "calls": 16,
-  "counts": 17,
+  "reserved": 404751000,
+  "calls": 18,
+  "counts": 19,
   "stopped": null,
   "pending": null,
   "events": [
@@ -199,6 +199,30 @@
       "inputTokens": 3550,
       "outputTokens": 352,
       "reservedUSD": 0.0042465
+    },
+    {
+      "kind": "count",
+      "inputTokens": 3591,
+      "reservedUSD": 0.00269325
+    },
+    {
+      "kind": "generation",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "inputTokens": 3591,
+      "outputTokens": 348,
+      "reservedUSD": 0.00425925
+    },
+    {
+      "kind": "count",
+      "inputTokens": 4035,
+      "reservedUSD": 0.00302625
+    },
+    {
+      "kind": "generation",
+      "model": "gpt-5.4-mini-2026-03-17",
+      "inputTokens": 4035,
+      "outputTokens": 359,
+      "reservedUSD": 0.00464175
     }
   ],
   "closedUnknownAttempts": [
@@ -229,6 +253,56 @@
       "authorizedAt": "2026-11-01T21:12:23Z",
       "evidence": "Peter: Si lo autorizo",
       "scope": "Only the two observed corrections; existing unknown USD0.30 remains held."
+    }
+  ],
+  "diagnostics": [
+    {
+      "kind": "count",
+      "stage": "dispatch_attempted",
+      "at": "2026-11-01T22:11:05.920Z"
+    },
+    {
+      "kind": "count",
+      "stage": "http_response",
+      "at": "2026-11-01T22:11:09.838Z",
+      "httpStatus": 200,
+      "providerRequestId": "req_59a3a7b3ee6144e3ad14110147a52edd"
+    },
+    {
+      "kind": "generation",
+      "stage": "dispatch_attempted",
+      "at": "2026-11-01T22:11:09.847Z"
+    },
+    {
+      "kind": "generation",
+      "stage": "http_response",
+      "at": "2026-11-01T22:11:12.817Z",
+      "httpStatus": 200,
+      "providerRequestId": "req_a09e6d959273453da921921ab7114f1d"
+    },
+    {
+      "kind": "count",
+      "stage": "dispatch_attempted",
+      "at": "2026-11-01T22:11:12.838Z"
+    },
+    {
+      "kind": "count",
+      "stage": "http_response",
+      "at": "2026-11-01T22:11:14.115Z",
+      "httpStatus": 200,
+      "providerRequestId": "req_5cc894cc560a4ccd81dca173288e7790"
+    },
+    {
+      "kind": "generation",
+      "stage": "dispatch_attempted",
+      "at": "2026-11-01T22:11:14.123Z"
+    },
+    {
+      "kind": "generation",
+      "stage": "http_response",
+      "at": "2026-11-01T22:11:16.415Z",
+      "httpStatus": 200,
+      "providerRequestId": "req_5a1c785c7d9e48789c7b7ca3d319632e"
     }
   ]
 }
