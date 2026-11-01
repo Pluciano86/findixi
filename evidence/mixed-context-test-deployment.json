@@ -1,0 +1,70 @@
+{
+  "verifiedAt": "2026-11-01T23:38:34.074Z",
+  "deployId": "6ae7cd5cb0d7a4fad7a8bca6",
+  "url": "https://test.findixi.com",
+  "functionsPreserved": true,
+  "engineDigestMatches": true,
+  "staticPreserved": true,
+  "bootstrapVersion": "2.18.0",
+  "nodeRuntime": "nodejs22.x",
+  "checks": [
+    {
+      "path": "js/experience.js",
+      "status": 200,
+      "matches": true
+    },
+    {
+      "path": "js/experienceMemory.js",
+      "status": 200,
+      "matches": true
+    },
+    {
+      "path": "shared/experienceHours.js",
+      "status": 200,
+      "matches": true
+    },
+    {
+      "path": "js/lugares.js",
+      "status": 200,
+      "matches": true
+    },
+    {
+      "path": "js/perfilLugar.js",
+      "status": 200,
+      "matches": true
+    },
+    {
+      "path": "js/horariosLugar.js",
+      "status": 200,
+      "matches": true
+    },
+    {
+      "path": "perfilLugar.html",
+      "status": 200,
+      "matches": true
+    },
+    {
+      "name": "method_guard",
+      "status": 405,
+      "error": "method_not_allowed",
+      "expected": 405,
+      "passed": true
+    },
+    {
+      "name": "login_guard",
+      "status": 401,
+      "error": "login_required",
+      "expected": 401,
+      "passed": true
+    },
+    {
+      "name": "origin_guard",
+      "status": 403,
+      "error": "origin_denied",
+      "expected": 403,
+      "passed": true
+    }
+  ],
+  "noNewOpenAIGenerations": true,
+  "scope": "TEST ONLY; Mixed-context correction validated offline only; no paid replay of this new case. Prior two browser E2E cases passed on previous version."
+}

@@ -157,3 +157,26 @@ llamadas inferidas por rutas exitosas sin tarjetas; cota previa permitía hasta4
 No se expone usage exacto en el frontend, por lo que no se inventa costo adicional.
 No hubo más consultas, despliegues o escrituras de catálogo/producción. Evidencia:
 `evidence/authenticated-e2e-results.json`. FE quedó con la conversación visible.
+
+
+## Corrección de contexto mixto publicada —23:38UTC
+
+Peter autorizó explícitamente publicar a7e0560. Deploy **6ae7cd5cb0d7a4fad7a8bca6**,
+ready y confirmado publicado en https://test.findixi.com. Se verificó el estado
+remoto previo6ae7bfdbf99b1b527aa605a2 y se preservó el snapshot fresco de todos los
+archivos y demás funciones/horarios. Solo cambió experience-pilot. No hubo cambios
+de variables, claves o scopes. Manifiesto auténtico:bootstrap2.18.0/API2,nodejs22.x,
+stream; digest del ZIP publicado9b277a082d717cb94a6ae5f11cb196c0374e328e622789cc3ce607ce6ac7474c.
+
+138pruebas pasaron sobre el commit final, incluida regresión que falla en el handler
+anterior con el texto de eventos vacíos reportado por Peter. Build moderno pasó.
+Verificación publicada:POSTanónimo401,GET405,origenajeno403; función/digest/runtime
+correctos, siete recursos verificados y todos los archivos estáticos preservados,
+incluidos los cuatro protegidos. Las otras funciones mantienen sus digests/horarios.
+
+La corrección de referencias y menú está validada **offline con fixtures**. No se
+hizo replay OpenAI facturable del diálogo nuevo ni se guardaron nuevas consultas.
+Los dos E2E reales anteriores corresponden al deploy previo; no se presentan como
+E2E de esta regresión. Producción y catálogo no se modificaron. Evidencia:
+`evidence/mixed-context-test-deployment.json` y
+`evidence/mixed-context-reference-regression.json`.
