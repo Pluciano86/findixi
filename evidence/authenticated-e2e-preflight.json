@@ -1,0 +1,40 @@
+{
+  "status": "PENDING_AUTHENTICATED_BROWSER_ACCESS_NO_MESSAGES_SENT",
+  "url": "https://test.findixi.com/experience.html",
+  "visibleAccountLink": "/logearse.html",
+  "sessionAssessment": "No authenticated session confirmed. Visible account link points to login; no storage, cookies or auth tokens inspected.",
+  "browserBlock": "Two subsequent CUA checks timed out in automatic permission approval review. This is a review timeout, not an explicit denial. No query was submitted and no send click was attempted.",
+  "cases": [
+    {
+      "name": "budget-clarification",
+      "plannedQuestion": "Quiero visitar lugares turísticos en Ponce con mis dos hijos de 5 y 9 años, bajo techo. Tengo 50 dólares de presupuesto.",
+      "expected": "Ask whether per person or group; do not assume basis."
+    },
+    {
+      "name": "exclusion-retains-session",
+      "plannedQuestion": "Son 50 por persona. No quiero museos.",
+      "expected": "Keep Ponce, two minors, ages5/9, interior and budget50/person; exclude museums, report unknown indoor evidence honestly."
+    }
+  ],
+  "budgetPreflight": {
+    "maximumTurns": 2,
+    "maximumGenerationCallsPerTurn": 2,
+    "maximumNewGenerationCalls": 4,
+    "maxInputTokensPerGeneration": 400000,
+    "maxOutputTokensPerGenerationConservative": 2200,
+    "inputUSDPerMillion": 0.75,
+    "outputUSDPerMillion": 4.5,
+    "newHoldUpperUSD": 1.2396,
+    "existingReservedUSD": 0.404751,
+    "combinedUpperUSD": 1.6443510000000001,
+    "capUSD": 2,
+    "includesPriorUnknownHoldUSD": 0.3,
+    "holdInstalled": false,
+    "note": "No hold or budget mutation until session and memory safety are confirmed immediately before sending. Known generation count18 remains; E2E would add at most4, not assert4 actually occurred."
+  },
+  "memory": "Not yet checked; do not enable memory, edit preferences or delete stored history. Confirm memory disabled before sending.",
+  "requiredHandoff": "On Mac, sign in manually at https://test.findixi.com/logearse.html with existing account, then return to /experience.html. Do not share password, token, key or screenshots with secrets.",
+  "ledgerSHA256Unchanged": "5f94e8fdd13fb68eec933bdd638ef41eba57297c0d943b45dc7b684cce063765",
+  "newOpenAICalls": 0,
+  "deployments": 0
+}
