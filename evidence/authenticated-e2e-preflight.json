@@ -1,9 +1,9 @@
 {
-  "status": "PENDING_AUTHENTICATED_BROWSER_ACCESS_NO_MESSAGES_SENT",
+  "status": "AUTHENTICATED_MEMORY_ON_NO_MESSAGES_SENT",
   "url": "https://test.findixi.com/experience.html",
   "visibleAccountLink": "/logearse.html",
-  "sessionAssessment": "No authenticated session confirmed. Visible account link points to login; no storage, cookies or auth tokens inspected.",
-  "browserBlock": "Two subsequent CUA checks timed out in automatic permission approval review. This is a review timeout, not an explicit denial. No query was submitted and no send click was attempted.",
+  "sessionAssessment": "Existing TEST session confirmed by personalized account/home UI after Peter signed in. No tokens inspected.",
+  "browserBlock": "Initial inventory approval review timed out; its one permitted retry succeeded. Session and memory state were then read successfully.",
   "cases": [
     {
       "name": "budget-clarification",
@@ -32,9 +32,16 @@
     "holdInstalled": false,
     "note": "No hold or budget mutation until session and memory safety are confirmed immediately before sending. Known generation count18 remains; E2E would add at most4, not assert4 actually occurred."
   },
-  "memory": "Not yet checked; do not enable memory, edit preferences or delete stored history. Confirm memory disabled before sending.",
-  "requiredHandoff": "On Mac, sign in manually at https://test.findixi.com/logearse.html with existing account, then return to /experience.html. Do not share password, token, key or screenshots with secrets.",
+  "memory": {
+    "observedStatus": "Memoria activada. Puedes desactivarla y borrar los datos guardados.",
+    "existingDisableControl": "Desactivar memoria y borrar datos",
+    "codeEffect": "write(false, [], empty preferences): disabling also removes saved messages/preferences.",
+    "actionTaken": "Did not disable, save preferences, view stored history, or send queries. Closed panel without changes.",
+    "requiredDecision": "Approve a temporary no-memory conversation capability that preserves stored data, or specifically authorize persistence of these two synthetic test turns. Do not ask the user to delete history to enable testing."
+  },
+  "requiredHandoff": "No new login is needed. FE tab retained with settings panel closed; decision about non-persistent testing with memory currently ON is pending.",
   "ledgerSHA256Unchanged": "5f94e8fdd13fb68eec933bdd638ef41eba57297c0d943b45dc7b684cce063765",
   "newOpenAICalls": 0,
-  "deployments": 0
+  "deployments": 0,
+  "testsExecuted": 0
 }
