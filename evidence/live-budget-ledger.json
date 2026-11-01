@@ -2,7 +2,7 @@
   "version": 2,
   "model": "gpt-5.4-mini-2026-03-17",
   "limitUSD": 2,
-  "reserved": 404751000,
+  "reserved": 1644351000,
   "calls": 18,
   "counts": 19,
   "stopped": null,
@@ -223,6 +223,13 @@
       "inputTokens": 4035,
       "outputTokens": 359,
       "reservedUSD": 0.00464175
+    },
+    {
+      "kind": "browser_e2e_upper_hold",
+      "reservedUSD": 1.2396,
+      "maxGenerationCalls": 4,
+      "plannedTurns": 2,
+      "settlement": "upper_reservation_not_billed_usage"
     }
   ],
   "closedUnknownAttempts": [
@@ -304,5 +311,22 @@
       "httpStatus": 200,
       "providerRequestId": "req_5a1c785c7d9e48789c7b7ca3d319632e"
     }
-  ]
+  ],
+  "browserE2E": {
+    "authorizedAt": "2026-11-01T23:13:02Z",
+    "startedAt": "2026-11-01T23:15:31.303738+00:00",
+    "status": "completed_two_turns",
+    "plannedTurns": 2,
+    "confirmedSentTurns": 2,
+    "maxNewGenerationCalls": 4,
+    "unknownPriorCountHoldUSD": 0.3,
+    "historyPersistenceAuthorized": true,
+    "completedAt": "2026-11-01T23:18:15.796356+00:00",
+    "persistenceReadBack": true,
+    "actualTokenUsage": "not_exposed_by_browser",
+    "inferredNewGenerationCalls": 2,
+    "totalGenerationCallsUpper": 22,
+    "totalGenerationCallsInferred": 20,
+    "holdRetainedUSD": 1.2396
+  }
 }

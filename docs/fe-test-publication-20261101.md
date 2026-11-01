@@ -131,3 +131,29 @@ La validación funcional previa sigue siendo OpenAI real con DB/auth simuladas.
 **El recorrido autenticado en navegador no fue probado**; los controles y paquetes
 publicados sí quedaron verificados. Producción y datos de catálogo no se tocaron.
 Evidencia final: `test-deployment-verification.json` y `test-runtime-correction.json`.
+
+
+## E2E autenticado completado —1/nov23:16UTC
+
+Peter autorizó guardar los dos turnos ficticios con memoriaON. Se enviaron una sola
+vez desde Chrome/TEST con su sesión existente. Primer turno: presupuesto50 sin
+base, Ponce, dos hijos5/9 y techo; respuesta preguntó por persona o grupo. Segundo:
+“Son50por persona. No quiero museos.” Conservó techo/presupuesto en la respuesta,
+no ofreció museos y explicitó ausencia de evidencia para opciones bajo techo.
+Ambas cargas mostraron “Un momento…” y envío deshabilitado; terminaron normalmente.
+No hubo doble envío ni reintento. Se confirmó persistencia de ambos textos exactos
+una vez cada uno en una pestaña nueva, sin exportar el resto del historial.
+
+Esto sí usa navegador, autenticación y base reales, a diferencia de las pruebas
+previas con fixtures. La UI de resultados vacíos no muestra valores internos de
+grupo/localidad; no se decodificó token de sesión para verificarlos. Se informa
+esa limitación de observabilidad; pruebas conversacionales anteriores cubren el
+estado exacto. Preferencias, consentimiento y memoria existente no se modificaron.
+
+Se conservó la reserva E2E completa1.2396USD: total conservador **1.644351/2USD**,
+incluidos los0.30inciertos anteriores. No es factura ni cargo observado. Los18
+conteos de generaciones con usage previo se mantienen separados de las2nuevas
+llamadas inferidas por rutas exitosas sin tarjetas; cota previa permitía hasta4.
+No se expone usage exacto en el frontend, por lo que no se inventa costo adicional.
+No hubo más consultas, despliegues o escrituras de catálogo/producción. Evidencia:
+`evidence/authenticated-e2e-results.json`. FE quedó con la conversación visible.

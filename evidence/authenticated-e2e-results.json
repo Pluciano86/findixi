@@ -1,0 +1,41 @@
+{
+  "status": "TWO_AUTHENTICATED_BROWSER_CASES_PASSED_VISIBLE_BEHAVIOR",
+  "deployId": "6ae7bfdbf99b1b527aa605a2",
+  "url": "https://test.findixi.com/experience.html",
+  "mode": "REAL_BROWSER_REAL_AUTH_REAL_DATABASE_REAL_OPENAI",
+  "queriesSent": 2,
+  "cases": [
+    {
+      "name": "budget-clarification",
+      "question": "Quiero visitar lugares turísticos en Ponce con mis dos hijos de 5 y 9 años, bajo techo. Tengo 50 dólares de presupuesto.",
+      "reply": "¿Ese presupuesto es por persona o para todo el grupo?",
+      "passed": true
+    },
+    {
+      "name": "exclusion-retains-session",
+      "question": "Son 50 por persona. No quiero museos.",
+      "reply": "No tengo confirmado qué lugares cumplen el requisito de espacio interior o cubierto con los demás filtros. ¿Quieres ampliar la búsqueda o cambiar algún requisito?\n\nFaltan datos que confirmen el ambiente solicitado para algunas opciones. Los importes confirmados son de entrada; no incluyen consumos ni cargos adicionales. La media de un menú no confirma gasto por persona.",
+      "cards": 0,
+      "passed": true
+    }
+  ],
+  "loading": "Un momento… and disabled send observed after each single click; status cleared and send re-enabled after both responses. No double-click or retry.",
+  "persistence": "Both exact synthetic user messages found once in history after opening a separate fresh tab against real authenticated database. Other history not read/exported.",
+  "memory": "Left ON under explicit authorization; no preference edits, disabling or deletion controls used.",
+  "limits": [
+    "Group/locality and exact effective signed-filter values are not displayed in the empty-result UI; no session token was decoded to inspect hidden constraints. Observable preservation of roof/budget and no museum suggestion passed; detailed group/locality preservation was covered by prior integration evaluations.",
+    "Actual token usage/invoice not exposed by frontend; retain full conservative hold rather than claim an exact new charge."
+  ],
+  "budget": {
+    "previousKnownGenerationTokenCostEstimateUSD": 0.0639045,
+    "previousReservedUSD": 0.404751,
+    "e2eHoldRetainedUSD": 1.2396,
+    "combinedReservedUpperUSD": 1.644351,
+    "totalCapUSD": 2,
+    "priorUnknownCountHoldUSD": 0.3,
+    "previousUsageRecordedGenerations": 18,
+    "newModelCallsInferredFromTwoSuccessfulEmptyResultPaths": 2,
+    "newCallsPreflightUpper": 4
+  },
+  "scope": "TEST only; no new deployment, production changes, catalog writes, credential reads or permissions changes. Only authorized synthetic history writes."
+}
