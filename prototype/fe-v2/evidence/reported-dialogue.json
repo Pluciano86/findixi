@@ -1,0 +1,732 @@
+{
+  "mode": "OFFLINE_FIXTURE_DIRECTOR_AND_STATIC_PUBLIC_SNAPSHOT_NOT_LIVE_OPENAI_OR_DB",
+  "turns": [
+    {
+      "question": "¿Qué puedo hacer el próximo weekend en Ponce, con mi pareja e hijas?",
+      "message": "Podemos empezar por Museo Castillo Serrallés y luego considerar Restaurante Brisa (ficticio) (cocina criolla). ¿A qué hora les gustaría empezar?",
+      "cards": [
+        {
+          "id": "place:11733",
+          "name": "Museo Castillo Serrallés",
+          "town": "Ponce",
+          "fixture": false,
+          "photo": null,
+          "profile": "https://test.findixi.com/perfilLugar.html?id=11733",
+          "source": {
+            "label": "Findixi · instantánea de LugaresTuristicos / verificado_fuente_aprobada",
+            "url": "https://test.findixi.com/perfilLugar.html?id=11733",
+            "observedAt": "2026-09-21",
+            "fetchedAt": "2026-10-31T21:48:42.927Z"
+          },
+          "occurrences": []
+        },
+        {
+          "id": "demo:food-a",
+          "name": "Restaurante Brisa (ficticio)",
+          "town": "Ponce",
+          "fixture": true,
+          "photo": null,
+          "profile": null,
+          "source": {
+            "label": "Fixture sintético, no es un comercio real",
+            "url": null,
+            "observedAt": "2026-11-03",
+            "fetchedAt": "2026-11-03"
+          },
+          "occurrences": []
+        }
+      ],
+      "sources": [
+        {
+          "id": "place:11733#identity",
+          "recordId": "place:11733",
+          "name": "Museo Castillo Serrallés",
+          "field": "identity",
+          "status": "known",
+          "value": "Museo Castillo Serrallés está registrado en Ponce.",
+          "text": "Museo Castillo Serrallés está registrado en Ponce.",
+          "source": {
+            "label": "Findixi · instantánea de LugaresTuristicos / verificado_fuente_aprobada",
+            "url": "https://test.findixi.com/perfilLugar.html?id=11733",
+            "observedAt": "2026-09-21",
+            "fetchedAt": "2026-10-31T21:48:42.927Z"
+          },
+          "fixture": false
+        },
+        {
+          "id": "demo:food-a#identity",
+          "recordId": "demo:food-a",
+          "name": "Restaurante Brisa (ficticio)",
+          "field": "identity",
+          "status": "known",
+          "value": "Restaurante Brisa (ficticio) está registrado en Ponce.",
+          "text": "Restaurante Brisa (ficticio) está registrado en Ponce.",
+          "source": {
+            "label": "Fixture sintético, no es un comercio real",
+            "url": null,
+            "observedAt": "2026-11-03",
+            "fetchedAt": "2026-11-03"
+          },
+          "fixture": true
+        },
+        {
+          "id": "demo:food-a#topic",
+          "recordId": "demo:food-a",
+          "name": "Restaurante Brisa (ficticio)",
+          "field": "topic",
+          "status": "known",
+          "value": "cocina criolla",
+          "text": "cocina criolla",
+          "source": {
+            "label": "Fixture sintético, no es un comercio real",
+            "url": null,
+            "observedAt": "2026-11-03",
+            "fetchedAt": "2026-11-03"
+          },
+          "fixture": true
+        },
+        {
+          "id": "demo:event#identity",
+          "recordId": "demo:event",
+          "name": "Encuentro del sábado (ficticio)",
+          "field": "identity",
+          "status": "known",
+          "value": "Encuentro del sábado (ficticio) está registrado en Ponce.",
+          "text": "Encuentro del sábado (ficticio) está registrado en Ponce.",
+          "source": {
+            "label": "Fixture sintético, no es un evento real",
+            "url": null,
+            "observedAt": "2026-11-03",
+            "fetchedAt": "2026-11-03"
+          },
+          "fixture": true
+        },
+        {
+          "id": "demo:event#occurrence:occ-7",
+          "recordId": "demo:event",
+          "name": "Encuentro del sábado (ficticio)",
+          "field": "eventDate",
+          "status": "known",
+          "value": "2026-11-07",
+          "text": "2026-11-07 en Sala A (ficticia) (Ponce)",
+          "occurrence": {
+            "id": "occ-7",
+            "date": "2026-11-07",
+            "venue": "Sala A (ficticia)",
+            "town": "Ponce"
+          },
+          "source": {
+            "label": "Fixture sintético, no es un evento real",
+            "url": null,
+            "observedAt": "2026-11-03",
+            "fetchedAt": "2026-11-03"
+          },
+          "fixture": true
+        }
+      ],
+      "state": {
+        "destination": "Ponce",
+        "visitTime": null,
+        "companions": "¿Qué puedo hacer el próximo weekend en Ponce, con mi pareja e hijas?",
+        "adults": null,
+        "children": null,
+        "budget": null,
+        "basis": null,
+        "roof": null,
+        "cheap": false,
+        "exclude": [],
+        "kinds": [],
+        "from": "2026-11-06",
+        "to": "2026-11-08",
+        "history": [
+          {
+            "role": "user",
+            "content": "¿Qué puedo hacer el próximo weekend en Ponce, con mi pareja e hijas?"
+          },
+          {
+            "role": "assistant",
+            "content": "Podemos empezar por Museo Castillo Serrallés y luego considerar Restaurante Brisa (ficticio) (cocina criolla). ¿A qué hora les gustaría empezar?"
+          }
+        ],
+        "offered": [
+          "place:11733",
+          "demo:food-a"
+        ],
+        "referents": [
+          {
+            "id": "place:11733",
+            "name": "Museo Castillo Serrallés",
+            "kind": "place"
+          },
+          {
+            "id": "demo:food-a",
+            "name": "Restaurante Brisa (ficticio)",
+            "kind": "food"
+          }
+        ],
+        "turn": 1
+      },
+      "mode": "fixtures",
+      "metrics": {
+        "stageCalls": 3,
+        "pricedCalls": 0,
+        "providerReportedTokenCostUSD": 0,
+        "isInvoice": false,
+        "entries": [
+          {
+            "stage": "decide",
+            "usage": null,
+            "estimatedUSD": null
+          },
+          {
+            "stage": "compose",
+            "usage": null,
+            "estimatedUSD": null
+          },
+          {
+            "stage": "review",
+            "usage": null,
+            "estimatedUSD": null
+          }
+        ],
+        "unknownCostCalls": 0,
+        "elapsedMs": 39
+      },
+      "verified": true
+    },
+    {
+      "question": "No tengo preferencia ..",
+      "message": "Perfecto, dejamos esas ideas como punto de partida y afinamos el momento. ¿A qué hora les gustaría empezar?",
+      "cards": [],
+      "sources": [
+        {
+          "id": "place:11733#identity",
+          "recordId": "place:11733",
+          "name": "Museo Castillo Serrallés",
+          "field": "identity",
+          "status": "known",
+          "value": "Museo Castillo Serrallés está registrado en Ponce.",
+          "text": "Museo Castillo Serrallés está registrado en Ponce.",
+          "source": {
+            "label": "Findixi · instantánea de LugaresTuristicos / verificado_fuente_aprobada",
+            "url": "https://test.findixi.com/perfilLugar.html?id=11733",
+            "observedAt": "2026-09-21",
+            "fetchedAt": "2026-10-31T21:48:42.927Z"
+          },
+          "fixture": false
+        },
+        {
+          "id": "demo:food-a#identity",
+          "recordId": "demo:food-a",
+          "name": "Restaurante Brisa (ficticio)",
+          "field": "identity",
+          "status": "known",
+          "value": "Restaurante Brisa (ficticio) está registrado en Ponce.",
+          "text": "Restaurante Brisa (ficticio) está registrado en Ponce.",
+          "source": {
+            "label": "Fixture sintético, no es un comercio real",
+            "url": null,
+            "observedAt": "2026-11-03",
+            "fetchedAt": "2026-11-03"
+          },
+          "fixture": true
+        },
+        {
+          "id": "demo:food-a#topic",
+          "recordId": "demo:food-a",
+          "name": "Restaurante Brisa (ficticio)",
+          "field": "topic",
+          "status": "known",
+          "value": "cocina criolla",
+          "text": "cocina criolla",
+          "source": {
+            "label": "Fixture sintético, no es un comercio real",
+            "url": null,
+            "observedAt": "2026-11-03",
+            "fetchedAt": "2026-11-03"
+          },
+          "fixture": true
+        },
+        {
+          "id": "demo:event#identity",
+          "recordId": "demo:event",
+          "name": "Encuentro del sábado (ficticio)",
+          "field": "identity",
+          "status": "known",
+          "value": "Encuentro del sábado (ficticio) está registrado en Ponce.",
+          "text": "Encuentro del sábado (ficticio) está registrado en Ponce.",
+          "source": {
+            "label": "Fixture sintético, no es un evento real",
+            "url": null,
+            "observedAt": "2026-11-03",
+            "fetchedAt": "2026-11-03"
+          },
+          "fixture": true
+        },
+        {
+          "id": "demo:event#occurrence:occ-7",
+          "recordId": "demo:event",
+          "name": "Encuentro del sábado (ficticio)",
+          "field": "eventDate",
+          "status": "known",
+          "value": "2026-11-07",
+          "text": "2026-11-07 en Sala A (ficticia) (Ponce)",
+          "occurrence": {
+            "id": "occ-7",
+            "date": "2026-11-07",
+            "venue": "Sala A (ficticia)",
+            "town": "Ponce"
+          },
+          "source": {
+            "label": "Fixture sintético, no es un evento real",
+            "url": null,
+            "observedAt": "2026-11-03",
+            "fetchedAt": "2026-11-03"
+          },
+          "fixture": true
+        }
+      ],
+      "state": {
+        "destination": "Ponce",
+        "visitTime": null,
+        "companions": "¿Qué puedo hacer el próximo weekend en Ponce, con mi pareja e hijas?",
+        "adults": null,
+        "children": null,
+        "budget": null,
+        "basis": null,
+        "roof": null,
+        "cheap": false,
+        "exclude": [],
+        "kinds": [],
+        "from": "2026-11-06",
+        "to": "2026-11-08",
+        "history": [
+          {
+            "role": "user",
+            "content": "¿Qué puedo hacer el próximo weekend en Ponce, con mi pareja e hijas?"
+          },
+          {
+            "role": "assistant",
+            "content": "Podemos empezar por Museo Castillo Serrallés y luego considerar Restaurante Brisa (ficticio) (cocina criolla). ¿A qué hora les gustaría empezar?"
+          },
+          {
+            "role": "user",
+            "content": "No tengo preferencia .."
+          },
+          {
+            "role": "assistant",
+            "content": "Perfecto, dejamos esas ideas como punto de partida y afinamos el momento. ¿A qué hora les gustaría empezar?"
+          }
+        ],
+        "offered": [
+          "place:11733",
+          "demo:food-a"
+        ],
+        "referents": [
+          {
+            "id": "place:11733",
+            "name": "Museo Castillo Serrallés",
+            "kind": "place"
+          },
+          {
+            "id": "demo:food-a",
+            "name": "Restaurante Brisa (ficticio)",
+            "kind": "food"
+          }
+        ],
+        "turn": 2
+      },
+      "mode": "fixtures",
+      "metrics": {
+        "stageCalls": 3,
+        "pricedCalls": 0,
+        "providerReportedTokenCostUSD": 0,
+        "isInvoice": false,
+        "entries": [
+          {
+            "stage": "decide",
+            "usage": null,
+            "estimatedUSD": null
+          },
+          {
+            "stage": "compose",
+            "usage": null,
+            "estimatedUSD": null
+          },
+          {
+            "stage": "review",
+            "usage": null,
+            "estimatedUSD": null
+          }
+        ],
+        "unknownCostCalls": 0,
+        "elapsedMs": 1
+      },
+      "verified": true
+    },
+    {
+      "question": "Eventos y comida",
+      "message": "Podemos empezar por Restaurante Brisa (ficticio) (cocina criolla) y luego considerar Encuentro del sábado (ficticio) — 2026-11-07 en Sala A (ficticia) (Ponce). ¿A qué hora les gustaría empezar?",
+      "cards": [
+        {
+          "id": "demo:food-a",
+          "name": "Restaurante Brisa (ficticio)",
+          "town": "Ponce",
+          "fixture": true,
+          "photo": null,
+          "profile": null,
+          "source": {
+            "label": "Fixture sintético, no es un comercio real",
+            "url": null,
+            "observedAt": "2026-11-03",
+            "fetchedAt": "2026-11-03"
+          },
+          "occurrences": []
+        },
+        {
+          "id": "demo:event",
+          "name": "Encuentro del sábado (ficticio)",
+          "town": "Ponce",
+          "fixture": true,
+          "photo": null,
+          "profile": null,
+          "source": {
+            "label": "Fixture sintético, no es un evento real",
+            "url": null,
+            "observedAt": "2026-11-03",
+            "fetchedAt": "2026-11-03"
+          },
+          "occurrences": [
+            {
+              "id": "occ-7",
+              "date": "2026-11-07",
+              "venue": "Sala A (ficticia)",
+              "town": "Ponce"
+            }
+          ]
+        }
+      ],
+      "sources": [
+        {
+          "id": "demo:food-a#identity",
+          "recordId": "demo:food-a",
+          "name": "Restaurante Brisa (ficticio)",
+          "field": "identity",
+          "status": "known",
+          "value": "Restaurante Brisa (ficticio) está registrado en Ponce.",
+          "text": "Restaurante Brisa (ficticio) está registrado en Ponce.",
+          "source": {
+            "label": "Fixture sintético, no es un comercio real",
+            "url": null,
+            "observedAt": "2026-11-03",
+            "fetchedAt": "2026-11-03"
+          },
+          "fixture": true
+        },
+        {
+          "id": "demo:food-a#topic",
+          "recordId": "demo:food-a",
+          "name": "Restaurante Brisa (ficticio)",
+          "field": "topic",
+          "status": "known",
+          "value": "cocina criolla",
+          "text": "cocina criolla",
+          "source": {
+            "label": "Fixture sintético, no es un comercio real",
+            "url": null,
+            "observedAt": "2026-11-03",
+            "fetchedAt": "2026-11-03"
+          },
+          "fixture": true
+        },
+        {
+          "id": "demo:event#identity",
+          "recordId": "demo:event",
+          "name": "Encuentro del sábado (ficticio)",
+          "field": "identity",
+          "status": "known",
+          "value": "Encuentro del sábado (ficticio) está registrado en Ponce.",
+          "text": "Encuentro del sábado (ficticio) está registrado en Ponce.",
+          "source": {
+            "label": "Fixture sintético, no es un evento real",
+            "url": null,
+            "observedAt": "2026-11-03",
+            "fetchedAt": "2026-11-03"
+          },
+          "fixture": true
+        },
+        {
+          "id": "demo:event#occurrence:occ-7",
+          "recordId": "demo:event",
+          "name": "Encuentro del sábado (ficticio)",
+          "field": "eventDate",
+          "status": "known",
+          "value": "2026-11-07",
+          "text": "2026-11-07 en Sala A (ficticia) (Ponce)",
+          "occurrence": {
+            "id": "occ-7",
+            "date": "2026-11-07",
+            "venue": "Sala A (ficticia)",
+            "town": "Ponce"
+          },
+          "source": {
+            "label": "Fixture sintético, no es un evento real",
+            "url": null,
+            "observedAt": "2026-11-03",
+            "fetchedAt": "2026-11-03"
+          },
+          "fixture": true
+        },
+        {
+          "id": "demo:food-b#identity",
+          "recordId": "demo:food-b",
+          "name": "Pizzería Esquina (ficticia)",
+          "field": "identity",
+          "status": "known",
+          "value": "Pizzería Esquina (ficticia) está registrada en Ponce.",
+          "text": "Pizzería Esquina (ficticia) está registrada en Ponce.",
+          "source": {
+            "label": "Fixture sintético, no es un comercio real",
+            "url": null,
+            "observedAt": "2026-11-03",
+            "fetchedAt": "2026-11-03"
+          },
+          "fixture": true
+        },
+        {
+          "id": "demo:food-b#topic",
+          "recordId": "demo:food-b",
+          "name": "Pizzería Esquina (ficticia)",
+          "field": "topic",
+          "status": "known",
+          "value": "pizza",
+          "text": "pizza",
+          "source": {
+            "label": "Fixture sintético, no es un comercio real",
+            "url": null,
+            "observedAt": "2026-11-03",
+            "fetchedAt": "2026-11-03"
+          },
+          "fixture": true
+        }
+      ],
+      "state": {
+        "destination": "Ponce",
+        "visitTime": null,
+        "companions": "¿Qué puedo hacer el próximo weekend en Ponce, con mi pareja e hijas?",
+        "adults": null,
+        "children": null,
+        "budget": null,
+        "basis": null,
+        "roof": null,
+        "cheap": false,
+        "exclude": [],
+        "kinds": [
+          "event",
+          "food"
+        ],
+        "from": "2026-11-06",
+        "to": "2026-11-08",
+        "history": [
+          {
+            "role": "user",
+            "content": "¿Qué puedo hacer el próximo weekend en Ponce, con mi pareja e hijas?"
+          },
+          {
+            "role": "assistant",
+            "content": "Podemos empezar por Museo Castillo Serrallés y luego considerar Restaurante Brisa (ficticio) (cocina criolla). ¿A qué hora les gustaría empezar?"
+          },
+          {
+            "role": "user",
+            "content": "No tengo preferencia .."
+          },
+          {
+            "role": "assistant",
+            "content": "Perfecto, dejamos esas ideas como punto de partida y afinamos el momento. ¿A qué hora les gustaría empezar?"
+          },
+          {
+            "role": "user",
+            "content": "Eventos y comida"
+          },
+          {
+            "role": "assistant",
+            "content": "Podemos empezar por Restaurante Brisa (ficticio) (cocina criolla) y luego considerar Encuentro del sábado (ficticio) — 2026-11-07 en Sala A (ficticia) (Ponce). ¿A qué hora les gustaría empezar?"
+          }
+        ],
+        "offered": [
+          "demo:food-a",
+          "demo:event"
+        ],
+        "referents": [
+          {
+            "id": "demo:food-a",
+            "name": "Restaurante Brisa (ficticio)",
+            "kind": "food"
+          },
+          {
+            "id": "demo:event",
+            "name": "Encuentro del sábado (ficticio)",
+            "kind": "event"
+          }
+        ],
+        "turn": 3
+      },
+      "mode": "fixtures",
+      "metrics": {
+        "stageCalls": 3,
+        "pricedCalls": 0,
+        "providerReportedTokenCostUSD": 0,
+        "isInvoice": false,
+        "entries": [
+          {
+            "stage": "decide",
+            "usage": null,
+            "estimatedUSD": null
+          },
+          {
+            "stage": "compose",
+            "usage": null,
+            "estimatedUSD": null
+          },
+          {
+            "stage": "review",
+            "usage": null,
+            "estimatedUSD": null
+          }
+        ],
+        "unknownCostCalls": 0,
+        "elapsedMs": 1
+      },
+      "verified": true
+    },
+    {
+      "question": "¿En alguno hacen mofongo?",
+      "message": "No tengo confirmado el mofongo en Restaurante Brisa (ficticio).",
+      "cards": [],
+      "sources": [
+        {
+          "id": "demo:food-a#menu",
+          "recordId": "demo:food-a",
+          "name": "Restaurante Brisa (ficticio)",
+          "field": "menu",
+          "status": "unknown",
+          "value": null,
+          "text": "No tengo confirmado ese plato en su menú.",
+          "source": {
+            "label": "Fixture sintético, no es un comercio real",
+            "url": null,
+            "observedAt": "2026-11-03",
+            "fetchedAt": "2026-11-03"
+          },
+          "fixture": true
+        },
+        {
+          "id": "demo:food-a#availability",
+          "recordId": "demo:food-a",
+          "name": "Restaurante Brisa (ficticio)",
+          "field": "availability",
+          "status": "unknown",
+          "value": null,
+          "text": "La disponibilidad actual no está confirmada.",
+          "source": {
+            "label": "Fixture sintético, no es un comercio real",
+            "url": null,
+            "observedAt": "2026-11-03",
+            "fetchedAt": "2026-11-03"
+          },
+          "fixture": true
+        }
+      ],
+      "state": {
+        "destination": "Ponce",
+        "visitTime": null,
+        "companions": "¿Qué puedo hacer el próximo weekend en Ponce, con mi pareja e hijas?",
+        "adults": null,
+        "children": null,
+        "budget": null,
+        "basis": null,
+        "roof": null,
+        "cheap": false,
+        "exclude": [],
+        "kinds": [
+          "event",
+          "food"
+        ],
+        "from": "2026-11-06",
+        "to": "2026-11-08",
+        "history": [
+          {
+            "role": "user",
+            "content": "¿Qué puedo hacer el próximo weekend en Ponce, con mi pareja e hijas?"
+          },
+          {
+            "role": "assistant",
+            "content": "Podemos empezar por Museo Castillo Serrallés y luego considerar Restaurante Brisa (ficticio) (cocina criolla). ¿A qué hora les gustaría empezar?"
+          },
+          {
+            "role": "user",
+            "content": "No tengo preferencia .."
+          },
+          {
+            "role": "assistant",
+            "content": "Perfecto, dejamos esas ideas como punto de partida y afinamos el momento. ¿A qué hora les gustaría empezar?"
+          },
+          {
+            "role": "user",
+            "content": "Eventos y comida"
+          },
+          {
+            "role": "assistant",
+            "content": "Podemos empezar por Restaurante Brisa (ficticio) (cocina criolla) y luego considerar Encuentro del sábado (ficticio) — 2026-11-07 en Sala A (ficticia) (Ponce). ¿A qué hora les gustaría empezar?"
+          },
+          {
+            "role": "user",
+            "content": "¿En alguno hacen mofongo?"
+          },
+          {
+            "role": "assistant",
+            "content": "No tengo confirmado el mofongo en Restaurante Brisa (ficticio)."
+          }
+        ],
+        "offered": [
+          "demo:food-a"
+        ],
+        "referents": [
+          {
+            "id": "demo:food-a",
+            "name": "Restaurante Brisa (ficticio)",
+            "kind": "food"
+          }
+        ],
+        "turn": 4
+      },
+      "mode": "fixtures",
+      "metrics": {
+        "stageCalls": 3,
+        "pricedCalls": 0,
+        "providerReportedTokenCostUSD": 0,
+        "isInvoice": false,
+        "entries": [
+          {
+            "stage": "decide",
+            "usage": null,
+            "estimatedUSD": null
+          },
+          {
+            "stage": "compose",
+            "usage": null,
+            "estimatedUSD": null
+          },
+          {
+            "stage": "review",
+            "usage": null,
+            "estimatedUSD": null
+          }
+        ],
+        "unknownCostCalls": 0,
+        "elapsedMs": 0
+      },
+      "verified": true
+    }
+  ]
+}

@@ -1,0 +1,75 @@
+{
+  "date": "2026-11-03",
+  "baseCommit": "b0de0f5",
+  "branch": "prototype/fe-dialogue-v2",
+  "scope": "LOCAL_ONLY_FIXTURE_SERVER_NO_DEPLOY",
+  "url": "http://127.0.0.1:4318",
+  "command": "node prototype/fe-v2/server.mjs",
+  "tests": {
+    "total": 169,
+    "passed": 169,
+    "failed": 0,
+    "existing": 141,
+    "prototype": 28,
+    "evidence": "full-tests.tap"
+  },
+  "syntaxModules": 15,
+  "publicSmoke": "PASS",
+  "evaluation": {
+    "conversations": 3,
+    "turns": 15,
+    "passed": true,
+    "mode": "FIXTURE_DIRECTOR_AND_STATIC_SNAPSHOT_NOT_REAL_MODEL_OR_DATABASE",
+    "file": "evaluation.json"
+  },
+  "browser": {
+    "browser": "Chrome",
+    "visibleTurns": [
+      "family next weekend Ponce",
+      "no preference",
+      "events and food",
+      "mofongo reference"
+    ],
+    "screenshot": "local-demo.jpg",
+    "localOnly": true
+  },
+  "data": {
+    "publicSnapshotDate": "2026-10-31",
+    "poncePlaces": 23,
+    "syntheticBusinesses": 2,
+    "syntheticEvents": 1,
+    "syntheticEventOccurrences": 3,
+    "verifiedPhotos": 0,
+    "freshExperienceScoresUsed": false
+  },
+  "newExternalActions": {
+    "openaiRequests": 0,
+    "openaiUSD": 0,
+    "databaseReads": 0,
+    "databaseWrites": 0,
+    "deploys": 0,
+    "credentialsRead": 0,
+    "accessChanges": 0
+  },
+  "oldLedgerUnchanged": true,
+  "costScenarioUSD": {
+    "4turns": 0.0276,
+    "8turns": 0.0876,
+    "12turns": 0.2412
+  },
+  "proposedNextApproval": {
+    "additionalMaxUSD": 2,
+    "conversations": 3,
+    "turns": 15,
+    "generationCap": 45,
+    "model": "gpt-5.4-mini-2026-03-17",
+    "realDatabase": false,
+    "deploy": false
+  },
+  "remainingGates": [
+    "New explicit paid-test authorization and temporary existing API key via hidden entry, never chat.",
+    "Real-model qualitative grounding/naturalness and latency/cost evaluation; fixture passes do not prove these.",
+    "Separate access-control review and read-only contracts for real merchants, menus, event occurrences before connecting live DB.",
+    "Separate publication approval."
+  ]
+}
