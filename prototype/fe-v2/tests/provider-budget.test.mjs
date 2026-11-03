@@ -49,3 +49,8 @@ test('billable malformed model output retains usage for conversation accounting'
  const provider=createResponsesProvider({request:async()=>({status:'completed',usage,output:[{type:'function_call',name:'wrong',arguments:'{}'}]})});
  const engine=createEngine({catalog:{execute(){throw Error('must not query');}},provider});const r=await engine.turn(initialState(),'Ponce');assert.equal(r.verified,false);assert.equal(r.metrics.pricedCalls,1);assert.equal(r.metrics.providerReportedTokenCostUSD,costUSD(usage));assert.equal(r.metrics.unknownCostCalls,0);
 });
+test('approved evaluator stops after the first failed turn and never sends remaining questions',async()=>{
+ const {runEvaluation}=await import('../evaluate.mjs');let calls=0;
+ const result=await runEvaluation({provider:{mode:'openai',async decide(){calls++;throw Error('request_uncertain');}},catalog:{execute(){throw Error('unexpected catalog read');}},stopOnError:true});
+ assert.equal(calls,1);assert.equal(result.completed,false);assert.equal(result.conversations.length,1);assert.equal(result.conversations[0].turns.length,1);
+});
