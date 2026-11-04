@@ -1,0 +1,83 @@
+{
+  "scope": "ONE_DIAGNOSTIC_TURN_NOT_FULL_SUITE",
+  "result": {
+    "message": "No puedo respaldar esa respuesta con los datos disponibles. Podemos precisar lo que necesitas sin darlo por confirmado.",
+    "cards": [],
+    "sources": [],
+    "state": {
+      "destination": null,
+      "visitTime": null,
+      "companions": null,
+      "adults": null,
+      "children": null,
+      "budget": null,
+      "basis": null,
+      "roof": null,
+      "cheap": false,
+      "exclude": [],
+      "kinds": [],
+      "from": null,
+      "to": null,
+      "history": [],
+      "offered": [],
+      "referents": [],
+      "turn": 0
+    },
+    "mode": "openai",
+    "error": "draft_unverified",
+    "verified": false,
+    "metrics": {
+      "stageCalls": 2,
+      "pricedCalls": 2,
+      "providerReportedTokenCostUSD": 0.0034297499999999996,
+      "isInvoice": false,
+      "entries": [
+        {
+          "stage": "decide",
+          "usage": {
+            "input_tokens": 832,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cached_tokens": 0
+            },
+            "output_tokens": 126,
+            "output_tokens_details": {
+              "reasoning_tokens": 0
+            },
+            "total_tokens": 958
+          },
+          "estimatedUSD": 0.001191
+        },
+        {
+          "stage": "compose",
+          "usage": {
+            "input_tokens": 1473,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cached_tokens": 0
+            },
+            "output_tokens": 252,
+            "output_tokens_details": {
+              "reasoning_tokens": 0
+            },
+            "total_tokens": 1725
+          },
+          "estimatedUSD": 0.00223875
+        }
+      ],
+      "unknownCostCalls": 0,
+      "elapsedMs": 9388
+    }
+  },
+  "budget": {
+    "limitUSD": 2,
+    "reservedUpperUSD": 0.0103035,
+    "originalReservedUSD": 0.005145,
+    "generations": 4,
+    "counts": 4,
+    "pending": null,
+    "generationTokenCostUSD": 0.006846,
+    "isInvoice": false
+  },
+  "qualitativeReviewPending": true
+}
