@@ -60,7 +60,7 @@ export function createEngine({catalog,provider,clock=()=>new Date(),diagnose=nul
    return finish(draft.message,cards,data.facts,{verified:true,references:data.records},referenced);
   }catch(error){
    // No state or references are committed on provider/catalog/verification failure.
-   const failures=new Set(['draft_unverified','provider_incomplete','provider_schema_invalid','provider_tool_invalid','plan_invalid','catalog_unavailable','catalog_limit','catalog_truncated','unoffered_reference','unsupported_detail','invalid_window','invalid_time','invalid_budget','invalid_group','budget_limit','request_uncertain']);
+   const failures=new Set(['draft_unverified','segments_invalid','segments_limits_invalid','provider_incomplete','provider_schema_invalid','provider_tool_invalid','plan_invalid','catalog_unavailable','catalog_limit','catalog_truncated','unoffered_reference','unsupported_detail','invalid_window','invalid_time','invalid_budget','invalid_group','budget_limit','request_uncertain']);
    return {message:safeFallback,cards:[],sources:[],state:structuredClone(previous),mode:provider.mode,error:failures.has(error.message)?error.message:'engine_unavailable',verified:false,metrics:{...meter.summary(),unknownCostCalls:provider.mode==='openai'?meter.summary().entries.filter(e=>!e.usage).length:0,elapsedMs:Date.now()-started}};
   }
  }};

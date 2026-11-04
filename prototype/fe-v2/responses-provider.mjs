@@ -1,4 +1,5 @@
-import {MODEL,planSchema,draftSchema,reviewSchema,validate} from './contracts.mjs';
+import {MODEL,planSchema,reviewSchema,validate} from './contracts.mjs';
+import {segmentsSchema,assembleSegments} from './segments.mjs';
 import {plannerPrompt,writerPrompt,reviewerPrompt} from './prompts.mjs';
 // Transport is required by injection. No environment, key discovery or network fallback.
 export function createResponsesProvider({request}){
@@ -21,5 +22,5 @@ export function createResponsesProvider({request}){
   return {value,usage:payload.usage};
   }catch(error){if(payload?.usage)error.usage=payload.usage;throw error;}
  }
- return {mode:'openai',decide:x=>run('decide',x,planSchema,plannerPrompt),compose:x=>run('compose',x,draftSchema,writerPrompt),review:x=>run('review',x,reviewSchema,reviewerPrompt)};
+ return {mode:'openai',decide:x=>run('decide',x,planSchema,plannerPrompt),compose:async x=>{const r=await run('compose',x,segmentsSchema,writerPrompt);try{return {...r,value:assembleSegments(r.value)};}catch(e){e.usage=r.usage;throw e;}},review:x=>run('review',x,reviewSchema,reviewerPrompt)};
 }
