@@ -1,6 +1,6 @@
 // Private stdin from the user-run hidden prompt only. Never reads environment keys.
 import fs from 'node:fs';import {fileURLToPath} from 'node:url';
-import {createBudgetedRequest,fileStore} from './budgeted-request.mjs';import {createResponsesProvider} from './responses-provider.mjs';import {createCatalog,snapshotRecords,syntheticRecords} from './catalog.mjs';import {runEvaluation} from './evaluate.mjs';
+import {createBudgetedRequest,fileStore} from './budgeted-request.mjs';import {createResponsesProvider} from './responses-provider.mjs';import {createCatalog,snapshotRecords,syntheticRecords} from './catalog.mjs';import {runEvaluation,scenarios} from './evaluate.mjs';import {createSyntheticDiagnostics} from './diagnostics.mjs';
 export function preflight(){
  const path=fileURLToPath(new URL('./runtime/budget.json',import.meta.url));
  if(fs.existsSync(path)||fs.existsSync(path+'.lock'))return {ready:false,reason:'Existing V2 run or lock: inspect sanitized outcomes first, never reset or repeat.',path};
@@ -16,7 +16,8 @@ let budget;
 try{
  budget=createBudgetedRequest({authorized:true,key,store,limitUSD:2});
  const snapshot=JSON.parse(fs.readFileSync(new URL('../../evidence/approved-places-readonly-20261031.json',import.meta.url)));
- const report=await runEvaluation({provider:createResponsesProvider({request:budget.request}),catalog:createCatalog(async()=>[...snapshotRecords(snapshot),...structuredClone(syntheticRecords)]),stopOnError:true,onTurn:({scenario,turns,result})=>{
+ const diagnose=createSyntheticDiagnostics({questions:scenarios.flatMap(s=>s.questions),secrets:[key],write:event=>fs.appendFileSync(new URL('./runtime/draft-diagnostics.jsonl',import.meta.url),JSON.stringify(event)+'\n',{mode:0o600})});
+ const report=await runEvaluation({diagnose,provider:createResponsesProvider({request:budget.request}),catalog:createCatalog(async()=>[...snapshotRecords(snapshot),...structuredClone(syntheticRecords)]),stopOnError:true,onTurn:({scenario,turns,result})=>{
   console.log(JSON.stringify({scenario,turn:turns,status:result.error||'completed',generations:budget.summary().generations,reservedUpperUSD:budget.summary().reserved/1e9}));
  }});
  const summary=budget.summary();const generationTokenCostUSD=summary.entries.filter(e=>e.kind==='generation').reduce((n,e)=>n+e.estimatedUSD,0);

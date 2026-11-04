@@ -2,18 +2,27 @@ import {initialState,transition,decisiveQuestion} from './state.mjs';
 import {validate,planSchema,draftSchema,reviewSchema,norm} from './contracts.mjs';
 import {publicCard} from './catalog.mjs';
 import {createMeter} from './costs.mjs';
-export function validateDraft(draft,facts,records){
- if(!validate(draft,draftSchema)||!draft.message.trim()||(draft.message.match(/\?/g)||[]).length>1||new Set(draft.cardIds).size!==draft.cardIds.length)return false;
- if(draft.cardIds.some(id=>!records.some(r=>r.id===id)))return false;
- for(const c of draft.claims){
+export function draftRejections(draft,facts,records){
+ if(!validate(draft,draftSchema))return [{code:'schema_invalid'}];
+ const issues=[];const add=(code,index)=>issues.push(index===undefined?{code}:{code,index});
+ if(!draft.message.trim())add('empty_message');
+ if((draft.message.match(/\?/g)||[]).length>1)add('multiple_questions');
+ if(new Set(draft.cardIds).size!==draft.cardIds.length)add('duplicate_cards');
+ draft.cardIds.forEach((id,i)=>{if(!records.some(r=>r.id===id))add('card_not_returned',i);});
+ draft.claims.forEach((c,i)=>{
   const fact=facts.find(f=>f.id===c.evidenceId);
-  if(!fact||!c.text.trim()||!draft.message.includes(c.text)||fact.status==='unknown'&&c.stance!=='unknown'||fact.status==='known'&&c.stance!=='assert')return false;
-  if(c.stance==='unknown'&&!/no .{0,45}confirmad|desconoc|sin confirmar/i.test(c.text))return false;
- }
- return true;
+  if(!fact)add('evidence_not_returned',i);
+  if(!c.text.trim())add('empty_claim',i);
+  if(!draft.message.includes(c.text))add('claim_not_literal_span',i);
+  if(fact?.status==='unknown'&&c.stance!=='unknown')add('unknown_promoted_to_known',i);
+  if(fact?.status==='known'&&c.stance!=='assert')add('known_stance_mismatch',i);
+  if(c.stance==='unknown'&&!/no .{0,45}confirmad|desconoc|sin confirmar/i.test(c.text))add('unknown_wording_unrecognized',i);
+ });
+ return issues;
 }
+export function validateDraft(draft,facts,records){return draftRejections(draft,facts,records).length===0;}
 const safeFallback='No puedo respaldar esa respuesta con los datos disponibles. Podemos precisar lo que necesitas sin darlo por confirmado.';
-export function createEngine({catalog,provider,clock=()=>new Date()}){
+export function createEngine({catalog,provider,clock=()=>new Date(),diagnose=null}){
  return {mode:provider.mode,async turn(previous=initialState(),question){
   if(typeof question!=='string'||!question.trim()||question.length>1000)throw Error('invalid_question');
   if(previous.turn>=20)throw Error('conversation_limit');
@@ -40,7 +49,9 @@ export function createEngine({catalog,provider,clock=()=>new Date()}){
    }
    const data=plan.operation==='chat'?{records:[],facts:[],notFound:false}:await catalog.execute(plan,state,now);
    const draft=await call('compose',{question,state,evidence:data.facts,records:data.records.map(publicCard),notFound:data.notFound,request:{operation:plan.operation,detail:plan.detail,product:plan.product}});
-   if(!validateDraft(draft,data.facts,data.records))throw Error('draft_unverified');
+   const rejections=draftRejections(draft,data.facts,data.records);
+   if(diagnose){try{diagnose({stage:'draft_local',question,history:previous.history,draft,facts:data.facts,records:data.records,rejections});}catch{/* Diagnostics never change validation or expose errors. */}}
+   if(rejections.length)throw Error('draft_unverified');
    const review=await call('review',{question,state,draft,evidence:data.facts});
    if(!validate(review,reviewSchema)||!review.accepted||!review.allAssertionsCovered||draft.claims.some(c=>!review.checkedEvidenceIds.includes(c.evidenceId)))throw Error('draft_unverified');
    const cards=draft.cardIds.map(id=>data.records.find(r=>r.id===id));
