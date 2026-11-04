@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "scope": "FE_V2_SYNTHETIC_15_TURNS",
+  "limitUSD": 2,
+  "reserved": 5145000,
+  "generations": 2,
+  "counts": 2,
+  "pending": null,
+  "entries": [
+    {
+      "kind": "count",
+      "tokens": 832,
+      "reservedUSD": 0.000624,
+      "note": "Conservative allowance, not a statement that counting is billed."
+    },
+    {
+      "kind": "generation",
+      "usage": {
+        "input_tokens": 832,
+        "input_tokens_details": {
+          "cache_write_tokens": 0,
+          "cached_tokens": 0
+        },
+        "output_tokens": 128,
+        "output_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "total_tokens": 960
+      },
+      "estimatedUSD": 0.0012
+    },
+    {
+      "kind": "count",
+      "tokens": 1473,
+      "reservedUSD": 0.00110475,
+      "note": "Conservative allowance, not a statement that counting is billed."
+    },
+    {
+      "kind": "generation",
+      "usage": {
+        "input_tokens": 1473,
+        "input_tokens_details": {
+          "cache_write_tokens": 0,
+          "cached_tokens": 0
+        },
+        "output_tokens": 247,
+        "output_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "total_tokens": 1720
+      },
+      "estimatedUSD": 0.00221625
+    }
+  ]
+}
