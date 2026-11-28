@@ -204,7 +204,7 @@ export function cardComercio(comercio) {
       ${
         comercio.telefono && comercio.telefono.trim() !== ''
           ? `<a href="${formatearTelefonoHref(comercio.telefono)}"
-               class="mt-auto w-full inline-flex items-center justify-center gap-1.5 rounded-full border border-[#d7edf3] bg-white px-2 py-1.5 text-[15px] font-semibold text-[#1e6f86] whitespace-nowrap hover:bg-[#f4f9fb]">
+               class="mt-auto w-full inline-flex items-center justify-center gap-1.5 rounded-full border border-[#3ea6c4] bg-[#3ea6c4] px-2 py-1.5 text-[15px] font-semibold text-white whitespace-nowrap hover:bg-[#3596b2]">
                <i class="fa-solid fa-phone text-[13px]"></i> ${formatearTelefonoDisplay(comercio.telefono)}
              </a>`
           : '<span class="mt-auto h-[38px]"></span>'
