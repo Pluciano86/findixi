@@ -12,8 +12,8 @@ const inputBuscar = document.getElementById("inputBuscar");
 const chipsCosta = document.getElementById("chipsCosta");
 const chipsActividades = document.getElementById("chipsActividades");
 const btnBuenasAhora = document.getElementById("btnBuenasAhora");
-const btnMasFiltros = document.getElementById("btnMasFiltros");
-const panelMasFiltros = document.getElementById("panelMasFiltros");
+const btnCercania = document.getElementById("btnCercania");
+let ordenCercania = true;
 const selectMunicipio = document.getElementById("selectMunicipio");
 const contenedor = document.getElementById("contenedorPlayas");
 
@@ -258,6 +258,11 @@ async function inicializarPlayas({ lat, lon } = {}) {
       usuarioLat = lat;
       usuarioLon = lon;
     }
+    // Sin ubicación, "Cerca de mí" empieza apagado (orden alfabético)
+    if (typeof usuarioLat !== 'number' || typeof usuarioLon !== 'number') {
+      ordenCercania = false;
+      pintarBotonCercania();
+    }
 
     await cargarPlayas();
     await renderizarPlayas();
@@ -403,11 +408,37 @@ btnBuenasAhora?.addEventListener("click", () => {
   resetVisibleCount();
   renderizarPlayas();
 });
-btnMasFiltros?.addEventListener("click", () => {
-  const abierto = panelMasFiltros?.classList.toggle("hidden") === false;
-  panelMasFiltros?.classList.toggle("flex", abierto);
-  btnMasFiltros.setAttribute("aria-expanded", abierto ? "true" : "false");
+// "Cerca de mí": ordena por distancia; si todavía no hay ubicación, se pide al tocarlo
+function pintarBotonCercania() {
+  if (!btnCercania) return;
+  btnCercania.setAttribute("aria-pressed", ordenCercania ? "true" : "false");
+  btnCercania.style.background = ordenCercania ? "#3ea6c4" : "#fff";
+  btnCercania.style.color = ordenCercania ? "#fff" : "#1e6f86";
+  btnCercania.style.borderColor = ordenCercania ? "#3ea6c4" : "#d7edf3";
+}
+
+btnCercania?.addEventListener("click", () => {
+  resetVisibleCount();
+  if (ordenCercania || (typeof usuarioLat === "number" && typeof usuarioLon === "number")) {
+    ordenCercania = !ordenCercania;
+    pintarBotonCercania();
+    renderizarPlayas();
+    return;
+  }
+  if (!("geolocation" in navigator)) return;
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      usuarioLat = pos.coords.latitude;
+      usuarioLon = pos.coords.longitude;
+      ordenCercania = true;
+      pintarBotonCercania();
+      renderizarPlayas();
+    },
+    () => {},
+    { enableHighAccuracy: false, timeout: 10000 }
+  );
 });
+pintarBotonCercania();
 pintarBotonBuenas();
 
 
@@ -462,7 +493,8 @@ async function renderizarPlayas() {
       return;
     }
 
-    if (typeof usuarioLat === "number" && typeof usuarioLon === "number") {
+    const ordenarPorCercania = ordenCercania;
+    if (ordenarPorCercania && typeof usuarioLat === "number" && typeof usuarioLon === "number") {
       const conCoords = filtradas
         .filter((p) => Number.isFinite(Number(p.latitud)) && Number.isFinite(Number(p.longitud)))
         .map((p) => {
@@ -485,7 +517,11 @@ async function renderizarPlayas() {
         filtradas = filtradas.concat(sinCoords.slice(0, visibleCount - filtradas.length));
       }
     } else {
-      if (puntajes) filtradas = filtradas.slice().sort((a, b) => (puntajes.get(b.id) || 0) - (puntajes.get(a.id) || 0));
+      // Sin cercanía: orden alfabético (con "Buenas ahora", las mejores primero)
+      filtradas = filtradas.slice().sort((a, b) =>
+        (puntajes ? (puntajes.get(b.id) || 0) - (puntajes.get(a.id) || 0) : 0) ||
+        String(a.nombre || "").localeCompare(String(b.nombre || ""), "es", { sensitivity: "base" })
+      );
       filtradas = filtradas.slice(0, visibleCount);
     }
 
@@ -587,7 +623,7 @@ function cargarMunicipios() {
       .map(p => p.municipio)
   )].sort();
 
-  selectMunicipio.innerHTML = `<option value="">${t('playas.todosMunicipios')}</option>`;
+  selectMunicipio.innerHTML = `<option value="">${t('playas.todosPueblos')}</option>`;
   municipiosUnicos.forEach(m => {
     const option = document.createElement("option");
     option.value = m;
@@ -600,7 +636,7 @@ window.addEventListener('lang:changed', () => {
   renderChipsCosta();
   renderChipsActividades();
   const todosMunicipios = selectMunicipio.querySelector('option[value=""]');
-  if (todosMunicipios) todosMunicipios.textContent = t('playas.todosMunicipios');
+  if (todosMunicipios) todosMunicipios.textContent = t('playas.todosPueblos');
   const verMasBtn = document.querySelector('#verMasResultados button');
   if (verMasBtn) verMasBtn.textContent = t('playas.verSiguientes');
   document.querySelectorAll('.playa-no-image-overlay').forEach((overlay) => {
