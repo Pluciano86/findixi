@@ -108,9 +108,9 @@ function crearPastilla(texto, activo, alTocar) {
 function pintarBotonBuenas() {
   if (!btnBuenasAhora) return;
   btnBuenasAhora.setAttribute("aria-pressed", buenasAhora ? "true" : "false");
-  btnBuenasAhora.style.background = buenasAhora ? "#22a052" : "#ecf8ef";
-  btnBuenasAhora.style.color = buenasAhora ? "#fff" : "#166534";
-  btnBuenasAhora.style.borderColor = buenasAhora ? "#22a052" : "#22a05266";
+  btnBuenasAhora.style.background = buenasAhora ? "#22a052" : "#fff";
+  btnBuenasAhora.style.color = buenasAhora ? "#fff" : "#1e6f86";
+  btnBuenasAhora.style.borderColor = buenasAhora ? "#22a052" : "#d7edf3";
 }
 
 // ---------- Una sola fila + "Ver más" (igual que en el listado de lugares) ----------

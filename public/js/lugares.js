@@ -1055,7 +1055,7 @@ function renderChipsExtras() {
     renderChipsExtras();
     renderizarLugares();
   });
-  estiloPastilla(abierto, filtroAbierto, { on: '#22a052', offTexto: '#166534', offBorde: '#22a05266' });
+  estiloPastilla(abierto, filtroAbierto, { on: '#22a052' });
   chipsExtras.replaceChildren(
     ajustar(abierto),
     ajustar(crearPastilla(t('area.gratis'), 'fa-solid fa-tag', filtroGratis, () => {
