@@ -252,75 +252,205 @@ async function crearBannerElemento(slotName = 'banner-inline') {
   }
 }
 
+// Tarjeta del listado con el mismo estilo que la de playas (tarjetaPlaya.js):
+// foto con etiqueta de estado encima, nombre, municipio, etiquetas y tiempo en carro.
+// Todo el texto se pone con textContent.
+const CATEGORIA_ICONO = {
+  'naturaleza y aventura': 'fa-solid fa-leaf',
+  'parques, plazas y paseos': 'fa-solid fa-tree',
+  'museos y cultura': 'fa-solid fa-landmark',
+  'monumentos y arte publico': 'fa-solid fa-monument',
+  'historia y patrimonio': 'fa-solid fa-chess-rook',
+  'sitios religiosos historicos': 'fa-solid fa-church',
+  'recreacion y deportes': 'fa-solid fa-person-running',
+  'rutas y experiencias': 'fa-solid fa-route',
+};
+
+// Nombre corto de la categoría para que quepa en la etiqueta
+const CATEGORIA_CORTA = {
+  'naturaleza y aventura': 'Naturaleza',
+  'parques, plazas y paseos': 'Parques y plazas',
+  'museos y cultura': 'Museos',
+  'monumentos y arte publico': 'Monumentos',
+  'historia y patrimonio': 'Historia',
+  'sitios religiosos historicos': 'Religioso',
+  'recreacion y deportes': 'Recreación',
+  'rutas y experiencias': 'Rutas',
+};
+
+const ETIQUETA_ESTILO = {
+  neutro: { fondo: '#f4f9fb', borde: '#d7edf3', texto: '#1e6f86' },
+  buena: { fondo: '#ecf8ef', borde: '#22a05266', texto: '#166534' },
+  precaucion: { fondo: '#fff6e8', borde: '#f59e0b66', texto: '#92400e' },
+  gris: { fondo: '#f5f5f5', borde: '#e5e5e5', texto: '#6b7280' },
+};
+
+function nodo(tag, className, text) {
+  const n = document.createElement(tag);
+  if (className) n.className = className;
+  if (text != null) n.textContent = text;
+  return n;
+}
+
+function iconoNodo(clase) {
+  const i = nodo('i', clase);
+  i.setAttribute('aria-hidden', 'true');
+  return i;
+}
+
+function etiquetaLugar(texto, icono, estilo = 'neutro') {
+  const e = ETIQUETA_ESTILO[estilo] || ETIQUETA_ESTILO.neutro;
+  const c = nodo('span', 'inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[13px] font-semibold leading-tight max-w-full');
+  c.style.background = e.fondo;
+  c.style.borderColor = e.borde;
+  c.style.color = e.texto;
+  if (icono) c.appendChild(iconoNodo(`${icono} text-[12px]`));
+  const s = nodo('span', 'truncate', texto);
+  c.appendChild(s);
+  c.title = texto;
+  return c;
+}
+
+// Etiqueta sobre la foto: solo cuando el estado es seguro
+function pillEstadoLugar(lugar) {
+  const estadoOperativo = normalizarTexto(lugar?.estado_operativo || '');
+  if (lugar?.cerradoTemporalmente || estadoOperativo === 'temporarily_closed') {
+    return { texto: 'Cerrado temporalmente', color: '#dc2626', icono: 'fa-solid fa-triangle-exclamation' };
+  }
+  if (lugar?.estado === 'siempre abierto' || lugar?.abiertoSiempre) {
+    return { texto: 'Abierto siempre', color: '#3ea6c4', icono: 'fa-solid fa-infinity' };
+  }
+  if (lugar?.estadoHorarioNivel === 'confirmado') {
+    return lugar.abiertoAhora
+      ? { texto: 'Abierto ahora', color: '#22a052', icono: 'fa-regular fa-clock' }
+      : { texto: 'Cerrado ahora', color: '#dc2626', icono: 'fa-regular fa-clock' };
+  }
+  return null;
+}
+
+// Precio como etiqueta: verde si es gratis seguro, ámbar si no está confirmado
+function etiquetaPrecioLugar(lugar) {
+  const texto = String(formatPrecioListado(lugar) || '').trim();
+  const n = normalizarTexto(texto);
+  const sinConfirmar = n.includes('no confirmado') || n.includes('sin confirmar');
+  if (!texto || n === 'precio no confirmado' || n.startsWith('precio no confirmado')) {
+    return etiquetaLugar('Precio no confirmado', 'fa-solid fa-tag', 'gris');
+  }
+  if (n.startsWith('gratis') || n.startsWith('sin costo')) {
+    return sinConfirmar
+      ? etiquetaLugar('Gratis · sin confirmar', 'fa-solid fa-tag', 'precaucion')
+      : etiquetaLugar('Gratis', 'fa-solid fa-tag', 'buena');
+  }
+  let corto = texto.split('·')[0].replace(/\s*\(.*$/, '').trim();
+  if (/^(precio )?segun/.test(normalizarTexto(corto))) corto = 'Precio varía';
+  else if (corto.length > 20) corto = 'Ver precio';
+  return etiquetaLugar(corto, 'fa-solid fa-tag', sinConfirmar ? 'precaucion' : 'neutro');
+}
+
 function crearCardLugar(lugar) {
-  const link = document.createElement('a');
+  const link = nodo('a', 'tarjeta-lugar block bg-white rounded-2xl shadow hover:shadow-lg transition overflow-hidden flex flex-col text-left no-underline w-full');
   link.href = `${getAppBase()}perfilLugar.html?id=${lugar.id}`;
-  link.className = "block bg-white rounded-2xl shadow-md overflow-hidden text-center w-full max-w-[200px] mx-auto";
+
   const portadaRaw = typeof lugar.portada === 'string' ? lugar.portada.trim() : '';
   const portadaUrl = portadaRaw || PLACEHOLDER_LUGAR;
   const usaPlaceholder = portadaUrl === PLACEHOLDER_LUGAR || /imgagenLugarNoDisponible/i.test(portadaUrl);
 
-  const {
-    texto: estadoTexto,
-    color: estadoColor,
-    icono: estadoIcono,
-  } = resolverEstadoListado(lugar);
+  // Foto
+  const foto = nodo('div', 'relative w-full h-36 overflow-hidden bg-gray-200');
+  foto.dataset.lugarImageWrap = '';
+  const img = nodo('img', 'w-full h-full object-cover');
+  img.alt = lugar?.nombre || '';
+  img.loading = 'lazy';
+  img.dataset.lugarImage = '';
+  if (usaPlaceholder) img.dataset.gfoto = `l:${lugar.id}`;
+  img.src = portadaUrl;
+  foto.appendChild(img);
 
-  link.innerHTML = `
-    <div>
-      <div class="relative h-40 overflow-hidden" data-lugar-image-wrap>
-      ${
-        lugar.favorito
-          ? `<div class="absolute top-2 right-2 z-50">
-              <div class="w-8 h-8 bg-white rounded-full shadow-md flex items-center justify-center">
-                <div class="w-6 h-6 rounded-full border-2 border-red-600 flex items-center justify-center">
-                  <i class="fas fa-heart text-red-600 text-xs"></i>
-                </div>
-              </div>
-            </div>`
-          : ''
-      }
-      <img src="${portadaUrl}" alt="Portada de ${lugar.nombre}" class="w-full h-full object-cover" data-lugar-image ${usaPlaceholder ? `data-gfoto="l:${lugar.id}"` : ''} />
-      ${usaPlaceholder ? buildNoImageOverlay() : ''}
-      </div>
-      <div class="relative w-full flex flex-col items-center no-underline">
-        <div class="relative h-12 w-full">
-          <div class="absolute inset-0 flex items-center justify-center px-2 text-center">
-            <h3 class="${lugar.nombre.length > 25 ? 'text-lg' : 'text-xl'} font-medium text-[#424242] z-30 mt-2 leading-[0.9] text-center">
-              ${lugar.nombre}
-            </h3>
-          </div>
-        </div>
-      </div>
-      <div class="flex flex-wrap h-12 justify-center items-center gap-1 leading-[0.9] -mt-3 text-[#6e6e6e] italic font-light text-base">
-        ${lugar.categorias?.map(c => `<span>${c}</span>`).join(',') || ''}
-      </div>
-      <div class="flex min-h-12 justify-center items-center gap-1 ${estadoColor} -mt-2 px-2 font-medium mb-1 text-sm leading-tight">
-        <i class="${estadoIcono}"></i> ${estadoTexto}
-      </div>
-      <div class="flex min-h-9 justify-center items-center gap-1 px-2 font-medium mb-1 text-sm text-orange-600 leading-tight">
-        <i class="fa-solid fa-tag"></i> ${formatPrecioListado(lugar)}
-      </div>
-      <div class="flex justify-center items-center gap-1 font-medium mb-1 text-sm text-[#3ea6c4]">
-        <i class="fas fa-map-pin"></i> ${lugar.municipio}
-      </div>
-      <div class="flex justify-center items-center gap-1 text-sm text-[#9c9c9c] mt-1 mb-2 leading-tight">
-        <i class="fas fa-car"></i> ${lugar.tiempoTexto || ''}
-      </div>
-    </div>
-  `;
+  const sombra = nodo('div', 'absolute inset-x-0 bottom-0 h-10 pointer-events-none');
+  sombra.style.background = 'linear-gradient(to top, rgba(0,0,0,.45), rgba(0,0,0,0))';
+  sombra.style.zIndex = '2';
+  foto.appendChild(sombra);
 
-  const imageWrapper = link.querySelector('[data-lugar-image-wrap]');
-  const imageEl = link.querySelector('[data-lugar-image]');
-  ensureNoImageOverlay(imageWrapper, usaPlaceholder);
-  if (imageEl) {
-    imageEl.addEventListener('error', () => {
-      if (imageEl.src !== PLACEHOLDER_LUGAR) {
-        imageEl.src = PLACEHOLDER_LUGAR;
-      }
-      ensureNoImageOverlay(imageWrapper, true);
-    });
+  const estado = pillEstadoLugar(lugar);
+  if (estado) {
+    const pill = nodo('span', 'absolute left-2 top-2 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold text-white shadow');
+    pill.style.zIndex = '3';
+    pill.style.background = estado.color;
+    pill.append(iconoNodo(`${estado.icono} text-xs`), document.createTextNode(estado.texto));
+    foto.appendChild(pill);
   }
+
+  if (lugar.favorito) {
+    const fav = nodo('div', 'absolute top-2 right-2 w-8 h-8 bg-white rounded-full shadow flex items-center justify-center');
+    fav.style.zIndex = '3';
+    fav.appendChild(iconoNodo('fas fa-heart text-red-600 text-sm'));
+    foto.appendChild(fav);
+  }
+  link.appendChild(foto);
+
+  // Cuerpo
+  const cuerpo = nodo('div', 'p-3 flex flex-col items-center text-center gap-1.5 flex-1');
+  const nombre = nodo('h3', 'text-lg font-semibold text-gray-900 leading-tight', lugar?.nombre || '');
+  nombre.style.display = '-webkit-box';
+  nombre.style.webkitLineClamp = '2';
+  nombre.style.webkitBoxOrient = 'vertical';
+  nombre.style.overflow = 'hidden';
+  nombre.style.minHeight = '2.5em';
+  cuerpo.appendChild(nombre);
+
+  const muni = nodo('p', 'h-5 flex items-center justify-center gap-1 text-sm text-[#3ea6c4] font-medium');
+  if (lugar?.municipio) muni.append(iconoNodo('fas fa-map-pin'), nodo('span', null, lugar.municipio));
+  cuerpo.appendChild(muni);
+
+  // Filas de alto fijo para que todas las tarjetas queden alineadas:
+  // 1) categoría principal (+N si tiene más), 2) precio, 3) horario.
+  const categorias = Array.isArray(lugar.categorias) ? [...new Set(lugar.categorias.filter(Boolean))] : [];
+  const filaCategoria = nodo('div', 'h-7 w-full flex flex-nowrap justify-center items-center gap-1 overflow-hidden');
+  if (categorias.length) {
+    const clave = normalizarTexto(categorias[0]);
+    const chipCat = etiquetaLugar(CATEGORIA_CORTA[clave] || categorias[0], CATEGORIA_ICONO[clave] || 'fa-solid fa-location-dot', 'neutro');
+    chipCat.classList.add('min-w-0');
+    filaCategoria.appendChild(chipCat);
+    if (categorias.length > 1) {
+      const resto = categorias.slice(1).map((c) => CATEGORIA_CORTA[normalizarTexto(c)] || c);
+      const mas = etiquetaLugar(`+${resto.length}`, null, 'neutro');
+      mas.classList.add('shrink-0');
+      mas.title = resto.join(', ');
+      filaCategoria.appendChild(mas);
+    }
+  }
+  cuerpo.appendChild(filaCategoria);
+
+  const filaPrecio = nodo('div', 'h-7 w-full flex justify-center items-center overflow-hidden');
+  filaPrecio.appendChild(etiquetaPrecioLugar(lugar));
+  cuerpo.appendChild(filaPrecio);
+
+  // Si el horario no es seguro, se dice. Si es seguro, ya está en la foto: la fila queda reservada.
+  const filaHorario = nodo('div', 'h-5 w-full flex justify-center items-center');
+  if (!estado) {
+    const nivel = lugar?.estadoHorarioNivel;
+    const msg = String(lugar?.fe_mensaje_horario || '').trim();
+    let texto = 'Horario no confirmado';
+    if (/sin horario establecido/i.test(msg)) texto = 'Sin horario fijo';
+    else if (nivel === 'tentativo') texto = lugar.abiertoAhora ? 'Quizás abierto · Confirma' : 'Quizás cerrado · Confirma';
+    const nota = nodo('span', 'inline-flex items-center gap-1 text-[13px] font-medium text-gray-500 whitespace-nowrap');
+    nota.append(iconoNodo('fa-regular fa-clock text-[13px]'), document.createTextNode(texto));
+    filaHorario.appendChild(nota);
+  }
+  cuerpo.appendChild(filaHorario);
+
+  const transporte = nodo('div', 'mt-auto pt-1 text-sm text-[#9c9c9c] flex justify-center items-center gap-1');
+  if (lugar.tiempoTexto) {
+    transporte.append(iconoNodo('fas fa-car'), document.createTextNode(lugar.tiempoTexto));
+  }
+  cuerpo.appendChild(transporte);
+  link.appendChild(cuerpo);
+
+  ensureNoImageOverlay(foto, usaPlaceholder);
+  img.addEventListener('error', () => {
+    if (img.src !== PLACEHOLDER_LUGAR) img.src = PLACEHOLDER_LUGAR;
+    ensureNoImageOverlay(foto, true);
+  });
 
   return link;
 }
