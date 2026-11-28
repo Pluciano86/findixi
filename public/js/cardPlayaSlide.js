@@ -4,9 +4,26 @@ import { aplicarFotoPlaya, fotoPlaya, PLAYA_PLACEHOLDER } from "./playaSinImagen
 
 const PLACEHOLDER_PLAYA = PLAYA_PLACEHOLDER;
 
+// "a 6 minutos" -> "a 6 min aprox"
+function tiempoAproxSlide(texto) {
+  const t0 = String(texto || '').trim();
+  if (!t0 || /^n\/?[ad]$/i.test(t0)) return '';
+  const lang = (localStorage.getItem('lang') || document.documentElement.lang || 'es').slice(0, 2);
+  if (lang !== 'es') return t0;
+  const corto = t0.replace(/^a\s+/i, '').replace(/\s*minutos?/i, ' min').replace(/\s*horas?/i, ' h').replace(/\s+y\s+/i, ' ').trim();
+  return `a ${corto} aprox`;
+}
+
+function escSlide(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
 export function cardPlayaSlide(playa) {
   const { id, nombre, municipio, tiempoTexto = "", imagen, clima = {} } = playa;
-  console.log("Renderizando corazón para:", nombre, playa?.favorito);
 
   // 🪶 Crear el enlace contenedor
   const card = document.createElement("a");
@@ -38,29 +55,23 @@ export function cardPlayaSlide(playa) {
       />
     </div>
 
-    <div class="pt-2 px-2 pb-2 text-center">
-      <h3 class="text-sm font-semibold leading-tight h-9 overflow-hidden text-ellipsis line-clamp-2">
-        ${nombre || t('area.playaSinNombre')}
+    <div class="pt-2 px-2 pb-2.5 flex flex-col items-center text-center">
+      <h3 class="h-9 w-full text-[13px] font-semibold leading-tight text-gray-900 overflow-hidden line-clamp-2">
+        ${escSlide(nombre || t('area.playaSinNombre'))}
       </h3>
-
-      <div class="flex justify-center items-center gap-1 text-sm text-gray-600 mt-0.5">
-        ${
-          clima.iconoURL
-            ? `<img src="${clima.iconoURL}" alt="${clima.estado}" class="w-4 h-4" />`
-            : ""
-        }
-        <span>${clima.estado || ""}</span>
+      <div class="h-6 mt-1 w-full flex justify-center items-center">
+        ${clima.estado
+          ? `<span class="max-w-full inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold leading-tight truncate" style="background:#f4f9fb;border-color:#d7edf3;color:#1e6f86">
+               ${clima.iconoURL ? `<img src="${clima.iconoURL}" alt="" class="w-4 h-4 shrink-0" />` : ""}<span class="truncate">${escSlide(clima.estado)}</span>
+             </span>`
+          : ""}
       </div>
-
-      <div class="flex items-center justify-center gap-1 text-[11px] text-gray-600 mt-1">
-        <i class="fas fa-map-pin text-sky-600"></i>
-        <span>${municipio || ""}</span>
-      </div>
-
-      <div class="flex items-start justify-center gap-1 text-[11px] text-gray-600 mt-1">
-        <i class="fas fa-car text-red-500 mt-[2px]"></i>
-        <span>${tiempoTexto || t('area.noDisponible')}</span>
-      </div>
+      <span class="h-5 mt-0.5 max-w-full inline-flex items-center gap-1 text-[12px] font-medium text-[#3ea6c4]">
+        <i class="fas fa-map-pin shrink-0"></i><span class="truncate">${escSlide(municipio || "")}</span>
+      </span>
+      <span class="h-5 inline-flex items-center gap-1 text-[12px] font-medium text-[#9c9c9c] whitespace-nowrap ${tiempoAproxSlide(tiempoTexto) ? "" : "invisible"}">
+        <i class="fas fa-car text-[10px]"></i>${escSlide(tiempoAproxSlide(tiempoTexto))}
+      </span>
     </div>
   `;
 

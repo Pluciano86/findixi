@@ -19,6 +19,24 @@ const CATEGORIA_KEY_BY_ES = {
 };
 const NEARBY_NAME_LONG_THRESHOLD = 24;
 
+// "a 6 minutos" -> "a 6 min aprox"
+function tiempoAproxSlide(texto) {
+  const t0 = String(texto || '').trim();
+  if (!t0 || /^n\/?[ad]$/i.test(t0)) return '';
+  const lang = (localStorage.getItem('lang') || document.documentElement.lang || 'es').slice(0, 2);
+  if (lang !== 'es') return t0;
+  const corto = t0.replace(/^a\s+/i, '').replace(/\s*minutos?/i, ' min').replace(/\s*horas?/i, ' h').replace(/\s+y\s+/i, ' ').trim();
+  return `a ${corto} aprox`;
+}
+
+function escSlide(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
 function traducirCategoria(nombre) {
   const key = CATEGORIA_KEY_BY_ES[nombre];
   return key ? t(key) : nombre;
@@ -41,12 +59,9 @@ export function cardComercioSlide(comercio) {
   } = comercio;
   const telefonoDisplay = formatearTelefonoDisplay(telefono || "");
   const nombreTexto = String(nombre ?? "").trim();
-  const nombreClass = nombreTexto.length > NEARBY_NAME_LONG_THRESHOLD ? "text-[11px]" : "text-[12px]";
-
-  const categoriaTexto =
-    categorias?.length > 0
-      ? categorias.map(traducirCategoria).join(", ")
-      : t("categoria.sin");
+  const nombreClass = nombreTexto.length > NEARBY_NAME_LONG_THRESHOLD ? "text-[12px]" : "text-[13px]";
+  const categoriaPrincipal = categorias?.length > 0 ? traducirCategoria(categorias[0]) : "";
+  const tiempoCorto = tiempoAproxSlide(tiempoTexto);
 
   // 🔹 Crear tarjeta
   const planInfo = resolverPlanComercio(comercio || {});
@@ -58,40 +73,34 @@ export function cardComercioSlide(comercio) {
   card.className =
     `block bg-white rounded-xl mb-1 overflow-hidden w-[160px] sm:w-[180px] relative my-[1px] shadow-[0_2px_5px_rgba(15,23,42,0.13)] ${permitePerfil ? '' : 'cursor-default'}`;
 
-  // 🔹 Estructura visual idéntica al estilo de Playas
+  // 🔹 Mismo estilo que las tarjetas del listado de comercios (en pequeño)
   card.innerHTML = `
     <div class="w-full h-24 relative bg-gray-200">
-      <img src="${
-        portada || "https://placehold.co/200x120?text=Portada"
-      }" alt="Portada"
-           class="w-full h-full object-cover" />
-
-      <div class="absolute -bottom-6 left-1/2 transform -translate-x-1/2 w-14 h-14 bg-white rounded-full shadow-[0px_-17px_11px_-5px_rgba(0,_0,_0,_0.5)] overflow-hidden">
-        <img src="${
-          logo || "https://placehold.co/40x40?text=Logo"
-        }" alt="Logo" class="w-full h-full object-cover" />
+      <img src="${escSlide(portada || "https://placehold.co/200x120?text=Portada")}" alt="Portada"
+           class="w-full h-full object-cover" loading="lazy" />
+      <div class="absolute -bottom-7 left-1/2 -translate-x-1/2 w-16 h-16 bg-white rounded-full border-[3px] border-white shadow-[0px_-12px_9px_-5px_rgba(0,_0,_0,_0.35)] overflow-hidden z-10">
+        <img src="${escSlide(logo || "https://placehold.co/40x40?text=Logo")}" alt="Logo" class="w-full h-full object-contain bg-white" loading="lazy" />
       </div>
     </div>
 
-    <div class="pt-8 px-2 pb-2 text-center">
-      <h3 class="${nombreClass} font-semibold leading-tight max-h-10 overflow-hidden line-clamp-2">
-        ${nombre}
-      </h3>
-
-      <p class="text-[11px] text-gray-500 truncate">${categoriaTexto}</p>
-      ${
-        telefonoDisplay
-          ? `<p class="mt-1 inline-flex items-center justify-center gap-1 rounded-full bg-red-600 px-2.5 py-[3px] text-[11px] font-medium text-white max-w-full">
-               <i class="fa-solid fa-phone text-[10px] text-white"></i><span class="truncate">${telefonoDisplay}</span>
-             </p>`
-          : ""
-      }
-      <p class="text-[11px] text-gray-600 mt-1 truncate">
-        <i class="fas fa-map-pin text-sky-600 mr-1"></i>${municipio || "—"}
-      </p>
-      <p class="text-[11px] text-gray-600 mt-1">
-        <i class="fas fa-car text-red-500 mr-1"></i>${tiempoTexto || "N/A"}
-      </p>
+    <div class="pt-8 px-2 pb-2.5 flex flex-col items-center text-center">
+      <h3 class="h-9 w-full ${nombreClass} font-semibold leading-tight text-gray-900 overflow-hidden line-clamp-2">${escSlide(nombreTexto)}</h3>
+      <div class="h-6 mt-1 w-full flex justify-center items-center">
+        ${categoriaPrincipal
+          ? `<span class="max-w-full truncate rounded-full border px-2 py-0.5 text-[11px] font-semibold leading-tight" style="background:#f4f9fb;border-color:#d7edf3;color:#1e6f86">${escSlide(categoriaPrincipal)}</span>`
+          : ""}
+      </div>
+      <span class="h-5 mt-0.5 max-w-full inline-flex items-center gap-1 text-[12px] font-medium text-[#3ea6c4]">
+        <i class="fas fa-map-pin shrink-0"></i><span class="truncate">${escSlide(municipio || "—")}</span>
+      </span>
+      <span class="h-5 inline-flex items-center gap-1 text-[12px] font-medium text-[#9c9c9c] whitespace-nowrap ${tiempoCorto ? "" : "invisible"}">
+        <i class="fas fa-car text-[10px]"></i>${escSlide(tiempoCorto)}
+      </span>
+      ${telefonoDisplay
+        ? `<span class="mt-1.5 w-full h-8 inline-flex items-center justify-center gap-1 rounded-full bg-[#3ea6c4] text-white text-[12px] font-semibold whitespace-nowrap">
+             <i class="fa-solid fa-phone text-[10px]"></i>${escSlide(telefonoDisplay)}
+           </span>`
+        : `<span class="mt-1.5 h-8"></span>`}
     </div>
   `;
 
