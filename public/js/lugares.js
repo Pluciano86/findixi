@@ -37,7 +37,6 @@ function calcularDistancia(lat1, lon1, lat2, lon2) {
 const contenedor = document.getElementById('lugaresContainer');
 const inputBuscar = document.getElementById('searchInput');
 const selectMunicipio = document.getElementById('selectMunicipio');
-const btnAbierto = document.getElementById('btnAbierto');
 const btnCercania = document.getElementById('btnCercania');
 const chipsCategorias = document.getElementById('chipsCategorias');
 const chipsExtras = document.getElementById('chipsExtras');
@@ -830,7 +829,7 @@ function estiloPastilla(boton, activo, colores = {}) {
 function crearPastilla(texto, icono, activo, alTocar) {
   const b = document.createElement('button');
   b.type = 'button';
-  b.className = 'shrink-0 inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[15px] font-medium whitespace-nowrap transition';
+  b.className = 'shrink-0 inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[14px] font-medium whitespace-nowrap transition';
   if (icono) {
     const i = document.createElement('i');
     i.className = `${icono} text-[13px]`;
@@ -843,24 +842,148 @@ function crearPastilla(texto, icono, activo, alTocar) {
   return b;
 }
 
+function categoriasOrdenadas() {
+  // Las que tienen más lugares primero
+  const conteo = new Map();
+  for (const l of lugares) for (const c of new Set(l.categorias || [])) conteo.set(c, (conteo.get(c) || 0) + 1);
+  return [...conteo.entries()]
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'es'))
+    .map(([nombre, cantidad]) => ({ nombre, cantidad }));
+}
+
+function etiquetaCategoria(nombre) {
+  const clave = normalizarTexto(nombre);
+  return { texto: CATEGORIA_CORTA[clave] || nombre, icono: CATEGORIA_ICONO[clave] || 'fa-solid fa-location-dot' };
+}
+
+// Una sola fila: "Todas" + las que quepan + "Ver más" (abre la lista completa)
 function renderChipsCategorias() {
   if (!chipsCategorias) return;
-  const presentes = new Set(lugares.flatMap((l) => l.categorias || []));
-  const orden = Object.keys(CATEGORIA_CORTA);
-  const cats = [...presentes].sort((a, b) => {
-    const ia = orden.indexOf(normalizarTexto(a));
-    const ib = orden.indexOf(normalizarTexto(b));
-    return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b, 'es');
+  const cats = categoriasOrdenadas();
+  if (categoriaSel && !cats.some((c) => c.nombre === categoriaSel)) categoriaSel = '';
+
+  const todas = crearPastilla(t('listadoLugares.todas'), null, !categoriaSel, () => elegirCategoria(''));
+  const chips = cats.map((c) => {
+    const { texto, icono } = etiquetaCategoria(c.nombre);
+    const b = crearPastilla(texto, icono, categoriaSel === c.nombre, () => elegirCategoria(categoriaSel === c.nombre ? '' : c.nombre));
+    b.dataset.categoria = c.nombre;
+    return b;
   });
-  if (categoriaSel && !presentes.has(categoriaSel)) categoriaSel = '';
-  chipsCategorias.replaceChildren(
-    crearPastilla('Todas', null, !categoriaSel, () => elegirCategoria('')),
-    ...cats.map((c) => {
-      const clave = normalizarTexto(c);
-      return crearPastilla(CATEGORIA_CORTA[clave] || c, CATEGORIA_ICONO[clave], categoriaSel === c, () => elegirCategoria(categoriaSel === c ? '' : c));
-    })
-  );
+  const verMas = crearPastilla('Ver más', 'fa-solid fa-chevron-down', false, abrirListaCategorias);
+  verMas.dataset.verMas = '1';
+
+  // Llenar la fila: se prueban en orden y se dejan las que caben junto a "Ver más"
+  chipsCategorias.replaceChildren(todas, verMas);
+  const cabe = () => chipsCategorias.scrollWidth <= chipsCategorias.clientWidth + 1;
+  const visibles = [];
+  for (const chip of chips) {
+    chipsCategorias.insertBefore(chip, verMas);
+    if (cabe()) visibles.push(chip);
+    else chip.remove();
+  }
+  // Si la elegida quedó escondida, "Ver más" muestra su nombre y se marca activa
+  const escondida = categoriaSel && !visibles.some((b) => b.dataset.categoria === categoriaSel);
+  if (escondida) {
+    const { texto, icono } = etiquetaCategoria(categoriaSel);
+    verMas.replaceChildren();
+    const i = document.createElement('i');
+    i.className = `${icono} text-[13px]`;
+    i.setAttribute('aria-hidden', 'true');
+    const d = document.createElement('i');
+    d.className = 'fa-solid fa-chevron-down text-[11px]';
+    d.setAttribute('aria-hidden', 'true');
+    verMas.append(i, document.createTextNode(texto), d);
+    estiloPastilla(verMas, true);
+    while (visibles.length && !cabe()) {
+      visibles.pop().remove();
+    }
+  }
+  // Si caben todas, "Ver más" sobra
+  if (!escondida && visibles.length === chips.length) verMas.remove();
 }
+
+// Lista completa de categorías (sube desde abajo)
+function abrirListaCategorias() {
+  document.getElementById('hojaCategorias')?.remove();
+  const fondo = document.createElement('div');
+  fondo.id = 'hojaCategorias';
+  fondo.className = 'fixed inset-0 z-[100] flex items-end justify-center';
+  fondo.style.background = 'rgba(0,0,0,.45)';
+
+  const hoja = document.createElement('div');
+  hoja.className = 'w-full max-w-md bg-white rounded-t-3xl shadow-xl p-4 pb-6 max-h-[75vh] overflow-y-auto';
+  hoja.setAttribute('role', 'dialog');
+  hoja.setAttribute('aria-modal', 'true');
+
+  const cabeza = document.createElement('div');
+  cabeza.className = 'flex items-center justify-between mb-2';
+  const titulo = document.createElement('h2');
+  titulo.className = 'text-lg font-semibold text-gray-900';
+  titulo.textContent = t('listadoLugares.categorias').replace(/:\s*$/, '');
+  const cerrar = document.createElement('button');
+  cerrar.type = 'button';
+  cerrar.className = 'w-9 h-9 rounded-full bg-gray-100 text-gray-600 flex items-center justify-center';
+  cerrar.setAttribute('aria-label', 'Cerrar');
+  cerrar.innerHTML = '<i class="fa-solid fa-xmark" aria-hidden="true"></i>';
+  cabeza.append(titulo, cerrar);
+  hoja.appendChild(cabeza);
+
+  const cerrarHoja = () => fondo.remove();
+  const fila = (texto, icono, cantidad, activo, alTocar) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'w-full flex items-center gap-3 px-3 py-3 rounded-xl text-left text-[16px] font-medium';
+    b.style.background = activo ? '#f4f9fb' : 'transparent';
+    b.style.color = activo ? '#1e6f86' : '#374151';
+    const ic = document.createElement('span');
+    ic.className = 'w-9 h-9 rounded-full flex items-center justify-center shrink-0';
+    ic.style.background = '#f4f9fb';
+    ic.style.color = '#1e6f86';
+    ic.innerHTML = `<i class="${icono || 'fa-solid fa-border-all'}" aria-hidden="true"></i>`;
+    const nombre = document.createElement('span');
+    nombre.className = 'flex-1';
+    nombre.textContent = texto;
+    b.append(ic, nombre);
+    if (cantidad != null) {
+      const n = document.createElement('span');
+      n.className = 'text-sm text-gray-400';
+      n.textContent = String(cantidad);
+      b.appendChild(n);
+    }
+    if (activo) {
+      const ok = document.createElement('i');
+      ok.className = 'fa-solid fa-check text-[#3ea6c4]';
+      ok.setAttribute('aria-hidden', 'true');
+      b.appendChild(ok);
+    }
+    b.addEventListener('click', () => {
+      cerrarHoja();
+      alTocar();
+    });
+    return b;
+  };
+
+  hoja.appendChild(fila(t('listadoLugares.todas'), 'fa-solid fa-border-all', lugares.length, !categoriaSel, () => elegirCategoria('')));
+  for (const c of categoriasOrdenadas()) {
+    const { icono } = etiquetaCategoria(c.nombre);
+    hoja.appendChild(fila(c.nombre, icono, c.cantidad, categoriaSel === c.nombre, () => elegirCategoria(c.nombre)));
+  }
+
+  fondo.appendChild(hoja);
+  fondo.addEventListener('click', (e) => { if (e.target === fondo) cerrarHoja(); });
+  cerrar.addEventListener('click', cerrarHoja);
+  document.addEventListener('keydown', function esc(e) {
+    if (e.key === 'Escape') { cerrarHoja(); document.removeEventListener('keydown', esc); }
+  });
+  document.body.appendChild(fondo);
+}
+
+// Al cambiar el ancho de la pantalla, volver a ver cuántas caben
+let resizeCategorias = null;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeCategorias);
+  resizeCategorias = setTimeout(renderChipsCategorias, 200);
+});
 
 function elegirCategoria(cat) {
   categoriaSel = cat;
@@ -870,7 +993,14 @@ function elegirCategoria(cat) {
 
 function renderChipsExtras() {
   if (!chipsExtras) return;
+  const abierto = crearPastilla(t('area.abierto'), 'fa-regular fa-clock', filtroAbierto, () => {
+    filtroAbierto = !filtroAbierto;
+    renderChipsExtras();
+    renderizarLugares();
+  });
+  estiloPastilla(abierto, filtroAbierto, { on: '#22a052', offTexto: '#166534', offBorde: '#22a05266' });
   chipsExtras.replaceChildren(
+    abierto,
     crearPastilla(t('area.gratis'), 'fa-solid fa-tag', filtroGratis, () => {
       filtroGratis = !filtroGratis;
       renderChipsExtras();
@@ -884,11 +1014,6 @@ function renderChipsExtras() {
   );
 }
 
-function pintarBotonAbierto() {
-  if (!btnAbierto) return;
-  estiloPastilla(btnAbierto, filtroAbierto, { on: '#22a052', offFondo: '#ecf8ef', offTexto: '#166534', offBorde: '#22a05266' });
-}
-
 function pintarBotonCercania() {
   if (!btnCercania) return;
   estiloPastilla(btnCercania, ordenCercania);
@@ -897,7 +1022,6 @@ function pintarBotonCercania() {
 async function llenarSelects() {
   renderChipsCategorias();
   renderChipsExtras();
-  pintarBotonAbierto();
   pintarBotonCercania();
 }
 
@@ -914,11 +1038,6 @@ selectMunicipio.addEventListener('change', async () => {
   } finally {
     cargandoMunicipio = false;
   }
-});
-btnAbierto?.addEventListener('click', () => {
-  filtroAbierto = !filtroAbierto;
-  pintarBotonAbierto();
-  renderizarLugares();
 });
 
 // "Por cercanía": ordena por tiempo en carro; si todavía no hay ubicación, se pide al tocarlo
