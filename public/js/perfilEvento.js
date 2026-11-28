@@ -827,28 +827,32 @@ async function cargarEvento() {
     const esGratis = evento.gratis === true || /gratis/i.test(String(precioBoletos || ''));
     // Bloque BOLETOS con la misma forma que el de FECHA
     const montoMatch = String(precioBoletos || '').match(/\$?\s*([\d,]+)(?:\.(\d{1,2}))?/);
-    const grande = 'text-[44px] font-extrabold leading-none mt-0.5';
+    const grande = 'text-[44px] font-extrabold leading-none';
     if (esGratis) {
       precioDesdeEl.textContent = 'Entrada';
       precioTextoEl.textContent = 'Gratis';
       precioTextoEl.className = `${grande} text-green-700 text-[38px]`;
       precioNotaEl.textContent = '';
+      precioNotaEl.classList.add('hidden');
     } else if (precioBoletos && montoMatch) {
       precioDesdeEl.textContent = /desde/i.test(precioBoletos) ? 'Desde' : 'Precio';
       const centavos = montoMatch[2] ? montoMatch[2].padEnd(2, '0') : '';
       precioTextoEl.innerHTML = `$${montoMatch[1]}${centavos && centavos !== '00' ? `<span class="text-[24px] align-top">.${centavos}</span>` : ''}`;
       precioTextoEl.className = `${grande} text-gray-900`;
       precioNotaEl.textContent = 'por boleto';
+      precioNotaEl.classList.remove('hidden');
     } else if (precioBoletos) {
       precioDesdeEl.textContent = 'Precio';
       precioTextoEl.textContent = precioBoletos;
-      precioTextoEl.className = 'text-[20px] font-bold leading-tight text-gray-900 mt-2';
+      precioTextoEl.className = 'text-[20px] font-bold leading-tight text-gray-900';
       precioNotaEl.textContent = '';
+      precioNotaEl.classList.add('hidden');
     } else {
       precioDesdeEl.textContent = 'Precio';
       precioTextoEl.textContent = 'No confirmado';
-      precioTextoEl.className = 'text-[18px] font-bold leading-tight text-gray-400 mt-3';
+      precioTextoEl.className = 'text-[20px] font-bold leading-tight text-gray-400';
       precioNotaEl.textContent = '';
+      precioNotaEl.classList.add('hidden');
     }
 
     const boleterias = (evento.boleterias || []).filter((item) => item.url_evento);
