@@ -1,6 +1,7 @@
 import { experienceListing, filterExperienceRows, filterExperienceDates } from '../shared/experienceListingFilter.js';
 // listadoPlayas.js
-import { obtenerClima } from "./obtenerClima.js";
+import { crearTarjetaPlaya, pintarEstadoTarjeta } from "./tarjetaPlaya.js";
+import { resumirPlayas } from "./estadoPlaya.js";
 import { supabase } from '../shared/supabaseClient.js';
 import { calcularTiemposParaLugares, calcularDistancia } from './distanciaLugar.js';
 import { mostrarMensajeVacio, mostrarError, mostrarCargando } from './mensajesUI.js';
@@ -11,7 +12,6 @@ const inputBuscar = document.getElementById("inputBuscar");
 const selectCosta = document.getElementById("selectCosta");
 const selectMunicipio = document.getElementById("selectMunicipio");
 const contenedor = document.getElementById("contenedorPlayas");
-const template = document.getElementById("templateCard");
 
 const checkNadar = document.getElementById("filtro-nadar");
 const checkSurfear = document.getElementById("filtro-surfear");
@@ -231,29 +231,39 @@ async function calcularTiemposParaListado(playas) {
   return playas;
 }
 
+// Tiempo en carro (o acceso en bote) dentro de la tarjeta
+function pintarTransporte(card, playa) {
+  const nodo = card?.querySelector(".icon-transporte");
+  if (!nodo) return;
+  nodo.replaceChildren();
+  let icono = "fas fa-car";
+  let texto = "";
+  if (playa?.bote) {
+    icono = "fas fa-ship";
+    texto = t('playas.accesoBote');
+  } else {
+    const puedeCalcular = typeof usuarioLat === "number"
+      && typeof usuarioLon === "number"
+      && Number.isFinite(Number(playa?.latitud))
+      && Number.isFinite(Number(playa?.longitud));
+    texto = playa?.tiempoVehiculo || (puedeCalcular ? t('playas.calculando') : "");
+  }
+  if (!texto) return;
+  const fila = document.createElement("div");
+  fila.className = "flex items-center justify-center gap-1 leading-tight";
+  const i = document.createElement("i");
+  i.className = icono;
+  i.setAttribute("aria-hidden", "true");
+  const span = document.createElement("span");
+  span.textContent = texto;
+  fila.append(i, span);
+  nodo.appendChild(fila);
+}
+
 function renderizarTiempoEnTarjeta(playa) {
   if (!playa?.id) return;
   const card = contenedor?.querySelector(`[data-playa-id="${playa.id}"]`);
-  if (!card) return;
-
-  const iconTransporte = card.querySelector(".icon-transporte");
-  if (!iconTransporte) return;
-
-  if (playa.bote) {
-    iconTransporte.innerHTML = `
-      <div class="flex justify-center items-center gap-1 text-sm text-[#9c9c9c] mt-1 leading-tight">
-        <span><i class="fas fa-ship text-[#9c9c9c]"></i></span>
-              <span class="text-center leading-snug">${t('playas.accesoBote')}</span>
-      </div>`;
-    return;
-  }
-
-  const tiempoTexto = playa.tiempoVehiculo || 'N/D';
-  iconTransporte.innerHTML = `
-    <div class="flex justify-center items-center gap-1 text-sm text-[#9c9c9c] mt-1 leading-tight">
-      <span><i class="fas fa-car text-[#9c9c9c]"></i></span>
-      <span class="text-center leading-snug">${tiempoTexto}</span>
-    </div>`;
+  pintarTransporte(card, playa);
 }
 
 inputBuscar.addEventListener("input", () => {
@@ -370,126 +380,9 @@ async function renderizarPlayas() {
 
     for (const playa of filtradas) {
       if (currentID !== renderID) return;
-
-      const clone = template.content.cloneNode(true);
-
-     // === Imagen de la playa (desde la columna 'imagen') ===
-const imagenEl = clone.querySelector(".imagen");
-if (imagenEl) {
-  const originalParent = imagenEl.parentElement;
-  const wrapper = document.createElement('div');
-  wrapper.className = 'relative w-full h-40 overflow-hidden';
-  if (originalParent) {
-    originalParent.replaceChild(wrapper, imagenEl);
-    wrapper.appendChild(imagenEl);
-  }
-  if (playa.favorito) {
-    const favWrapper = document.createElement('div');
-    favWrapper.className = 'absolute top-2 right-2 z-50';
-    favWrapper.innerHTML = `
-      <div class="w-8 h-8 bg-white rounded-full shadow-lg flex items-center justify-center">
-        <div class="w-6 h-6 rounded-full border-2 border-red-600 flex items-center justify-center">
-          <i class="fas fa-heart text-red-600 text-xs"></i>
-        </div>
-      </div>
-    `;
-    wrapper.appendChild(favWrapper);
-  }
-  const tieneImagen = Boolean(playa.imagen && playa.imagen.trim() !== "");
-  imagenEl.src = tieneImagen ? playa.imagen.trim() : PLAYA_PLACEHOLDER;
-
-  imagenEl.alt = `Imagen de ${playa.nombre}`;
-  imagenEl.loading = "lazy";
-  ensureNoImageOverlay(wrapper, !tieneImagen);
-
-  // Si la imagen falla al cargar → usar placeholder
-  imagenEl.onerror = () => {
-    imagenEl.src = PLAYA_PLACEHOLDER;
-    ensureNoImageOverlay(wrapper, true);
-  };
-}
-
-      // CLICK en la tarjeta (root del template)
-      const root = clone.firstElementChild; // es el <div class="text-center bg-white ...">
-      if (root) {
-        root.classList.add("cursor-pointer", "hover:scale-[1.02]", "transition");
-        root.dataset.playaId = String(playa.id);
-        root.addEventListener("click", () => {
-          window.location.href = `perfilPlaya.html?id=${playa.id}`;
-        });
-      }
-
-      // Nombre / Municipio (sin ?. a la izquierda)
-      const nombreEl = clone.querySelector(".nombre");
-      if (nombreEl) nombreEl.textContent = playa.nombre;
-
-      const municipioEl = clone.querySelector(".municipio");
-      if (municipioEl) municipioEl.textContent = playa.municipio || "";
-
-      const aptaParaEl = clone.querySelector('[data-i18n="playas.aptaPara"]');
-      if (aptaParaEl) aptaParaEl.textContent = t('playas.aptaPara');
-      const labelNadar = clone.querySelector('[data-i18n="playas.nadar"]');
-      if (labelNadar) labelNadar.textContent = t('playas.nadar');
-      const labelSurf = clone.querySelector('[data-i18n="playas.surfear"]');
-      if (labelSurf) labelSurf.textContent = t('playas.surfear');
-      const labelSnork = clone.querySelector('[data-i18n="playas.snorkel"]');
-      if (labelSnork) labelSnork.textContent = t('playas.snorkel');
-
-      // Aptitudes
-      const snorkelFlagCard = (playa.snorkeling ?? playa.snorkel) === true;
-      const iconNadar = clone.querySelector(".icon-nadar");
-      const iconSurf = clone.querySelector(".icon-surfear");
-      const iconSnork = clone.querySelector(".icon-snorkel");
-      if (playa.nadar && iconNadar) iconNadar.classList.remove("hidden");
-      if (playa.surfear && iconSurf) iconSurf.classList.remove("hidden");
-      if (snorkelFlagCard && iconSnork) iconSnork.classList.remove("hidden");
-
-      // Transporte / tiempo
-      const iconTransporte = clone.querySelector(".icon-transporte");
-      if (iconTransporte) {
-        if (playa.bote) {
-          iconTransporte.innerHTML = `
-            <div class="flex justify-center items-center gap-1 text-sm text-[#9c9c9c] mt-1 leading-tight">
-              <span><i class="fas fa-ship text-[#9c9c9c]"></i></span>
-              <span class="text-center leading-snug">${t('playas.accesoBote')}</span>
-            </div>`;
-        } else {
-          const puedeCalcular = typeof usuarioLat === "number"
-            && typeof usuarioLon === "number"
-            && Number.isFinite(Number(playa.latitud))
-            && Number.isFinite(Number(playa.longitud));
-          const textoTiempo = playa.tiempoVehiculo || (puedeCalcular ? t('playas.calculando') : "");
-          iconTransporte.innerHTML = `
-            <div class="flex justify-center items-center gap-1 text-sm text-[#9c9c9c] mt-1 leading-tight">
-              <span><i class="fas fa-car text-[#9c9c9c]"></i></span>
-              <span class="text-center leading-snug">${textoTiempo}</span>
-            </div>`;
-        }
-      }
-
-      // Clima
-      const estadoClima = clone.querySelector(".estado-clima");
-      const iconClima = clone.querySelector(".icon-clima");
-      const viento = clone.querySelector(".viento");
-
-      obtenerClima(playa.latitud, playa.longitud).then((clima) => {
-        if (renderID !== currentID) return;
-        if (!clima) return;
-
-        if (estadoClima) estadoClima.textContent = clima.estado;
-        if (iconClima) {
-          const img = document.createElement("img");
-          img.src = clima.iconoURL;
-          img.alt = clima.estado;
-          img.className = "w-6 h-6 inline mr-1";
-          iconClima.innerHTML = "";
-          iconClima.appendChild(img);
-        }
-        if (viento)
-          viento.innerHTML = `<i class="fas fa-wind text-gray-400"></i> ${t('playas.vientoDe', { valor: clima.viento })}`;
-      });
-
-      cards.push(clone);
+      const card = crearTarjetaPlaya(playa, { favorito: playa.favorito });
+      pintarTransporte(card, playa);
+      cards.push(card);
     }
 
     const fragment = document.createDocumentFragment();
@@ -525,6 +418,18 @@ if (imagenEl) {
     }
 
     contenedor.appendChild(fragment);
+
+    // Estado en vivo de todas las tarjetas visibles con 3 consultas en total
+    const visibles = filtradas.slice();
+    resumirPlayas(visibles)
+      .then((estados) => {
+        if (currentID !== renderID) return;
+        for (const playa of visibles) {
+          const card = contenedor.querySelector(`[data-playa-id="${playa.id}"]`);
+          pintarEstadoTarjeta(card, playa, estados.get(playa.id));
+        }
+      })
+      .catch(() => {});
 
     renderVerMasButton(totalFiltradas > visibleCount);
 
@@ -600,4 +505,6 @@ window.addEventListener('lang:changed', () => {
     if (spans[0]) spans[0].textContent = t('playa.noImageTitle');
     if (spans[1]) spans[1].textContent = t('playa.noImageSubtitle');
   });
+  // Las tarjetas (actividades y estado del mar) se vuelven a pintar en el idioma nuevo
+  if (todasLasPlayas.length) renderizarPlayas();
 });

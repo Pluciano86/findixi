@@ -112,59 +112,7 @@
   <main id="contenedorPlayas" class="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-2 xl:grid-cols-2 gap-4 px-4"></main>
 
 
-  <!-- Template de Card -->
-  <template id="templateCard">
-  <div class="text-center bg-white rounded-xl shadow hover:shadow-lg transition overflow-hidden">
-    <img class="imagen w-full h-40 object-cover" src="" alt=""></img>
-    <div class="p-4">
-
-      <!-- Nombre con altura fija y truncado -->
-      <h2 class="nombre text-lg font-medium text-[#424242] leading-[0.9] h-12 overflow-hidden text-ellipsis text-center px-2 mb-0">
-        Nombre Playa
-      </h2>
-
-      <!-- Apto para -->
-      <div class="text-sm text-gray-500 -mt-2 mb-1" data-i18n="playas.aptaPara">Apta para:</div>
-      <div class="text-center flex justify-center gap-4 text-blue-600">
-        <div class="icon-nadar hidden flex flex-col items-center text-4xl">
-          <span>🏊‍♂️</span>
-          <span class="text-xs text-[#3ea6c4]" data-i18n="playas.nadar">Nadar</span>
-        </div>
-        <div class="icon-surfear hidden flex flex-col items-center text-4xl">
-          <span>🏄‍♂️</span>
-          <span class="text-xs text-[#3ea6c4]" data-i18n="playas.surfear">Surfear</span>
-        </div>
-        <div class="icon-snorkel hidden flex flex-col items-center text-4xl">
-          <span>🤿</span>
-          <span class="text-xs text-[#3ea6c4]" data-i18n="playas.snorkel">Snorkel</span>
-        </div>
-      </div>
-
-      <!-- Clima -->
-      <div class="flex justify-center items-center gap-1 text-sm text-gray-600">
-        <span class="icon-clima">
-          <i class="fas fa-sun text-yellow-400"></i>
-        </span>
-        <span class="estado-clima">Soleado</span>
-      </div>
-
-      <!-- Viento -->
-      <div class="flex justify-center items-center gap-2 text-sm text-gray-400 mt-1">
-        <span class="viento">Viento: 12 km/h</span>
-      </div>
-
-      <!-- Municipio -->
-      <div class="flex justify-center items-center gap-2 text-sm text-gray-600 mt-1">
-        <span><i class="fas fa-map-pin text-[#3ea6c4]"></i></span>
-        <span class="municipio text-[#3ea6c4]">Pueblo</span>
-      </div>
-
-
-      <!-- Distancia (contenedor dinámico) -->
-<div class="icon-transporte"></div>
-    </div>
-  </div>
-</template>
+  <!-- Las tarjetas se crean desde js/tarjetaPlaya.js -->
     <!-- Footer -->
 <div id="footerContainer"></div>
 <script type="module" src="js/footer.js"></script>

@@ -18,7 +18,7 @@ const ZONA = "America/Puerto_Rico";
 const ACENTO = "#3ea6c4";
 
 // Avisos del NWS que importan en la playa. nivel 3 = no meterse al agua; 2 = aviso fuerte; 1 = informativo.
-const AVISOS = [
+export const AVISOS = [
   { clave: "tsunami", regex: /tsunami/i, nivel: 3 },
   { clave: "huracan", regex: /hurricane|storm surge/i, nivel: 3 },
   { clave: "tormentaTropical", regex: /tropical storm/i, nivel: 3 },
@@ -35,7 +35,7 @@ const AVISOS = [
 // Zona oficial de pronóstico del NWS por municipio costero. El punto de la playa
 // suele caer en el agua (zona marina), así que sin esto se perderían avisos de
 // playa como el de corrientes peligrosas, que el NWS emite por zona de tierra.
-const ZONA_NWS = {
+export const ZONA_NWS = {
   "San Juan": "PRZ001", "Carolina": "PRZ001", "Toa Baja": "PRZ001", "Cataño": "PRZ001",
   "Loíza": "PRZ002", "Río Grande": "PRZ002", "Luquillo": "PRZ002", "Fajardo": "PRZ002",
   "Ceiba": "PRZ002", "Naguabo": "PRZ002", "Humacao": "PRZ002",
@@ -119,7 +119,7 @@ function formatoDiaHora(iso) {
 }
 
 // Código de tiempo de la OMM (Open-Meteo) → clave de texto + icono
-function cielo(code, deDia) {
+export function cielo(code, deDia) {
   const c = Number(code);
   if (c >= 95) return { clave: "tormenta", icono: "fa-solid fa-cloud-bolt" };
   if (c >= 80) return { clave: "aguaceros", icono: "fa-solid fa-cloud-showers-heavy" };
@@ -215,7 +215,7 @@ async function obtenerAvisos(lat, lon, municipio) {
 // ---------- reglas ----------
 // ¿La ficha dice que el agua es protegida/tranquila? El modelo de olas es mar afuera,
 // así que en bahías y piscinas naturales el agua llega mucho más calmada.
-function aguaProtegida(playa) {
+export function aguaProtegida(playa) {
   const tipo = String(playa?.tipo_agua || "");
   if (/movid|picad|fuerte|brava|olas/i.test(tipo)) return false;
   return /tranquil|calm|pl[aá]cid|mans|quiet|protegid|piscina|bah[ií]a|laguna|llana/i.test(tipo);
@@ -234,7 +234,7 @@ function proximaLluvia(tiempo) {
 }
 
 // Veredicto por actividad: "buena" | "precaucion" | "no" + motivo (clave i18n)
-function evaluarActividades(playa, { mar, tiempo, avisos }) {
+export function evaluarActividades(playa, { mar, tiempo, avisos }) {
   const lista = [];
   if (playa?.nadar) lista.push("nadar");
   if (playa?.surfear) lista.push("surfear");
@@ -484,3 +484,95 @@ export async function renderEstadoPlaya(contenedor, playa) {
 window.addEventListener("lang:changed", () => {
   if (ultimo) pintar(ultimo.contenedor, ultimo.playa, ultimo.datos);
 });
+
+// ---------- versión en lote (listado de playas) ----------
+// Con 3 consultas trae el estado de muchas playas a la vez: tiempo y olas de
+// Open-Meteo (varias coordenadas por consulta) y todos los avisos del NWS para
+// Puerto Rico, que se reparten por zona según el municipio.
+const LOTE_MAX = 50;
+
+function partes(lista, n) {
+  const out = [];
+  for (let i = 0; i < lista.length; i += n) out.push(lista.slice(i, i + n));
+  return out;
+}
+
+async function lotePronostico(grupo) {
+  const lat = grupo.map((p) => Number(p.latitud).toFixed(4)).join(",");
+  const lon = grupo.map((p) => Number(p.longitud).toFixed(4)).join(",");
+  const [tiempo, mar] = await Promise.allSettled([
+    pedirJSON(
+      `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +
+      `&current=temperature_2m,weather_code,is_day,precipitation,wind_speed_10m,wind_gusts_10m` +
+      `&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=${encodeURIComponent(ZONA)}`
+    ),
+    pedirJSON(
+      `https://marine-api.open-meteo.com/v1/marine?latitude=${lat}&longitude=${lon}` +
+      `&current=wave_height,wave_period&cell_selection=sea&timezone=${encodeURIComponent(ZONA)}`
+    ),
+  ]);
+  const comoLista = (r) => (r.status === "fulfilled" ? (Array.isArray(r.value) ? r.value : [r.value]) : []);
+  return { tiempo: comoLista(tiempo), mar: comoLista(mar) };
+}
+
+/**
+ * Devuelve un Map id → { mar, tiempo, avisos } para las playas dadas.
+ * Lo que no llegue queda en null; nunca lanza error.
+ */
+export async function resumirPlayas(playas) {
+  const conCoords = (playas || []).filter(
+    (p) => p?.id != null && Number.isFinite(Number(p.latitud)) && Number.isFinite(Number(p.longitud))
+  );
+  const resultado = new Map();
+  if (!conCoords.length) return resultado;
+
+  const [lotes, nws] = await Promise.all([
+    Promise.all(partes(conCoords, LOTE_MAX).map(lotePronostico)),
+    pedirJSON("https://api.weather.gov/alerts/active?area=PR", { headers: { Accept: "application/geo+json" } }).catch(() => null),
+  ]);
+
+  // Avisos por zona NWS (PRZ001…)
+  const avisosPorZona = new Map();
+  for (const f of nws?.features || []) {
+    const evento = f?.properties?.event || "";
+    const tipo = AVISOS.find((a) => a.regex.test(evento));
+    if (!tipo) continue;
+    for (const z of f.properties.affectedZones || []) {
+      const zona = String(z).split("/").pop();
+      const lista = avisosPorZona.get(zona) || [];
+      if (!lista.some((a) => a.clave === tipo.clave)) {
+        lista.push({ ...tipo, evento, hasta: f.properties.ends || f.properties.expires || null });
+      }
+      avisosPorZona.set(zona, lista);
+    }
+  }
+
+  let i = 0;
+  for (const lote of lotes) {
+    for (let k = 0; k < Math.min(LOTE_MAX, conCoords.length - i); k++) {
+      const playa = conCoords[i + k];
+      const c = lote.tiempo[k]?.current;
+      const m = lote.mar[k]?.current;
+      const altura = Number(m?.wave_height);
+      const tiempo = c
+        ? {
+            hora: c.time,
+            temp: Number(c.temperature_2m),
+            code: Number(c.weather_code),
+            deDia: c.is_day === 1,
+            lluviaAhora: Number(c.precipitation) > 0.05 || esLluvia(c.weather_code),
+            viento: Number(c.wind_speed_10m),
+            rafagas: Number(c.wind_gusts_10m),
+          }
+        : null;
+      const mar = Number.isFinite(altura)
+        ? { pies: altura * 3.281, periodo: Number.isFinite(Number(m.wave_period)) ? Number(m.wave_period) : null }
+        : null;
+      const zona = ZONA_NWS[String(playa.municipio || "").trim()];
+      const avisos = (avisosPorZona.get(zona) || []).slice().sort((a, b) => b.nivel - a.nivel);
+      resultado.set(playa.id, { mar, tiempo, avisos, avisosOk: Boolean(nws) });
+    }
+    i += LOTE_MAX;
+  }
+  return resultado;
+}
