@@ -54,13 +54,13 @@ function actividadesDe(playa) {
 
 function chip(act, estado = "neutro", motivo = "") {
   const e = ESTILO[estado] || ESTILO.neutro;
-  const c = el("span", "chip-actividad inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold leading-tight");
+  const c = el("span", "chip-actividad inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[13px] font-semibold leading-tight");
   c.style.background = e.fondo;
   c.style.borderColor = e.borde;
   c.style.color = e.texto;
   c.dataset.act = act;
   if (motivo) c.title = motivo;
-  c.append(icono(`${ACT[act].icono} text-[11px]`), document.createTextNode(t(ACT[act].etiqueta)));
+  c.append(icono(`${ACT[act].icono} text-[13px]`), document.createTextNode(t(ACT[act].etiqueta)));
   return c;
 }
 
@@ -72,7 +72,7 @@ export function crearTarjetaPlaya(playa, { favorito = false } = {}) {
   card.dataset.playaId = String(playa.id);
 
   // Foto
-  const foto = el("div", "relative w-full h-32 overflow-hidden bg-gray-200");
+  const foto = el("div", "relative w-full h-36 overflow-hidden bg-gray-200");
   const img = el("img", "imagen w-full h-full object-cover");
   img.alt = playa?.nombre || "";
   img.loading = "lazy";
@@ -84,26 +84,26 @@ export function crearTarjetaPlaya(playa, { favorito = false } = {}) {
   sombra.style.zIndex = "2";
   foto.appendChild(sombra);
 
-  const clima = el("div", "clima-foto hidden absolute left-2 bottom-1.5 flex items-center gap-1 text-white text-xs font-semibold");
+  const clima = el("div", "clima-foto hidden absolute left-2 bottom-1.5 flex items-center gap-1 text-white text-base font-semibold");
   clima.style.zIndex = "3";
   clima.style.textShadow = "0 1px 3px rgba(0,0,0,.7)";
   foto.appendChild(clima);
 
-  const pill = el("span", "estado-pill hidden absolute left-2 top-2 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold text-white shadow");
+  const pill = el("span", "estado-pill hidden absolute left-2 top-2 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold text-white shadow");
   pill.style.zIndex = "3";
   foto.appendChild(pill);
 
   if (favorito) {
-    const fav = el("div", "absolute top-2 right-2 w-7 h-7 bg-white rounded-full shadow flex items-center justify-center");
+    const fav = el("div", "absolute top-2 right-2 w-8 h-8 bg-white rounded-full shadow flex items-center justify-center");
     fav.style.zIndex = "3";
-    fav.appendChild(icono("fas fa-heart text-red-600 text-xs"));
+    fav.appendChild(icono("fas fa-heart text-red-600 text-sm"));
     foto.appendChild(fav);
   }
   card.appendChild(foto);
 
   // Cuerpo
   const cuerpo = el("div", "p-3 flex flex-col items-center text-center gap-1.5 flex-1");
-  const nombre = el("h2", "nombre text-[15px] font-semibold text-gray-900 leading-tight", playa?.nombre || "");
+  const nombre = el("h2", "nombre text-lg font-semibold text-gray-900 leading-tight", playa?.nombre || "");
   nombre.style.display = "-webkit-box";
   nombre.style.webkitLineClamp = "2";
   nombre.style.webkitBoxOrient = "vertical";
@@ -112,15 +112,15 @@ export function crearTarjetaPlaya(playa, { favorito = false } = {}) {
   cuerpo.appendChild(nombre);
 
   if (playa?.municipio) {
-    const muni = el("p", "flex items-center justify-center gap-1 text-xs text-[#3ea6c4] font-medium");
+    const muni = el("p", "flex items-center justify-center gap-1 text-sm text-[#3ea6c4] font-medium");
     muni.append(icono("fas fa-map-pin"), el("span", "municipio", playa.municipio));
     cuerpo.appendChild(muni);
   }
 
   // Se llena con pintarEstadoTarjeta(): solo lo que se puede recomendar ahora
-  cuerpo.appendChild(el("div", "actividades flex flex-wrap justify-center gap-1 min-h-[22px]"));
+  cuerpo.appendChild(el("div", "actividades flex flex-wrap justify-center gap-1.5 min-h-[28px]"));
 
-  cuerpo.appendChild(el("div", "icon-transporte mt-auto pt-1 text-xs text-[#9c9c9c] flex justify-center"));
+  cuerpo.appendChild(el("div", "icon-transporte mt-auto pt-1 text-sm text-[#9c9c9c] flex justify-center"));
   card.appendChild(cuerpo);
 
   card.addEventListener("click", () => {
@@ -140,7 +140,7 @@ export function pintarEstadoTarjeta(card, playa, datos) {
   const clima = card.querySelector(".clima-foto");
   if (clima && tiempo && Number.isFinite(tiempo.temp)) {
     const ci = cielo(tiempo.code, tiempo.deDia);
-    clima.replaceChildren(icono(`${ci.icono} text-sm`), document.createTextNode(`${Math.round(tiempo.temp)}°F`));
+    clima.replaceChildren(icono(`${ci.icono} text-base`), document.createTextNode(`${Math.round(tiempo.temp)}°F`));
     clima.title = t(`estadoPlaya.cielo.${ci.clave}`);
     clima.classList.remove("hidden");
   }
@@ -163,7 +163,7 @@ export function pintarEstadoTarjeta(card, playa, datos) {
     }
     if (clave) {
       pill.style.background = color;
-      pill.replaceChildren(icono(`${ico} text-[10px]`), document.createTextNode(t(`estadoPlaya.pill.${clave}`)));
+      pill.replaceChildren(icono(`${ico} text-xs`), document.createTextNode(t(`estadoPlaya.pill.${clave}`)));
       pill.classList.remove("hidden");
     }
   }
@@ -182,9 +182,9 @@ export function pintarEstadoTarjeta(card, playa, datos) {
       wrap.replaceChildren(...recomendables.map((v) => chip(v.act, v.estado, t(`estadoPlaya.${v.motivo}`))));
     } else {
       const noche = tiempo && !tiempo.deDia;
-      const nota = el("span", "inline-flex items-center gap-1 text-[11px] font-medium text-gray-500");
+      const nota = el("span", "inline-flex items-center gap-1 text-[13px] font-medium text-gray-500");
       nota.append(
-        icono(noche ? "fa-solid fa-moon text-[11px]" : "fa-solid fa-circle-info text-[11px]"),
+        icono(noche ? "fa-solid fa-moon text-[13px]" : "fa-solid fa-circle-info text-[13px]"),
         document.createTextNode(t(noche ? "estadoPlaya.tarjeta.deNoche" : "estadoPlaya.tarjeta.noRecomendada"))
       );
       wrap.replaceChildren(nota);
