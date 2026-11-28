@@ -2249,7 +2249,7 @@ function actualizarTarjetaDOM(id, { tiempoTexto }) {
   if (tiempoNuevo) {
     const valido = tiempoTexto && !/^n\/?d$/i.test(String(tiempoTexto).trim());
     const corto = String(tiempoTexto || '').replace(/^a\s+/i, '').replace(/\s*minutos?/i, ' min').replace(/\s*horas?/i, ' h').replace(/\s+y\s+/i, ' ').trim();
-    tiempoNuevo.querySelector('[data-tiempo-texto]').textContent = valido ? `a ${corto} aprox` : '';
+    tiempoNuevo.querySelector('[data-tiempo-texto]').textContent = valido ? interpolate(t('tiempo.aprox'), { t: corto }) : '';
     tiempoNuevo.classList.toggle('hidden', !valido);
     return;
   }

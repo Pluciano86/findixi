@@ -461,6 +461,7 @@ def sync() -> int:
 
     temp_to_real_event_id: Dict[int, int] = {}
     skipped_non_event = 0
+    descartes_sync: List[dict] = []
     skipped_non_pr = 0
     sedes_sin_localidad_generica = 0
     sedes_sin_localidad_non_pr = 0
@@ -482,6 +483,7 @@ def sync() -> int:
         )
         if non_event_reason:
             skipped_non_event += 1
+            descartes_sync.append({"url": url_evento, "nombre": clean(row.get("nombre")), "motivo": f"no_evento: {non_event_reason}"})
             continue
         if has_explicit_non_pr_marker(
             clean(row.get("nombre")),
@@ -490,6 +492,7 @@ def sync() -> int:
             clean(row.get("direccion")),
         ):
             skipped_non_pr += 1
+            descartes_sync.append({"url": url_evento, "nombre": clean(row.get("nombre")), "motivo": "fuera_de_pr"})
             continue
         url_key = url_evento.lower()
         source_event_id = clean(row.get("source_event_id"))
@@ -747,6 +750,15 @@ def sync() -> int:
     if boleterias_payload:
         sb.insert("eventos_boleterias", boleterias_payload, returning=False)
 
+    try:
+        _desc_path = repo_root / EXPORT_DIR / "descartes_sync_pietix.csv"
+        _desc_path.parent.mkdir(parents=True, exist_ok=True)
+        with _desc_path.open("w", newline="", encoding="utf-8") as _fh:
+            _w = csv.DictWriter(_fh, fieldnames=["url", "nombre", "motivo"])
+            _w.writeheader()
+            _w.writerows(descartes_sync)
+    except Exception as _exc:  # el registro nunca debe tumbar el sync
+        print(f"[sync_pietix] WARNING no se pudo guardar descartes: {_exc}")
     print(f"[sync_pietix] eventos_upsert: {len(temp_to_real_event_id)}")
     print(f"[sync_pietix] eventos_descartados_no_evento: {skipped_non_event}")
     print(f"[sync_pietix] eventos_descartados_no_pr: {skipped_non_pr}")

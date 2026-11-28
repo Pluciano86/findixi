@@ -124,11 +124,11 @@ function formatearTiempoVehiculoEvento(minutosCrudos = null) {
 function tiempoAproxEvento(minutos) {
   const total = Math.max(1, Math.round(Number(minutos)));
   const lang = (getLang?.() || localStorage.getItem('lang') || 'es').toLowerCase().split('-')[0];
-  if (lang !== 'es') return formatearTiempoVehiculoEvento(total);
-  if (total < 60) return `a ${total} min aprox`;
+  void lang;
   const h = Math.floor(total / 60);
   const m = total % 60;
-  return m ? `a ${h} h ${m} min aprox` : `a ${h} h aprox`;
+  const corto = total < 60 ? `${total} min` : (m ? `${h} h ${m} min` : `${h} h`);
+  return t('tiempo.aprox', { t: corto });
 }
 
 // Fecha corta: "Sáb 28 nov"
@@ -141,7 +141,11 @@ function fechaLocal(fechaISO = '') {
 }
 function fechaCorta(fechaISO = '') {
   const f = fechaLocal(fechaISO);
-  return f ? `${DIAS_CORTOS[f.getDay()]} ${f.getDate()} ${MESES_CORTOS[f.getMonth()]}` : '';
+  if (!f) return '';
+  const lang = (getLang?.() || 'es').toLowerCase().split('-')[0];
+  if (lang === 'es') return `${DIAS_CORTOS[f.getDay()]} ${f.getDate()} ${MESES_CORTOS[f.getMonth()]}`;
+  try { return new Intl.DateTimeFormat(lang, { weekday: 'short', day: 'numeric', month: 'short' }).format(f); }
+  catch { return `${DIAS_CORTOS[f.getDay()]} ${f.getDate()} ${MESES_CORTOS[f.getMonth()]}`; }
 }
 function horaCorta(horaStr = '') {
   const txt = formatearHora(horaStr);
@@ -152,8 +156,8 @@ function etiquetaDia(fechaISO = '') {
   if (!f) return '';
   const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
   const diff = Math.round((f - hoy) / 86400000);
-  if (diff === 0) return '<span class="rounded-full bg-green-600 px-2 py-0.5 text-[10px] font-bold uppercase text-white">Hoy</span>';
-  if (diff === 1) return '<span class="rounded-full bg-[#3ea6c4] px-2 py-0.5 text-[10px] font-bold uppercase text-white">Mañana</span>';
+  if (diff === 0) return `<span class="rounded-full bg-green-600 px-2 py-0.5 text-[10px] font-bold uppercase text-white">${t('ev.hoy')}</span>`;
+  if (diff === 1) return `<span class="rounded-full bg-[#3ea6c4] px-2 py-0.5 text-[10px] font-bold uppercase text-white">${t('ev.manana')}</span>`;
   return '';
 }
 
@@ -719,9 +723,12 @@ async function cargarEvento() {
       const f = fechaLocal(fechaItem.fecha);
       const DIAS_LARGOS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
       const MESES_LARGOS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
-      cuandoDiaSemanaEl.textContent = f ? DIAS_LARGOS[f.getDay()] : '';
+      const langF = (getLang?.() || 'es').toLowerCase().split('-')[0];
+      const fmtIdioma = (opts) => { try { return new Intl.DateTimeFormat(langF, opts).format(f); } catch { return ''; } };
+      const esEs = langF === 'es';
+      cuandoDiaSemanaEl.textContent = f ? (esEs ? DIAS_LARGOS[f.getDay()] : fmtIdioma({ weekday: 'long' })) : '';
       cuandoDiaNumEl.textContent = f ? String(f.getDate()) : '';
-      cuandoMesEl.textContent = f ? MESES_LARGOS[f.getMonth()] : t('area.sinFecha');
+      cuandoMesEl.textContent = f ? (esEs ? MESES_LARGOS[f.getMonth()] : fmtIdioma({ month: 'long' })) : t('area.sinFecha');
       const hora = horaCorta(fechaItem.horainicio);
       cuandoHoraEl.innerHTML = hora ? `<i class="far fa-clock"></i>${hora}` : '';
       cuandoHoraEl.classList.toggle('hidden', !hora);
@@ -733,7 +740,7 @@ async function cargarEvento() {
 
     // Varias funciones: "+N fechas" en el cuadro de Cuándo, que baja a la lista
     if (fechas.length > 1) {
-      cuandoMasEl.innerHTML = `+${fechas.length - 1} ${fechas.length - 1 === 1 ? 'fecha' : 'fechas'} <i class="fas fa-chevron-down text-[10px]"></i>`;
+      cuandoMasEl.innerHTML = `${t(fechas.length - 1 === 1 ? 'ev.masFecha' : 'ev.masFechas', { n: fechas.length - 1 })} <i class="fas fa-chevron-down text-[10px]"></i>`;
       cuandoMasEl.classList.remove('hidden');
       proximasFechasSectionEl.classList.remove('hidden');
       cuandoTileEl?.addEventListener('click', scrollToProximasFechas);
@@ -782,7 +789,7 @@ async function cargarEvento() {
 
     const renderSelectorFechas = () => {
       if (!fechas.length) {
-        listaFechasEventoEl.innerHTML = `<li class="text-center text-slate-500">No hay fechas disponibles.</li>`;
+        listaFechasEventoEl.innerHTML = `<li class="text-center text-slate-500">${t('ev.sinFechas')}</li>`;
         return;
       }
 
@@ -829,27 +836,27 @@ async function cargarEvento() {
     const montoMatch = String(precioBoletos || '').match(/\$?\s*([\d,]+)(?:\.(\d{1,2}))?/);
     const grande = 'text-[44px] font-extrabold leading-none';
     if (esGratis) {
-      precioDesdeEl.textContent = 'Entrada';
-      precioTextoEl.textContent = 'Gratis';
+      precioDesdeEl.textContent = t('ev.entrada');
+      precioTextoEl.textContent = t('ev.gratis');
       precioTextoEl.className = `${grande} text-green-700 text-[38px]`;
       precioNotaEl.textContent = '';
       precioNotaEl.classList.add('hidden');
     } else if (precioBoletos && montoMatch) {
-      precioDesdeEl.textContent = /desde/i.test(precioBoletos) ? 'Desde' : 'Precio';
+      precioDesdeEl.textContent = /desde/i.test(precioBoletos) ? t('ev.desde') : t('ev.precio');
       const centavos = montoMatch[2] ? montoMatch[2].padEnd(2, '0') : '';
       precioTextoEl.innerHTML = `$${montoMatch[1]}${centavos && centavos !== '00' ? `<span class="text-[24px] align-top">.${centavos}</span>` : ''}`;
       precioTextoEl.className = `${grande} text-gray-900`;
-      precioNotaEl.textContent = 'por boleto';
+      precioNotaEl.textContent = t('ev.porBoleto');
       precioNotaEl.classList.remove('hidden');
     } else if (precioBoletos) {
-      precioDesdeEl.textContent = 'Precio';
+      precioDesdeEl.textContent = t('ev.precio');
       precioTextoEl.textContent = precioBoletos;
       precioTextoEl.className = 'text-[20px] font-bold leading-tight text-gray-900';
       precioNotaEl.textContent = '';
       precioNotaEl.classList.add('hidden');
     } else {
-      precioDesdeEl.textContent = 'Precio';
-      precioTextoEl.textContent = 'No confirmado';
+      precioDesdeEl.textContent = t('ev.precio');
+      precioTextoEl.textContent = t('ev.noConfirmado');
       precioTextoEl.className = 'text-[20px] font-bold leading-tight text-gray-400';
       precioNotaEl.textContent = '';
       precioNotaEl.classList.add('hidden');
@@ -870,7 +877,7 @@ async function cargarEvento() {
       precioBoleteriaEl.classList.add('hidden');
     } else {
       btnComprarBoletosEl.href = boleterias[0].url_evento;
-      btnComprarTextoEl.textContent = esGratis ? 'Reservar entrada' : 'Comprar boletos';
+      btnComprarTextoEl.textContent = esGratis ? t('ev.reservar') : t('ev.comprarBoletos');
       btnComprarBoletosEl.classList.remove('hidden');
       btnComprarBoletosEl.classList.add('flex');
       precioBoleteriaEl.innerHTML = boleterias
@@ -919,7 +926,7 @@ async function cargarEvento() {
     })();
   } catch (error) {
     console.error('Error cargando perfil de evento:', error);
-    nombreEventoEl.textContent = 'No pudimos cargar este evento';
+    nombreEventoEl.textContent = t('ev.noCargar');
     descripcionEventoEl.textContent = 'Intenta nuevamente en unos segundos.';
     listaFechasEventoEl.innerHTML = '';
     boletosLinksEl.innerHTML = '';

@@ -48,7 +48,7 @@
       <input
         type="text"
         id="busquedaNombre"
-        placeholder="Buscar evento o artista"
+        placeholder="Buscar evento o artista" data-i18n-placeholder="ev.buscar"
         class="w-full pl-11 pr-4 py-2.5 rounded-full border border-[#d7edf3] bg-white text-[16px] focus:outline-none focus:ring-2 focus:ring-[#3ea6c4]" />
     </div>
 
@@ -56,7 +56,7 @@
     <div class="relative">
       <i class="fas fa-location-dot absolute left-4 top-1/2 -translate-y-1/2 text-[#3ea6c4] pointer-events-none"></i>
       <select id="filtroMunicipio" class="w-full appearance-none pl-10 pr-10 py-2.5 rounded-full border border-[#d7edf3] bg-white text-[15px] font-semibold text-[#1e6f86] focus:outline-none focus:ring-2 focus:ring-[#3ea6c4]">
-        <option value="">Todo Puerto Rico</option>
+        <option value="" data-i18n="ev.todoPR">Todo Puerto Rico</option>
       </select>
       <i class="fas fa-chevron-down absolute right-4 top-1/2 -translate-y-1/2 text-[12px] text-[#1e6f86] pointer-events-none"></i>
     </div>
@@ -68,10 +68,10 @@
 
     <!-- Cuándo (una sola opción a la vez) + Gratis -->
     <div id="pillsPeriodo" class="grid grid-cols-4 gap-2">
-      <button type="button" data-periodo="hoy" class="pill-evento">Hoy</button>
-      <button type="button" data-periodo="proximos" class="pill-evento">Próximos</button>
-      <button type="button" data-periodo="mes" class="pill-evento">Este mes</button>
-      <button type="button" id="btnGratis" class="pill-evento"><i class="fas fa-gift text-[12px]"></i> Gratis</button>
+      <button type="button" data-periodo="hoy" class="pill-evento" data-i18n="ev.hoy">Hoy</button>
+      <button type="button" data-periodo="proximos" class="pill-evento" data-i18n="ev.proximos">Próximos</button>
+      <button type="button" data-periodo="mes" class="pill-evento" data-i18n="ev.esteMes">Este mes</button>
+      <button type="button" id="btnGratis" class="pill-evento"><i class="fas fa-gift text-[12px]"></i> <span data-i18n="ev.gratis">Gratis</span></button>
     </div>
 
     <!-- Boleterías -->

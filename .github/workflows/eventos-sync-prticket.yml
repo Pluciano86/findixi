@@ -35,19 +35,48 @@ jobs:
           test -n "$SUPABASE_SERVICE_ROLE_KEY" || (echo "Missing SUPABASE_SERVICE_ROLE_KEY secret" && exit 1)
 
       - name: Scrape PRticket
+        id: scrape_prticket
+        if: ${{ !cancelled() }}
+        continue-on-error: true
         run: python3 tools/scrapers/prticket/scrape_prticket.py
 
       - name: Sync PRticket to Supabase
+        id: sync_prticket
+        if: ${{ !cancelled() }}
+        continue-on-error: true
         run: python3 tools/scrapers/prticket/sync_prticket_to_supabase.py
 
       - name: Scrape Ticketera
+        id: scrape_ticketera
+        if: ${{ !cancelled() }}
+        continue-on-error: true
         run: python3 tools/scrapers/ticketera/scrape_ticketera.py
 
       - name: Sync Ticketera to Supabase
+        id: sync_ticketera
+        if: ${{ !cancelled() }}
+        continue-on-error: true
         run: python3 tools/scrapers/ticketera/sync_ticketera_to_supabase.py
 
       - name: Scrape Pietix
+        id: scrape_pietix
+        if: ${{ !cancelled() }}
+        continue-on-error: true
         run: python3 tools/scrapers/pietix/scrape_pietix.py
 
       - name: Sync Pietix to Supabase
+        id: sync_pietix
+        if: ${{ !cancelled() }}
+        continue-on-error: true
         run: python3 tools/scrapers/pietix/sync_pietix_to_supabase.py
+
+      - name: Chequeo de salud (avisa por correo si algo falla)
+        if: ${{ !cancelled() }}
+        env:
+          PASO_SCRAPE_PRTICKET: ${{ steps.scrape_prticket.outcome }}
+          PASO_SYNC_PRTICKET: ${{ steps.sync_prticket.outcome }}
+          PASO_SCRAPE_TICKETERA: ${{ steps.scrape_ticketera.outcome }}
+          PASO_SYNC_TICKETERA: ${{ steps.sync_ticketera.outcome }}
+          PASO_SCRAPE_PIETIX: ${{ steps.scrape_pietix.outcome }}
+          PASO_SYNC_PIETIX: ${{ steps.sync_pietix.outcome }}
+        run: python3 tools/scrapers/common/salud_sync.py

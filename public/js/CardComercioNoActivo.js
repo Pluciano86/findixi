@@ -1,4 +1,5 @@
 import { calcularTiempoEnVehiculo, formatearTelefonoDisplay, formatearTelefonoHref } from '../shared/utils.js';
+import { t } from './i18n.js';
 
 function resolveAppBase() {
   const isLocal = location.hostname === '127.0.0.1' || location.hostname === 'localhost';
@@ -114,7 +115,7 @@ export function cardComercioNoActivo(comercio) {
       <div data-info-card class="px-3 pb-3 flex flex-col items-center gap-1.5 flex-1">
         <p class="h-5 mt-1 flex items-center justify-center gap-1 text-sm font-medium whitespace-nowrap max-w-full">
           <span class="h-5 max-w-full inline-flex items-center gap-1 text-[#3ea6c4]"><i class="fas fa-map-pin shrink-0"></i><span class="truncate">${puebloSeguro}</span></span>
-          <span data-tiempo class="h-5 ${textoTiempoEstimado ? '' : 'hidden'} inline-flex items-center gap-1 text-[#9c9c9c] whitespace-nowrap"><i class="fas fa-car text-[12px]"></i><span data-tiempo-texto>a ${escapeTexto(textoTiempoEstimado)} aprox</span></span>
+          <span data-tiempo class="h-5 ${textoTiempoEstimado ? '' : 'hidden'} inline-flex items-center gap-1 text-[#9c9c9c] whitespace-nowrap"><i class="fas fa-car text-[12px]"></i><span data-tiempo-texto>${escapeTexto(t('tiempo.aprox', { t: textoTiempoEstimado }))}</span></span>
         </div>
 
         <a href="${reclamarPerfilUrl}" class="h-5 text-[12px] font-semibold text-[#1e6f86] underline leading-5">

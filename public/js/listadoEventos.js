@@ -5,6 +5,18 @@ import { supabase } from '../shared/supabaseClient.js';
 import { mostrarMensajeVacio, mostrarError, mostrarCargando } from './mensajesUI.js';
 import { createGlobalBannerElement, destroyCarousel } from './bannerCarousel.js';
 import { t, getLang } from './i18n.js';
+
+// Fecha corta por idioma: "Sáb 28 nov" en español; en otros idiomas usa el formato del idioma
+function fechaCortaIdioma(f, DIAS, MESES) {
+  const lang = (getLang?.() || 'es').toLowerCase().split('-')[0];
+  if (lang === 'es') return `${DIAS[f.getDay()]} ${f.getDate()} ${MESES[f.getMonth()]}`;
+  try {
+    return new Intl.DateTimeFormat(lang, { weekday: 'short', day: 'numeric', month: 'short' }).format(f);
+  } catch {
+    return `${DIAS[f.getDay()]} ${f.getDate()} ${MESES[f.getMonth()]}`;
+  }
+}
+
 import { toHorizontalEventImage, withVersion } from '../shared/eventoImage.js';
 import { EVENT_IMAGE_FOCUS_OVERRIDES } from '../shared/eventoImageFocusOverrides.js';
 
@@ -1025,13 +1037,13 @@ async function renderizarEventos() {
     const hoy0 = new Date(); hoy0.setHours(0, 0, 0, 0);
     const diffDias = fechaObj ? Math.round((fechaObj - hoy0) / 86400000) : null;
     const etiquetaDia = diffDias === 0
-      ? '<span class="shrink-0 rounded-full bg-green-600 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-white">Hoy</span>'
+      ? `<span class="shrink-0 rounded-full bg-green-600 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-white">${t('ev.hoy')}</span>`
       : diffDias === 1
-        ? '<span class="shrink-0 rounded-full bg-[#3ea6c4] px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-white">Mañana</span>'
+        ? `<span class="shrink-0 rounded-full bg-[#3ea6c4] px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-white">${t('ev.manana')}</span>`
         : '';
     const horaCorta = horaTexto ? String(horaTexto).replace(/\s*(am|pm)$/i, (m) => ` ${m.trim().toUpperCase()}`) : '';
     const fechaCorta = fechaObj
-      ? `${DIAS_CORTOS[fechaObj.getDay()]} ${fechaObj.getDate()} ${MESES_CORTOS[fechaObj.getMonth()]}${horaCorta ? ` · ${horaCorta}` : ''}`
+      ? `${fechaCortaIdioma(fechaObj, DIAS_CORTOS, MESES_CORTOS)}${horaCorta ? ` · ${horaCorta}` : ''}`
       : t('evento.sinFecha');
     const masFechas = mostrarMasFechas ? totalFechas - 1 : 0;
     const lugarTexto = [proxima?.lugar && proxima.lugar !== municipioPrincipal ? proxima.lugar : '', municipioPrincipal]
@@ -1040,10 +1052,10 @@ async function renderizarEventos() {
 
     // ---- Precio ----
     const precioHtml = evento.gratis
-      ? '<span class="font-bold text-green-700">Gratis</span>'
+      ? `<span class="font-bold text-green-700">${t('ev.gratis')}</span>`
       : precioBoletos
-        ? `<span class="text-slate-500">Boletos</span> <span class="font-bold text-[#1e6f86]">${precioBoletos}</span>`
-        : '<span class="text-slate-400">Precio no confirmado</span>';
+        ? `<span class="text-slate-500">${t('ev.boletos')}</span> <span class="font-bold text-[#1e6f86]">${precioBoletos}</span>`
+        : `<span class="text-slate-400">${t('ev.precioNoConfirmado')}</span>`;
 
     const div = document.createElement('div');
     div.className = 'bg-white rounded-2xl shadow-[0_2px_8px_rgba(15,23,42,0.10)] hover:shadow-lg transition overflow-hidden cursor-pointer flex flex-col border border-slate-100';
@@ -1063,7 +1075,7 @@ async function renderizarEventos() {
         <div class="flex items-center justify-center gap-2 text-[16px] font-semibold text-gray-800">
           ${etiquetaDia}
           <span><i class="far fa-calendar text-[#3ea6c4] mr-1"></i>${fechaCorta}</span>
-          ${masFechas ? `<span class="shrink-0 rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-semibold text-gray-600">+${masFechas} ${masFechas === 1 ? 'fecha' : 'fechas'}</span>` : ''}
+          ${masFechas ? `<span class="shrink-0 rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-semibold text-gray-600">${t(masFechas === 1 ? 'ev.masFecha' : 'ev.masFechas', { n: masFechas })}</span>` : ''}
         </div>
         <div class="flex items-center justify-center gap-2 max-w-full text-[15px] font-medium text-[#3ea6c4]">
           <i class="fas fa-map-pin shrink-0"></i>
@@ -1139,9 +1151,9 @@ async function cargarFiltros() {
     .map((a) => `<option value="a:${a.idArea}">${esc(a.nombre)}</option>`)
     .join('');
   const opcionesMunis = (muni || []).map((m) => `<option value="${m.id}">${esc(m.nombre)}</option>`).join('');
-  filtroMunicipio.innerHTML = `<option value="">Todo Puerto Rico</option>`
-    + (opcionesAreas ? `<optgroup label="Áreas">${opcionesAreas}</optgroup>` : '')
-    + `<optgroup label="Municipios">${opcionesMunis}</optgroup>`;
+  filtroMunicipio.innerHTML = `<option value="">${t('ev.todoPR')}</option>`
+    + (opcionesAreas ? `<optgroup label="${t('ev.areas')}">${opcionesAreas}</optgroup>` : '')
+    + `<optgroup label="${t('ev.municipios')}">${opcionesMunis}</optgroup>`;
 
   await cargarCategorias();
 }
@@ -1184,8 +1196,8 @@ function renderChipsCategorias() {
   const ids = categoriasConEventos();
   // la activa siempre visible, justo después de "Todas"
   const orden = actual && ids.includes(actual) ? [actual, ...ids.filter((id) => id !== actual)] : ids;
-  const todas = chipCategoriaHtml('', t('eventos.todasCategorias') === 'eventos.todasCategorias' ? 'Todas' : 'Todas', '', !actual);
-  const verMas = `<button type="button" data-vermas="1" class="chip-cat-evento"><i class="fas fa-sliders text-[12px]"></i>Ver más</button>`;
+  const todas = chipCategoriaHtml('', t('ev.todas'), '', !actual);
+  const verMas = `<button type="button" data-vermas="1" class="chip-cat-evento"><i class="fas fa-sliders text-[12px]"></i>${t('ev.verMas')}</button>`;
   chipsCategoriasEl.innerHTML = todas;
   const anchoMax = chipsCategoriasEl.clientWidth;
   // medir cuántas caben dejando espacio para "Ver más"
@@ -1242,12 +1254,12 @@ function abrirHojaCategorias() {
   hoja.innerHTML = `
     <div class="w-full max-w-md bg-white rounded-t-3xl shadow-xl p-4 pb-6 max-h-[75vh] overflow-y-auto" role="dialog" aria-modal="true">
       <div class="flex items-center justify-between mb-2">
-        <h2 class="text-lg font-semibold text-gray-900">Categorías</h2>
-        <button type="button" data-cerrar class="w-9 h-9 rounded-full bg-gray-100 text-gray-600 flex items-center justify-center" aria-label="Cerrar">
+        <h2 class="text-lg font-semibold text-gray-900">${t('ev.categorias')}</h2>
+        <button type="button" data-cerrar class="w-9 h-9 rounded-full bg-gray-100 text-gray-600 flex items-center justify-center" aria-label="${t('ev.cerrar')}">
           <i class="fa-solid fa-xmark" aria-hidden="true"></i>
         </button>
       </div>
-      ${fila('', 'Todas', 'fa-border-all', eventos.length)}
+      ${fila('', t('ev.todas'), 'fa-border-all', eventos.length)}
       ${categoriasConEventos().map((id) => fila(id, categorias[id].nombre, categorias[id].icono, conteo[id] || 0)).join('')}
     </div>`;
   hoja.addEventListener('click', (e) => {
@@ -1289,6 +1301,13 @@ btnGratis.addEventListener('click', () => {
 });
 
 window.addEventListener('lang:changed', async () => {
+  if (filtroMunicipio) {
+    const primera = filtroMunicipio.querySelector('option[value=""]');
+    if (primera) primera.textContent = t('ev.todoPR');
+    const grupos = filtroMunicipio.querySelectorAll('optgroup');
+    if (grupos.length === 2) { grupos[0].label = t('ev.areas'); grupos[1].label = t('ev.municipios'); }
+    else if (grupos.length === 1) grupos[0].label = t('ev.municipios');
+  }
   await cargarCategorias();
   renderChipsCategorias();
   renderizarEventos();

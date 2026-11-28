@@ -198,7 +198,7 @@ export function cardComercio(comercio) {
 
       <div class="flex flex-col items-center gap-1 text-sm font-medium max-w-full">
         <span class="h-5 max-w-full inline-flex items-center gap-1 text-[#3ea6c4]"><i class="fas fa-map-pin shrink-0"></i><span class="truncate">${puebloSeguro}</span></span>
-        <span data-tiempo class="h-5 ${tiempoCorto ? '' : 'hidden'} inline-flex items-center gap-1 text-[#9c9c9c] whitespace-nowrap"><i class="fas fa-car text-[12px]"></i><span data-tiempo-texto>a ${escapeTexto(tiempoCorto)} aprox</span></span>
+        <span data-tiempo class="h-5 ${tiempoCorto ? '' : 'hidden'} inline-flex items-center gap-1 text-[#9c9c9c] whitespace-nowrap"><i class="fas fa-car text-[12px]"></i><span data-tiempo-texto>${escapeTexto(interpolate(t('tiempo.aprox'), { t: tiempoCorto }))}</span></span>
       </div>
 
       ${
