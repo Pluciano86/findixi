@@ -190,23 +190,11 @@ function inicializarSugerenciasLugar() {
 
 function actualizarDescripcion(nombre, descripcion) {
   const descripcionEl = document.getElementById('descripcionTexto');
-  const toggleBtn = document.getElementById('toggleDescripcion');
-  if (!descripcionEl || !toggleBtn) return;
-
+  if (!descripcionEl) return;
+  // Completa (sin "Ver toda la información"), como en el perfil de playas
   const texto = (descripcion || '').trim() || 'Descripción no disponible.';
-  descripcionEl.innerHTML = `
-    <span class="text-base leading-relaxed">
-      <span class="font-semibold">${nombre}</span>
-      <span class="font-light"> ${texto.replace(/\n/g, '<br>')}</span>
-    </span>
-  `;
-
-  let expandido = false;
-  toggleBtn.addEventListener('click', () => {
-    expandido = !expandido;
-    descripcionEl.classList.toggle('line-clamp-5', !expandido);
-    toggleBtn.textContent = expandido ? 'Ocultar información' : 'Ver toda la información';
-  });
+  descripcionEl.textContent = texto;
+  descripcionEl.classList.toggle('text-gray-500', !(descripcion || '').trim());
 }
 
 function pareceTextoEnIngles(texto = '') {
@@ -288,13 +276,23 @@ function renderAdmisionLugar(lugar) {
   const esGratisConfirmado = mensaje.toUpperCase() === 'GRATIS';
   const esGratisInferido = mensaje.toUpperCase().startsWith('GRATIS');
   const color = esGratisConfirmado ? 'text-green-600' : esGratisInferido ? 'text-amber-600' : 'text-gray-600';
-  precioEl.className = `flex items-center justify-center gap-2 px-4 text-base ${color}`;
-  precioEl.replaceChildren();
-  const icono = document.createElement('i');
-  icono.className = 'fas fa-ticket';
-  const texto = document.createElement('span');
-  texto.textContent = mensaje;
-  precioEl.append(icono, texto);
+  // El dato grande arriba; la aclaración ("Verificado…", "Confirma antes de ir") en letra pequeña
+  let [principal, ...resto] = String(mensaje || '').split(' · ');
+  // Solo el precio, sin paréntesis: "$3 (incluye el museo)" → "$3.00"
+  principal = principal.replace(/\s*\([^)]*\)\s*/g, ' ').trim();
+  principal = principal.replace(/\$\s?(\d+(?:\.\d+)?)/g, (_, n) => `$${Number(n).toFixed(2)}`);
+  // La nota pequeña solo con datos útiles (ej. "Menores de 16 gratis"), sin la fuente
+  resto = resto
+    .map((p) => p.replace(/\s*\([^)]*\)\s*/g, ' ').trim().replace(/\$\s?(\d+(?:\.\d+)?)/g, (_, n) => `$${Number(n).toFixed(2)}`))
+    .filter((p) => p && !/^verificad/i.test(p));
+  const colorFuerte = esGratisConfirmado ? 'text-green-600' : esGratisInferido ? 'text-amber-600' : 'text-gray-800';
+  precioEl.className = `text-lg font-bold leading-tight ${colorFuerte}`;
+  precioEl.textContent = esGratisConfirmado ? 'Gratis' : principal;
+  const nota = document.getElementById('precioNota');
+  if (nota) {
+    nota.textContent = resto.join(' · ');
+    nota.classList.toggle('hidden', !resto.length);
+  }
 }
 
 function renderFuenteLugar(lugar) {
@@ -371,6 +369,21 @@ function renderFuenteLugar(lugar) {
     }
     creditoImagenLugarEl.classList.toggle('hidden', !credito && !fuenteImagen);
   }
+}
+
+// Crédito de la foto encima de la imagen, como en playas
+function mostrarCreditoFotoLugar(lugar) {
+  const chip = document.getElementById('creditoFotoLugar');
+  if (!chip) return;
+  const credito = String(lugar?.imagen_credito || '').trim();
+  const tieneFoto = typeof lugar?.imagen === 'string' && lugar.imagen.trim() && !/imgagenLugarNoDisponible/i.test(lugar.imagen);
+  if (!credito || !tieneFoto) {
+    chip.classList.add('hidden');
+    return;
+  }
+  chip.textContent = `Foto: ${credito}`;
+  chip.title = chip.textContent;
+  chip.classList.remove('hidden');
 }
 
 async function sincronizarFavoritoLugar(lugarId) {
@@ -452,8 +465,7 @@ async function inicializarFavorito(lugarId) {
 function actualizarFavoritoUI(icono, texto) {
   if (!icono || !texto) return;
   if (lugarFavorito) {
-    console.log('Animando ícono de favoritos en lugar...');
-    icono.className = 'fas fa-heart text-xl text-red-500 animate-bounce transition-all duration-300 ease-in-out';
+    icono.className = 'fas fa-heart text-xl text-red-500 transition-all duration-300 ease-in-out';
     texto.textContent = 'En favoritos';
   } else {
     icono.className = 'far fa-heart text-xl transition-all duration-300 ease-in-out';
@@ -481,17 +493,12 @@ async function cargarCategoriasLugar(idLugar) {
     .filter(Boolean);
 }
 
-function renderCategorias(categorias = []) {
+function renderCategorias(categorias = [], municipio = '') {
   if (!categoriasEl) return;
-  categoriasEl.classList.remove('hidden');
-
-  if (!categorias.length) {
-    categoriasEl.textContent = '';
-    categoriasEl.classList.add('hidden');
-    return;
-  }
-
-  categoriasEl.textContent = categorias.join(', ');
+  // "Categoría – Municipio", como "Guánica – Costa Sur" en playas
+  const partes = [categorias[0], municipio].map((v) => String(v || '').trim()).filter(Boolean);
+  categoriasEl.textContent = partes.join(' – ');
+  categoriasEl.classList.toggle('hidden', !partes.length);
 }
 
 async function cargarPerfilLugar() {
@@ -573,7 +580,7 @@ async function cargarPerfilLugar() {
       lugar.categoria_principal,
       ...categoriasRelacionadas,
     ].map((categoria) => String(categoria || '').trim()).filter(Boolean))];
-    renderCategorias(categorias);
+    renderCategorias(categorias, lugar.municipio);
 
     renderAdmisionLugar(lugar);
 
@@ -617,6 +624,7 @@ async function cargarPerfilLugar() {
     actualizarDescripcion(lugar.nombre || 'Lugar', descripcionTraducida);
 
     await cargarGaleriaLugar(lugar.id, lugar.imagen);
+    mostrarCreditoFotoLugar(lugar);
     await renderHorariosLugar(lugar.id, lugar.nombre || 'Lugar', lugar);
     // Reportes de la gente (cerrado / horario o precio distinto); no se espera.
     renderReportesLugar(lugar.id, {

@@ -114,23 +114,30 @@ function actualizarResumenHorario({ estadoHorario, iconoEstado, textoEstado, tit
     blue: ['text-blue-600', 'text-blue-500'],
   };
   const [textoColor, iconoColor] = colores[color] || colores.gray;
+  // Sin la fuente debajo del estado ("Verificado nov 2026 (…)"): eso no le sirve al visitante aquí
+  const sinFuente = (txt) => String(txt || '').split(' · ').filter((p) => !/^verificad/i.test(p.trim())).join(' · ');
+  titulo = sinFuente(titulo);
+  detalle = sinFuente(detalle);
+  // Lo corto va grande ("Horario no confirmado"); lo demás pasa a la línea pequeña
+  const [tituloCorto, ...restoTitulo] = String(titulo || '').split(' · ');
+  if (restoTitulo.length) {
+    detalle = [restoTitulo.join(' · '), detalle && detalle !== titulo ? detalle : ''].filter(Boolean).join(' · ');
+    titulo = tituloCorto;
+  }
 
+  // Debajo del estado grande, solo la aclaración (ej. "Cierra a las 4:00 PM")
   if (estadoHorario) {
     estadoHorario.replaceChildren();
-    const principal = document.createElement('p');
-    principal.className = `text-lg font-semibold ${textoColor}`;
-    principal.textContent = titulo;
-    estadoHorario.appendChild(principal);
     if (detalle && detalle !== titulo) {
       const secundario = document.createElement('p');
-      secundario.className = 'text-sm text-gray-600 mt-1';
+      secundario.className = 'text-xs text-gray-500 leading-snug';
       secundario.textContent = detalle;
       estadoHorario.appendChild(secundario);
     }
   }
   if (iconoEstado && textoEstado) {
     iconoEstado.className = `fa-regular fa-clock ${iconoColor} text-2xl`;
-    textoEstado.className = `text-sm ${textoColor} font-medium text-center`;
+    textoEstado.className = `text-lg ${textoColor} font-bold leading-tight`;
     textoEstado.textContent = titulo;
   }
 }
@@ -143,7 +150,7 @@ export async function renderHorariosLugar(idLugar, nombreLugar = '', lugar = {})
   const textoEstado = document.querySelector('#estadoHorarioContainer p');
 
   if (tituloHorario) {
-    tituloHorario.textContent = `Horario de ${nombreLugar}`;
+    tituloHorario.textContent = 'Horario de la semana';
   }
 
   const { data: horarios, error } = await supabase
@@ -168,6 +175,7 @@ export async function renderHorariosLugar(idLugar, nombreLugar = '', lugar = {})
       color: temporalmenteCerrado ? 'orange' : 'gray',
     });
     if (tablaHorarios) tablaHorarios.innerHTML = '';
+    document.getElementById('bloqueSemana')?.classList.add('hidden');
     return;
   }
 
@@ -178,11 +186,9 @@ export async function renderHorariosLugar(idLugar, nombreLugar = '', lugar = {})
 
   if (abierto && cierre) {
     const minutosRestantes = minutosDesdeMedianoche(cierre) - minutosDesdeMedianoche(horaActual);
-    if (minutosRestantes <= 0) {
-      mensajeEstado = `Cierra a las ${formato12Horas(cierre)}`;
-    } else if (minutosRestantes <= 120) {
-      mensajeEstado = `Cierra a las ${formato12Horas(cierre)}`;
-    }
+    mensajeEstado = minutosRestantes > 0 && minutosRestantes <= 60
+      ? `Cierra pronto · a las ${formato12Horas(cierre)}`
+      : `Cierra a las ${formato12Horas(cierre)}`;
   } else if (hoyHorario && !hoyHorario.cerrado && !hoyHorario.cerradoTemporalmente && hoyHorario.apertura) {
     const aperturaMin = minutosDesdeMedianoche(hoyHorario.apertura.slice(0, 5));
     if (aperturaMin !== null && minutosDesdeMedianoche(horaActual) < aperturaMin) {
@@ -203,15 +209,11 @@ export async function renderHorariosLugar(idLugar, nombreLugar = '', lugar = {})
   if (temporalmenteCerrado) {
     tituloEstado = lugar.fe_mensaje_estado || 'Posiblemente cerrado temporalmente';
     colorEstado = 'orange';
-    detalleEstado = lugar.fe_mensaje_horario || mensajeEstado;
+    detalleEstado = 'Confirma antes de ir';
   } else if (nivel === 'tentativo') {
-    tituloEstado = abierto
-      ? 'Posiblemente abierto · No confirmado'
-      : 'Posiblemente cerrado · No confirmado';
+    tituloEstado = abierto ? 'Quizás abierto' : 'Quizás cerrado';
     colorEstado = 'amber';
-    detalleEstado = lugar.fe_mensaje_horario || mensajeEstado;
-  } else if (lugar?.fe_mensaje_horario) {
-    detalleEstado = lugar.fe_mensaje_horario;
+    detalleEstado = 'Horario no confirmado · Confirma antes de ir';
   }
 
   actualizarResumenHorario({
@@ -242,11 +244,9 @@ export async function renderHorariosLugar(idLugar, nombreLugar = '', lugar = {})
           : 'text-gray-700';
 
         return `
-          <div class="grid grid-cols-4 items-center text-[18px] ${baseClases} ${esHoy ? 'font-[500]' : 'font-[400]'} mb-2 rounded px-2 py-1">
-            <div class="text-left">${diasSemana[h.diaSemana]}:</div>
-            <div class="col-span-3 text-center sm:text-left">
-              ${cerrado ? 'Cerrado' : horarioTexto}
-            </div>
+          <div class="flex items-center justify-between gap-2 text-[14px] ${baseClases} ${esHoy ? 'font-semibold' : 'font-normal'} mb-1 rounded-lg px-2 py-1">
+            <span>${diasSemana[h.diaSemana]}</span>
+            <span class="text-right">${cerrado ? 'Cerrado' : horarioTexto}</span>
           </div>
         `;
       })

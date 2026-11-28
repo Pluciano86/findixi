@@ -8,9 +8,9 @@ const FUNCION = '/.netlify/functions/lugar-reportes';
 const ESPERA_MS = 6 * 3600 * 1000;
 
 const TIPOS = {
-  cerrado: { boton: 'Está cerrado', icono: 'fa-solid fa-door-closed', aviso: (n) => `${n === 1 ? '1 persona reportó' : `${n} personas reportaron`} que está cerrado` },
-  horario_distinto: { boton: 'El horario es otro', icono: 'fa-regular fa-clock', aviso: (n) => `${n === 1 ? '1 persona reportó' : `${n} personas reportaron`} que el horario es otro` },
-  precio_distinto: { boton: 'El precio es otro', icono: 'fa-solid fa-ticket', aviso: (n) => `${n === 1 ? '1 persona reportó' : `${n} personas reportaron`} que el precio es otro` },
+  cerrado: { boton: 'Está cerrado', corto: 'Cerrado', icono: 'fa-solid fa-door-closed', aviso: (n) => `${n === 1 ? '1 persona reportó' : `${n} personas reportaron`} que está cerrado` },
+  horario_distinto: { boton: 'El horario es otro', corto: 'Otro horario', icono: 'fa-regular fa-clock', aviso: (n) => `${n === 1 ? '1 persona reportó' : `${n} personas reportaron`} que el horario es otro` },
+  precio_distinto: { boton: 'El precio es otro', corto: 'Otro precio', icono: 'fa-solid fa-ticket', aviso: (n) => `${n === 1 ? '1 persona reportó' : `${n} personas reportaron`} que el precio es otro` },
 };
 
 function haceCuanto(iso) {
@@ -65,12 +65,14 @@ function pintarBotones(contenedor, idLugar, alReportar) {
   if (!contenedor) return;
   contenedor.replaceChildren();
   const titulo = el('p', 'text-sm font-medium text-gray-600 text-center mb-2', '¿Fuiste y algo es distinto? Avísanos');
-  const fila = el('div', 'flex flex-wrap justify-center gap-2');
+  // Los tres en una sola línea, del mismo ancho
+  const fila = el('div', 'grid grid-cols-3 gap-1.5');
   const gracias = el('p', 'hidden text-sm text-green-700 text-center mt-2', '¡Gracias! Lo vamos a verificar.');
   for (const [tipo, info] of Object.entries(TIPOS)) {
-    const b = el('button', 'inline-flex items-center gap-1.5 rounded-full border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50 disabled:opacity-50');
+    const b = el('button', 'w-full min-w-0 inline-flex items-center justify-center gap-1 rounded-full border border-[#d7edf3] bg-white px-1.5 py-1.5 text-[13px] font-medium text-[#1e6f86] whitespace-nowrap hover:bg-[#f4f9fb] disabled:opacity-50');
     b.type = 'button';
-    b.append(el('i', info.icono), el('span', '', info.boton));
+    b.append(el('i', `${info.icono} text-[12px]`), el('span', 'truncate', info.corto));
+    b.setAttribute('aria-label', info.boton);
     if (yaReportado(idLugar, tipo)) { b.disabled = true; b.title = 'Ya lo reportaste'; }
     b.addEventListener('click', async () => {
       b.disabled = true;

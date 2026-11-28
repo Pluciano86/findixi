@@ -176,7 +176,8 @@ export async function cargarGaleriaLugar(idLugar, imagenPrincipal = null) {
     const placeholder = document.createElement('img');
     placeholder.src = 'https://zgjaxanqfkweslkxtayt.supabase.co/storage/v1/object/public/findixi/imgagenLugarNoDisponible.jpg';
     placeholder.alt = 'Imagen no disponible';
-    placeholder.className = 'h-64 object-cover w-full';
+    placeholder.className = 'h-72 object-cover w-full';
+    placeholder.dataset.gcreditoAbajo = '40';
     galeriaContenedor.appendChild(placeholder);
     usarFotoGoogle(placeholder, 'l', idLugar, 1000);
     return;
@@ -188,7 +189,7 @@ export async function cargarGaleriaLugar(idLugar, imagenPrincipal = null) {
     const img = document.createElement('img');
     img.src = url;
     img.alt = 'Imagen del lugar';
-    img.className = 'h-64 object-cover w-full cursor-pointer snap-center transition-transform duration-500 ease-in-out';
+    img.className = 'h-72 object-cover w-full shrink-0 cursor-pointer snap-center transition-transform duration-500 ease-in-out';
     img.loading = 'lazy';
     img.addEventListener('click', () => abrirModal(index));
     galeriaContenedor.appendChild(img);
