@@ -159,7 +159,7 @@ export async function renderHorariosLugar(idLugar, nombreLugar = '', lugar = {})
   if (error || nivel === 'sin_datos') {
     const mensaje = temporalmenteCerrado
       ? (lugar.fe_mensaje_estado || 'Posiblemente cerrado temporalmente')
-      : (lugar.fe_mensaje_horario || 'Horario no identificado');
+      : (lugar.fe_mensaje_horario || 'Horario no confirmado · Confirma antes de ir');
     actualizarResumenHorario({
       estadoHorario,
       iconoEstado,

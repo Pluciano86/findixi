@@ -86,12 +86,12 @@ function formatPrecioListado(lugar) {
   }
   if (esLugarGratis(lugar)) return t('area.gratis');
   const raw = String(lugar?.precioEntrada || '').trim();
-  if (!raw) return 'Costo de entrada no identificado';
+  if (!raw) return 'Precio no confirmado';
   const numeric = Number(raw.replace(/[^0-9.-]/g, ''));
   if (Number.isFinite(numeric) && numeric > 0) {
     return numeric.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
   }
-  if (Number.isFinite(numeric) && numeric <= 0) return 'Costo de entrada no identificado';
+  if (Number.isFinite(numeric) && numeric <= 0) return 'Precio no confirmado';
   return raw;
 }
 
@@ -136,7 +136,7 @@ function resolverEstadoListado(lugar) {
       : { texto: 'Posiblemente cerrado · No confirmado', color: 'text-amber-600', icono: 'fa-regular fa-clock' };
   }
   return {
-    texto: lugar?.fe_mensaje_horario || 'Horario no identificado',
+    texto: lugar?.fe_mensaje_horario || 'Horario no confirmado',
     color: 'text-gray-500',
     icono: 'fa-regular fa-clock',
   };

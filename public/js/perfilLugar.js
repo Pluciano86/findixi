@@ -5,6 +5,7 @@ import { mostrarCercanosComida } from './cercanosComida.js';
 import { mostrarPlayasCercanas } from './playasCercanas.js';
 import { mostrarLugaresCercanos } from './lugaresCercanos.js';
 import { cargarGaleriaLugar } from './galeriaLugar.js';
+import { renderReportesLugar } from './reportesLugar.js';
 import { renderHorariosLugar } from './horariosLugar.js';
 
 const params = new URLSearchParams(window.location.search);
@@ -272,12 +273,12 @@ function mensajeAdmisionLugar(lugar) {
   const esGratis = [true, 'true', 1, '1'].includes(lugar?.gratis);
   if (esGratis) return 'GRATIS';
   const raw = String(lugar?.precioEntrada || '').trim();
-  if (!raw) return 'Costo de entrada no identificado';
+  if (!raw) return 'Precio no confirmado · Confirma antes de ir';
   const monto = Number(raw.replace(/[^0-9.-]/g, ''));
   if (Number.isFinite(monto) && monto > 0) {
     return monto.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
   }
-  if (Number.isFinite(monto)) return 'Costo de entrada no identificado';
+  if (Number.isFinite(monto)) return 'Precio no confirmado · Confirma antes de ir';
   return raw;
 }
 
@@ -617,6 +618,11 @@ async function cargarPerfilLugar() {
 
     await cargarGaleriaLugar(lugar.id, lugar.imagen);
     await renderHorariosLugar(lugar.id, lugar.nombre || 'Lugar', lugar);
+    // Reportes de la gente (cerrado / horario o precio distinto); no se espera.
+    renderReportesLugar(lugar.id, {
+      aviso: document.getElementById('avisoReportesLugar'),
+      botones: document.getElementById('botonesReportesLugar'),
+    });
 
     if (!lugar.activo) {
       if (estadoHorarioIcono) {
