@@ -436,6 +436,36 @@ window.addEventListener('resize', () => {
   requestAnimationFrame(syncToggleLabelsHeight);
 });
 
+// Mantiene el horario y los datos a la misma altura entre tarjetas de una misma fila
+// (por ejemplo cuando una tiene sucursal o el nombre ocupa dos líneas)
+function alinearTarjetasPorFila() {
+  if (!contenedorListado) return;
+  const infos = [...contenedorListado.querySelectorAll('[data-comercio-id] [data-info-card]')];
+  if (!infos.length) return;
+  infos.forEach((el) => { el.style.paddingTop = ''; });
+  const filas = new Map();
+  infos.forEach((el) => {
+    const card = el.closest('[data-comercio-id]');
+    const filaTop = Math.round(card.getBoundingClientRect().top + window.scrollY);
+    const top = el.getBoundingClientRect().top - card.getBoundingClientRect().top;
+    if (!filas.has(filaTop)) filas.set(filaTop, []);
+    filas.get(filaTop).push({ el, top });
+  });
+  filas.forEach((items) => {
+    const max = Math.max(...items.map((i) => i.top));
+    items.forEach(({ el, top }) => {
+      if (max - top > 0.5) el.style.paddingTop = `${max - top}px`;
+    });
+  });
+}
+
+function programarAlineacionTarjetas() {
+  requestAnimationFrame(alinearTarjetasPorFila);
+  document.fonts?.ready?.then(() => requestAnimationFrame(alinearTarjetasPorFila));
+}
+
+window.addEventListener('resize', programarAlineacionTarjetas);
+
 function setOrden(valor) {
   estado.filtros.orden = valor;
   const select = getElement('filtro-orden');
@@ -1884,6 +1914,7 @@ async function renderListado(lista = estado.lista, { omitRefinamiento = false, s
   }
 
   contenedorListado.appendChild(fragment);
+  programarAlineacionTarjetas();
   renderVerMasButton(estado.ultimoFetchCount === LIMITE_POR_PAGINA);
   await renderBannerInferior();
   if (!omitRefinamiento) {
@@ -2087,6 +2118,7 @@ async function mostrarSugerenciasCercanas({
         }
         contenedorListado.appendChild(card);
       });
+      programarAlineacionTarjetas();
     } else {
       const sinCercanos = document.createElement('p');
       sinCercanos.className = 'text-gray-600 mt-4 italic';

@@ -190,7 +190,7 @@ export function cardComercio(comercio) {
         : ''
     }
 
-    <div class="px-3 pb-3 flex flex-col items-center gap-1.5 flex-1">
+    <div data-info-card class="px-3 pb-3 flex flex-col items-center gap-1.5 flex-1">
       <p class="h-6 inline-flex items-center gap-1.5 text-[15px] font-semibold ${abiertoAhora ? 'text-green-700' : 'text-red-600'}">
         <i class="far fa-clock"></i>
         ${abiertoAhora ? t('card.abiertoAhora') : t('card.cerradoAhora')}
