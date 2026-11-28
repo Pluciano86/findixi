@@ -1,6 +1,14 @@
 const norm=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
 export const approvedPlaceStatuses=['verificado_fuente_aprobada','verificado_mencion_municipal'];
 export function approvedPlace(p){return p.activo===true&&p.fuente_aprobada===true&&approvedPlaceStatuses.includes(p.verification_status)&&p.cerradoTemporalmente!==true&&p.estado_operativo!=='temporarily_closed';}
+// Lugar sin fuente aprobada que FE igual puede recomendar: activo, visible, con ubicación y una
+// descripción real, y sin cierre conocido. Su horario y precio salen "sin confirmar" (placeEvidence).
+export function recommendablePlace(p){
+ const lat=Number(p.latitud),lon=Number(p.longitud);
+ return p.activo===true&&p.visible_publico!==false&&p.cerradoTemporalmente!==true
+  &&!['temporarily_closed','closed_permanently','permanently_closed'].includes(p.estado_operativo)
+  &&Number.isFinite(lat)&&Number.isFinite(lon)&&String(p.descripcion||'').trim().length>=40;
+}
 export function confirmedPlaceField(p,field){
  const certainty=norm(p[field]);
  return p.fuente_aprobada===true&&!/inferid|desconocid|unknown|legacy|no.identificad|no.confirmad|conflicto|diferencia|difiere|referencia|historico/.test(certainty)&&/municipal|operador|publicad/.test(certainty);

@@ -86,6 +86,23 @@ function card(c) {
   if (more) { const see = el('a', 'see', c.tipo === 'evento' && c.boleteria ? 'Boletos' : 'Ver'); see.href = more; if (!more.startsWith(window.location.origin)) { see.target = '_blank'; see.rel = 'noopener'; } actions.append(see); }
   foot.append(id, actions);
   a.append(foot);
+
+  // Toda la tarjeta abre el perfil en Findixi (comercio, lugar, playa o evento).
+  // Los botones de adentro (Cómo llegar, Boletos) siguen haciendo lo suyo.
+  const perfil = safeUrl(c.perfil, true);
+  if (perfil) {
+    a.classList.add('pv-card-link');
+    a.setAttribute('role', 'link');
+    a.setAttribute('tabindex', '0');
+    a.setAttribute('aria-label', c.nombre || 'Ver perfil');
+    const abrir = (ev) => {
+      if (ev.target.closest('a, button')) return;
+      ev.preventDefault();
+      window.location.href = perfil;
+    };
+    a.addEventListener('click', abrir);
+    a.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') abrir(ev); });
+  }
   return a;
 }
 

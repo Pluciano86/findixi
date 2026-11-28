@@ -39,3 +39,7 @@ body{margin:0;background:#121212;font-family:'Kanit',system-ui,sans-serif}
 #pv-send{width:52px;height:52px;border-radius:14px;border:0;background:#E9893A;color:#fff;font-size:20px;cursor:pointer;flex-shrink:0}
 #pv-send:disabled{opacity:.5;cursor:wait}
 :focus-visible{outline:3px solid #E9893A;outline-offset:2px}
+
+.pv-card-link{cursor:pointer;transition:transform .15s ease}
+.pv-card-link:active{transform:scale(.98)}
+.pv-card-link:focus-visible{outline:3px solid #3ea6c4;outline-offset:2px}

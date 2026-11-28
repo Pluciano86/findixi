@@ -177,15 +177,16 @@ export function createToolbox({ db, weatherKey = null, userLocation = null, know
       const scored = list.map((r) => {
         const match = args.texto ? textMatch(r, args.texto) : 1;
         const km = origin ? distanceKm(origin, r) : null;
-        return { r, match, score: match * 5 + (r.imagen ? 1 : 0) + (String(r.descripcion || '').length > 120 ? 1 : 0) + (Number.isFinite(km) ? 3 / (1 + km / 20) : 0) };
+        return { r, match, score: match * 5 + (r.verificado ? 1 : 0) + (r.imagen ? 1 : 0) + (String(r.descripcion || '').length > 120 ? 1 : 0) + (Number.isFinite(km) ? 3 / (1 + km / 20) : 0) };
       }).filter((s) => s.match > 0).sort((a, b) => b.score - a.score).slice(0, args.limite || 4);
-      if (!scored.length) return { resultados: [], nota: 'No encontré lugares verificados con esa búsqueda. El catálogo verificado todavía está creciendo.' };
+      if (!scored.length) return { resultados: [], nota: 'No encontré lugares con esa búsqueda. El catálogo todavía está creciendo.' };
       return {
         zona: scope?.label || null,
         resultados: scored.map(({ r }) => {
           const ref = remember(`lugar:${r.id}`, { ...placeCard(r), gratis: r.gratis, ...travel(r, origin) });
           return {
             ref, nombre: r.nombre, municipio: r.municipio, descripcion: trim(r.descripcion),
+            verificado: r.verificado ? 'sí' : 'no: info general; horario, precio y acceso sin confirmar',
             gratis: r.gratis ?? 'sin confirmar', precio_entrada: r.precioEntrada ?? null,
             horario: r.abiertoSiempre ? 'abierto siempre' : (r.horario ? trim(typeof r.horario === 'string' ? r.horario : JSON.stringify(r.horario), 200) : 'sin confirmar'),
             ...travel(r, origin),
@@ -281,7 +282,7 @@ export function createToolbox({ db, weatherKey = null, userLocation = null, know
         const row = (await loadPlaces(db)).find((r) => r.id === id);
         if (!row) return { error: 'no_encontrado' };
         remember(ref, placeCard(row));
-        return { nombre: row.nombre, municipio: row.municipio, descripcion: trim(row.descripcion, 900), telefono: row.telefono, gratis: row.gratis ?? 'sin confirmar', precio_entrada: row.precioEntrada ?? null, horario: row.horario ?? 'sin confirmar', abierto_siempre: row.abiertoSiempre ?? null, dato_consultado: row.fecha_consulta || null };
+        return { nombre: row.nombre, municipio: row.municipio, descripcion: trim(row.descripcion, 900), verificado: row.verificado ? 'sí' : 'no: info general; horario, precio y acceso sin confirmar', telefono: row.telefono, gratis: row.gratis ?? 'sin confirmar', precio_entrada: row.precioEntrada ?? null, horario: row.horario ?? 'sin confirmar', abierto_siempre: row.abiertoSiempre ?? null, dato_consultado: row.fecha_consulta || null };
       }
       if (tipo === 'evento') {
         const rows = selectEvents(await loadEvents(db), (await loadTowns(db)).towns, { municipio: null, terminos: [], categorias: [] }, today()).filter((e) => e.id === id);

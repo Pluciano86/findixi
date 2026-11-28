@@ -1,7 +1,7 @@
 // Read-only catalog access for the FE engine ("¿Pa' dónde vamos hoy?").
 // Catalogs are cached per warm function instance so a conversation turn does
 // not re-download thousands of rows. Nothing here writes to the database.
-import { approvedPlace, placeEvidence } from '../experience-places.js';
+import { approvedPlace, recommendablePlace, placeEvidence } from '../experience-places.js';
 
 const TTL_MS = 5 * 60 * 1000;
 const cache = new Map();
@@ -55,10 +55,13 @@ export const loadBeaches = (db) => cached('beaches', async () => {
 
 export const loadPlaces = (db) => cached('places', async () => {
   const rows = await readAll(db, () => db.from('LugaresTuristicos')
-    .select('id,nombre,municipio,descripcion,imagen,latitud,longitud,telefono,horario,precioEntrada,gratis,activo,cerradoTemporalmente,abiertoSiempre,fuente_aprobada,verification_status,certeza_admision,certeza_horario,estado_operativo,fecha_consulta')
+    .select('id,nombre,municipio,descripcion,imagen,latitud,longitud,telefono,horario,precioEntrada,gratis,activo,visible_publico,cerradoTemporalmente,abiertoSiempre,fuente_aprobada,verification_status,certeza_admision,certeza_horario,estado_operativo,fecha_consulta')
     .eq('activo', true).order('id'));
-  // Only editorially approved places are recommended; unconfirmed fields become null.
-  return rows.filter(approvedPlace).map(placeEvidence);
+  // Aprobados (verificados) + lugares recomendables con descripción y ubicación.
+  // Los datos sin confirmar (horario, precio) quedan en null → "sin confirmar".
+  return rows
+    .filter((p) => approvedPlace(p) || recommendablePlace(p))
+    .map((p) => ({ ...placeEvidence(p), verificado: approvedPlace(p) }));
 });
 
 export const loadMerchants = (db) => cached('merchants', async () => readAll(db, () => db.from('Comercios')
