@@ -23,7 +23,7 @@ const filtroBoleteriasEl = document.getElementById('filtroBoleterias');
 let eventos = [];
 let municipios = {};
 let categorias = {};
-let filtroPeriodo = ''; // '', 'hoy', 'finde', 'semana', 'mes'
+let filtroPeriodo = ''; // '', 'hoy', 'proximos', 'mes'
 let municipiosPorArea = {}; // idArea -> Set(idMunicipio)
 let filtroGratis = false;
 let filtroBoleteriasSeleccionadas = new Set();
@@ -153,6 +153,17 @@ function fechaEstaEnMesActual(fechaISO = '') {
   );
 }
 
+// "Próximos": de hoy a los próximos N días
+const DIAS_PROXIMOS = 7;
+function fechaEnProximosDias(fechaISO = '', dias = DIAS_PROXIMOS) {
+  const fecha = crearFechaLocal(fechaISO);
+  if (!fecha) return false;
+  const hoy = new Date();
+  hoy.setHours(0, 0, 0, 0);
+  const limite = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() + dias - 1, 23, 59, 59, 999);
+  return fecha >= hoy && fecha <= limite;
+}
+
 // Fin de semana: viernes a domingo (el que está corriendo o el próximo)
 function fechaEsFinDeSemana(fechaISO = '') {
   const fecha = crearFechaLocal(fechaISO);
@@ -185,8 +196,7 @@ function filtrarFechasPorMunicipio(fechas = [], municipioIds = null) {
 function filtrarFechasPorPeriodo(fechas = []) {
   const base = Array.isArray(fechas) ? fechas : [];
   if (filtroPeriodo === 'hoy') return base.filter((item) => fechaEsHoy(item.fecha));
-  if (filtroPeriodo === 'finde') return base.filter((item) => fechaEsFinDeSemana(item.fecha));
-  if (filtroPeriodo === 'semana') return base.filter((item) => fechaEstaEnSemanaActual(item.fecha));
+  if (filtroPeriodo === 'proximos') return base.filter((item) => fechaEnProximosDias(item.fecha, DIAS_PROXIMOS));
   if (filtroPeriodo === 'mes') return base.filter((item) => fechaEstaEnMesActual(item.fecha));
   return base;
 }

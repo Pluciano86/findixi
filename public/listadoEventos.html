@@ -43,7 +43,6 @@
         type="text"
         id="busquedaNombre"
         placeholder="Buscar evento o artista"
-        data-i18n-placeholder="eventos.buscarNombre"
         class="w-full pl-11 pr-4 py-2.5 rounded-full border border-[#d7edf3] bg-white text-[16px] focus:outline-none focus:ring-2 focus:ring-[#3ea6c4]" />
     </div>
 
@@ -61,19 +60,17 @@
     <select id="filtroCategoria" class="hidden"><option value=""></option></select>
     <select id="filtroOrden" class="hidden"><option value="fechaAsc" selected></option></select>
 
-    <!-- Cuándo (una sola opción a la vez) -->
+    <!-- Cuándo (una sola opción a la vez) + Gratis -->
     <div id="pillsPeriodo" class="grid grid-cols-4 gap-2">
       <button type="button" data-periodo="hoy" class="pill-evento">Hoy</button>
-      <button type="button" data-periodo="finde" class="pill-evento">Fin de semana</button>
-      <button type="button" data-periodo="semana" class="pill-evento">Esta semana</button>
+      <button type="button" data-periodo="proximos" class="pill-evento">Próximos</button>
       <button type="button" data-periodo="mes" class="pill-evento">Este mes</button>
+      <button type="button" id="btnGratis" class="pill-evento"><i class="fas fa-gift text-[12px]"></i> Gratis</button>
     </div>
 
-    <!-- Gratis + boleterías -->
-    <div class="grid grid-cols-4 gap-2">
-      <button type="button" id="btnGratis" class="pill-evento"><i class="fas fa-gift text-[12px]"></i> Gratis</button>
-      <div id="filtroBoleterias" class="col-span-3 grid grid-cols-3 gap-2"></div>
-    </div>
+    <!-- Boleterías -->
+    <div id="filtroBoleterias" class="grid grid-cols-3 gap-2"></div>
+  </div>
   </div>
 </section>
 
