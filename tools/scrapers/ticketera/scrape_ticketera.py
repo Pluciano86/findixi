@@ -288,6 +288,9 @@ def detect_non_event_reason(*parts: str) -> str:
     norm = f" {normalize_text(' '.join([p or '' for p in parts]))} "
     if not norm.strip():
         return ""
+    # Alquiler y parking se revisan solo en el NOMBRE: muchas descripciones de eventos reales
+    # mencionan "estacionamiento" o "parking" (ej. "un estacionamiento por boleto" en VIP).
+    norm_titulo = f" {normalize_text(parts[0] if parts else '')} "
 
     rental_markers = (
         " alquiler ",
@@ -298,7 +301,7 @@ def detect_non_event_reason(*parts: str) -> str:
         " rental ",
         " for rent ",
     )
-    if any(marker in norm for marker in rental_markers):
+    if any(marker in norm_titulo for marker in rental_markers):
         return "Descartado: no es evento (alquiler/renta)"
 
     non_event_markers = (
@@ -315,7 +318,7 @@ def detect_non_event_reason(*parts: str) -> str:
         " renta de salones ",
         " renta de venue ",
     )
-    if any(marker in norm for marker in non_event_markers):
+    if any(marker in norm_titulo for marker in non_event_markers):
         return "Descartado: no es evento (parking/venue)"
 
     sale_markers = (
