@@ -6,6 +6,7 @@ import { calcularTiemposParaLista } from "./calcularTiemposParaLista.js";
 import { formatTiempo } from "../shared/osrmClient.js";
 import { getLang, t } from "./i18n.js";
 import { getPlayaI18n } from "../shared/playaI18n.js";
+import { renderFichaPlaya } from "./fichaPlaya.js";
 
 let usuarioId = null;
 let playaFavorita = false;
@@ -199,22 +200,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   try {
     const { data, error } = await supabase
       .from("playas")
-      .select(`
-        id,
-        nombre,
-        municipio,
-        direccion,
-        costa,
-        descripcion,
-        acceso,
-        estacionamiento,
-        imagen,
-        nadar,
-        surfear,
-        snorkeling,
-        latitud,
-        longitud
-      `)
+      .select("*")
       .eq("id", idPlaya)
       .single();
 
@@ -233,6 +219,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         imagenPlayaEl.src = PLAYA_PLACEHOLDER;
         ensureNoImageText(imagenPlayaEl.parentElement, true);
       };
+      mostrarCreditoFoto(imagenPlayaEl.parentElement, tieneImagen ? data : null);
     }
 
     // === Nombre, municipio y costa ===
@@ -250,8 +237,10 @@ document.addEventListener("DOMContentLoaded", async () => {
     // === Dirección ===
 const direccionSpan = document.getElementById("direccionPlaya");
 if (direccionSpan) {
-  direccionSpan.textContent =
-    data.direccion?.trim() || "Dirección no disponible";
+  const direccion = data.direccion?.trim();
+  direccionSpan.textContent = direccion || "";
+  // Si no hay dirección, escondemos la línea en vez de mostrar "no disponible"
+  document.getElementById("direccionComercio")?.classList.toggle("hidden", !direccion);
 }
 
     // === Aptitudes ===
@@ -275,6 +264,9 @@ if (direccionSpan) {
     }
 
     await renderDescripcionAcceso();
+
+    // === Ficha verificada ===
+    renderFichaPlaya(document.getElementById("fichaPlaya"), data);
 
     // === Clima ===
     const clima = await obtenerClima(data.latitud, data.longitud);
@@ -416,4 +408,20 @@ window.addEventListener("lang:changed", () => {
   }
 
   renderDescripcionAcceso();
+  if (playaActual) renderFichaPlaya(document.getElementById("fichaPlaya"), playaActual);
 });
+
+// Crédito de la foto (licencias Creative Commons piden mencionar al autor)
+function mostrarCreditoFoto(container, playa) {
+  if (!container) return;
+  container.querySelector('.foto-credito')?.remove();
+  const texto = playa?.imagen_credito?.trim();
+  if (!texto) return;
+  if (getComputedStyle(container).position === 'static') container.style.position = 'relative';
+  const el = document.createElement(/^https:\/\/(commons\.wikimedia\.org|www\.flickr\.com)\//.test(playa.imagen_fuente || '') ? 'a' : 'span');
+  el.className = 'foto-credito';
+  el.textContent = texto;
+  if (el.tagName === 'A') { el.href = playa.imagen_fuente; el.target = '_blank'; el.rel = 'noopener'; }
+  el.style.cssText = 'position:absolute;right:6px;bottom:6px;max-width:90%;padding:2px 6px;border-radius:4px;background:rgba(0,0,0,.45);color:#fff;font-size:10px;line-height:1.3;text-decoration:none;z-index:2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
+  container.appendChild(el);
+}
