@@ -27,6 +27,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Dict, Iterable, List, Optional, Tuple
 
+# Clasificador compartido de categorías
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "common"))
+from clasificar_evento import clasificar_evento  # noqa: E402
+
 
 FRONTPAGE_URL = "https://boletos.prticket.com/events/en/frontpage"
 BASE_EVENTS_URL = "https://boletos.prticket.com/events/en/"
@@ -1304,79 +1308,22 @@ def map_category_id(
     categories_existing: List[dict],
     new_categories: Dict[str, int],
     next_category_id: int,
+    lugar_evento: str = "",
+    categoria_origen: str = "",
 ) -> Tuple[int, int]:
-    existing_by_norm = {normalize_text(str(row.get("nombre", ""))): int(row.get("id")) for row in categories_existing}
+    """Clasifica con el clasificador compartido (tools/scrapers/common/clasificar_evento.py).
 
-    mapping_keywords = [
-        (1, ["concert", "concierto", "musica", "music"]),
-        (2, ["festival"]),
-        (3, ["sports", "deporte", "deportivo", "basket", "baseball", "futbol", "football", "mma", "boxing", "pickleball", "voleibol", "volleyball"]),
-        (4, ["fair", "feria", "expo"]),
-        (5, ["family", "familiar", "kids", "ninos", "niños"]),
-        (6, ["party", "nightclub", "discoteca", "perreo", "club", "bailable"]),
-        (0, ["magia", "ilusionismo", "ilusionista", "mago", "mentalista", "mentalismo", "dato curioso"]),
-        (0, ["comicon", "comic con", "cosplay", "otaku", "anime", "manga"]),
-        (0, ["charla", "conferencia", "conversatorio", "seminario", "workshop", "masterclass", "relaciones"]),
-        (0, ["experiencia", "inmersiva", "inmersivo", "retiro", "wellness", "mindfulness", "karmaval"]),
-        (7, ["culture", "cultura", "theater", "theatre", "teatro", "musical", "artes escenicas"]),
-        (8, ["food", "gastronomic", "gastronomico", "gastronómico", "rum", "culinary"]),
-        (10, ["comedy", "comedia", "standup", "stand up"]),
-        (12, ["horror", "terror"]),
-        (0, ["gaming", "gamer", "esport", "e-sport"]),
-        (9, ["other", "otro"]),
-    ]
-
-    # Respeta IDs existentes si están en DB.
-    valid_existing_ids = {int(row.get("id")) for row in categories_existing if row.get("id") is not None}
-    existing_other_ids = [
-        int(row.get("id"))
-        for row in categories_existing
-        if normalize_text(str(row.get("nombre", ""))) in {"otro", "otros", "otra", "otras", "other", "others"}
-        and row.get("id") is not None
-    ]
-
-    inferred_label = infer_category_label(raw_category, nombre_evento, descripcion_evento)
-    candidates: List[str] = []
-    for value in [clean_spaces(raw_category), inferred_label, "Otros"]:
-        if value and value not in candidates:
-            candidates.append(value)
-
-    for label in candidates:
-        raw = normalize_text(label)
-        if not raw:
-            continue
-
-        if raw in existing_by_norm:
-            return existing_by_norm[raw], next_category_id
-
-        for category_id, keywords in mapping_keywords:
-            if any(normalize_text(keyword) in raw for keyword in keywords):
-                if category_id and category_id in valid_existing_ids:
-                    return category_id, next_category_id
-                # Fallback por nombre en DB
-                for norm_name, db_id in existing_by_norm.items():
-                    if any(normalize_text(keyword) in norm_name for keyword in keywords):
-                        return db_id, next_category_id
-
-        if raw in new_categories:
-            return new_categories[raw], next_category_id
-
-        # Crear categoría nueva si no existe (excepto "otros"/"other")
-        if raw not in {"otro", "otros", "other", "others"}:
-            assigned = next_category_id
-            new_categories[raw] = assigned
-            return assigned, assigned + 1
-
-    if existing_other_ids:
-        return existing_other_ids[0], next_category_id
-    if 9 in valid_existing_ids:
-        return 9, next_category_id
-
-    if "otros" in new_categories:
-        return new_categories["otros"], next_category_id
-    assigned = next_category_id
-    new_categories["otros"] = assigned
-    return assigned, assigned + 1
+    Ya no crea categorías nuevas: siempre usa las de categoriaEventos.
+    """
+    ids_validos = {int(row.get("id")) for row in categories_existing if row.get("id") is not None}
+    categoria_id = clasificar_evento(
+        nombre_evento,
+        descripcion_evento,
+        lugar_evento,
+        categoria_origen,
+        ids_validos or None,
+    )
+    return categoria_id, next_category_id
 
 
 def scrape_event(
@@ -1696,6 +1643,8 @@ def main() -> int:
             categories_existing=categorias_existing,
             new_categories=categories_new,
             next_category_id=next_new_category_id,
+            lugar_evento=getattr(scraped.venues[0], "lugar", "") if scraped.venues else "",
+            categoria_origen=scraped.categoria_origen,
         )
         category_name = resolve_category_name(category_id, categorias_existing, categories_new)
 

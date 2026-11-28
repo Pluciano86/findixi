@@ -14,9 +14,8 @@ const filtroCategoria = document.getElementById('filtroCategoria');
 const filtroOrden = document.getElementById('filtroOrden');
 const busquedaNombre = document.getElementById('busquedaNombre');
 
-const btnHoy = document.getElementById('btnHoy');
-const btnSemana = document.getElementById('btnSemana');
-const btnMes = document.getElementById('btnMes');
+const pillsPeriodoEl = document.getElementById('pillsPeriodo');
+const chipsCategoriasEl = document.getElementById('chipsCategoriasEventos');
 const btnGratis = document.getElementById('btnGratis');
 const filtroBoleteriasEl = document.getElementById('filtroBoleterias');
 
@@ -24,9 +23,8 @@ const filtroBoleteriasEl = document.getElementById('filtroBoleterias');
 let eventos = [];
 let municipios = {};
 let categorias = {};
-let filtroHoy = false;
-let filtroSemana = false;
-let filtroMes = false;
+let filtroPeriodo = ''; // '', 'hoy', 'finde', 'semana', 'mes'
+let municipiosPorArea = {}; // idArea -> Set(idMunicipio)
 let filtroGratis = false;
 let filtroBoleteriasSeleccionadas = new Set();
 let boleteriasDisponibles = [];
@@ -155,16 +153,41 @@ function fechaEstaEnMesActual(fechaISO = '') {
   );
 }
 
-function filtrarFechasPorMunicipio(fechas = [], municipioId = null) {
-  if (!municipioId) return Array.isArray(fechas) ? fechas : [];
-  return (Array.isArray(fechas) ? fechas : []).filter((item) => Number(item.municipio_id) === Number(municipioId));
+// Fin de semana: viernes a domingo (el que está corriendo o el próximo)
+function fechaEsFinDeSemana(fechaISO = '') {
+  const fecha = crearFechaLocal(fechaISO);
+  if (!fecha) return false;
+  const hoy = new Date();
+  hoy.setHours(0, 0, 0, 0);
+  const dow = hoy.getDay();
+  const diasHastaViernes = dow === 0 ? -2 : (dow === 6 ? -1 : 5 - dow);
+  const viernes = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() + diasHastaViernes);
+  const domingo = new Date(viernes.getFullYear(), viernes.getMonth(), viernes.getDate() + 2, 23, 59, 59, 999);
+  const desde = viernes < hoy ? hoy : viernes;
+  return fecha >= desde && fecha <= domingo;
+}
+
+// Ubicación elegida: '' (todo PR), 'a:ID' (área) o ID de municipio
+function municipiosSeleccionados() {
+  const valor = String(filtroMunicipio?.value || '');
+  if (!valor) return null;
+  if (valor.startsWith('a:')) return municipiosPorArea[valor.slice(2)] || new Set();
+  return new Set([Number(valor)]);
+}
+
+function filtrarFechasPorMunicipio(fechas = [], municipioIds = null) {
+  const base = Array.isArray(fechas) ? fechas : [];
+  if (!municipioIds) return base;
+  const set = municipioIds instanceof Set ? municipioIds : new Set([Number(municipioIds)]);
+  return base.filter((item) => set.has(Number(item.municipio_id)));
 }
 
 function filtrarFechasPorPeriodo(fechas = []) {
   const base = Array.isArray(fechas) ? fechas : [];
-  if (filtroHoy) return base.filter((item) => fechaEsHoy(item.fecha));
-  if (filtroSemana) return base.filter((item) => fechaEstaEnSemanaActual(item.fecha));
-  if (filtroMes) return base.filter((item) => fechaEstaEnMesActual(item.fecha));
+  if (filtroPeriodo === 'hoy') return base.filter((item) => fechaEsHoy(item.fecha));
+  if (filtroPeriodo === 'finde') return base.filter((item) => fechaEsFinDeSemana(item.fecha));
+  if (filtroPeriodo === 'semana') return base.filter((item) => fechaEstaEnSemanaActual(item.fecha));
+  if (filtroPeriodo === 'mes') return base.filter((item) => fechaEstaEnMesActual(item.fecha));
   return base;
 }
 
@@ -248,10 +271,10 @@ function renderFiltroBoleterias() {
         : `<i class="fa-solid fa-ticket text-[11px]"></i>`;
 
       return `
-        <label class="inline-flex w-full items-center justify-center rounded-full h-9 cursor-pointer transition ${
+        <label class="inline-flex w-full items-center justify-center rounded-full h-9 cursor-pointer transition border bg-white ${
           checked
-            ? 'border-2 border-[#23B4E9] bg-sky-50 text-sky-700 shadow-sm ring-1 ring-sky-200'
-            : 'border-transparent bg-transparent text-slate-600'
+            ? 'border-[#3ea6c4] ring-2 ring-[#3ea6c4]'
+            : 'border-[#d7edf3]'
         }">
           <input type="checkbox" data-boleteria-key="${key}" class="sr-only" ${checked ? 'checked' : ''} />
           ${logoHtml}
@@ -878,15 +901,14 @@ async function renderizarEventos() {
   lista.innerHTML = '';
 
   const texto = normalizarTexto(busquedaNombre.value.trim());
-  const muni = filtroMunicipio.value;
   const cat = filtroCategoria.value;
-  const orden = filtroOrden.value;
-  const muniId = muni ? Number(muni) : null;
-  const hayFiltroPeriodo = filtroHoy || filtroSemana || filtroMes;
+  const orden = filtroOrden.value || 'fechaAsc';
+  const muniId = municipiosSeleccionados();
+  const hayFiltroPeriodo = !!filtroPeriodo;
 
   let filtrados = eventos.filter((evento) => {
     const matchTexto = !texto || normalizarTexto(evento.nombre).includes(texto);
-    const matchMuni = !muni || (evento.municipioIds || []).includes(Number(muni));
+    const matchMuni = !muniId || (evento.municipioIds || []).some((id) => muniId.has(Number(id)));
     const matchCat = !cat || evento.categoria == cat;
     const eventoBoleterias = getBoleteriaKeysDeEvento(evento.id);
     const matchBoleteria =
@@ -1086,12 +1108,28 @@ function obtenerPartesFecha(fechaStr) {
 }
 
 async function cargarFiltros() {
-  const { data: muni } = await supabase.from('Municipios').select('id, nombre').order('nombre');
+  const [{ data: muni }, { data: areas }] = await Promise.all([
+    supabase.from('Municipios').select('id, nombre, idArea').order('nombre'),
+    supabase.from('Area').select('idArea, nombre').order('nombre'),
+  ]);
   municipios = {};
-  muni?.forEach(m => {
+  municipiosPorArea = {};
+  muni?.forEach((m) => {
     municipios[m.id] = m.nombre;
-    filtroMunicipio.innerHTML += `<option value="${m.id}">${m.nombre}</option>`;
+    if (m.idArea != null) {
+      if (!municipiosPorArea[m.idArea]) municipiosPorArea[m.idArea] = new Set();
+      municipiosPorArea[m.idArea].add(Number(m.id));
+    }
   });
+  const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const opcionesAreas = (areas || [])
+    .filter((a) => municipiosPorArea[a.idArea])
+    .map((a) => `<option value="a:${a.idArea}">${esc(a.nombre)}</option>`)
+    .join('');
+  const opcionesMunis = (muni || []).map((m) => `<option value="${m.id}">${esc(m.nombre)}</option>`).join('');
+  filtroMunicipio.innerHTML = `<option value="">Todo Puerto Rico</option>`
+    + (opcionesAreas ? `<optgroup label="Áreas">${opcionesAreas}</optgroup>` : '')
+    + `<optgroup label="Municipios">${opcionesMunis}</optgroup>`;
 
   await cargarCategorias();
 }
@@ -1115,51 +1153,113 @@ async function cargarCategorias() {
   if(experienceListing?.categoryIds?.length===1)filtroCategoria.value=String(experienceListing.categoryIds[0]);
 }
 
+// ---- Categorías como etiquetas en una fila + "Ver más" ----
+function categoriasConEventos() {
+  const conteo = {};
+  eventos.forEach((e) => { if (e.categoria != null) conteo[e.categoria] = (conteo[e.categoria] || 0) + 1; });
+  return Object.keys(categorias)
+    .filter((id) => conteo[id])
+    .sort((a, b) => conteo[b] - conteo[a]);
+}
+
+function chipCategoriaHtml(id, nombre, icono, activo) {
+  return `<button type="button" data-cat="${id}" class="chip-cat-evento ${activo ? 'activo' : ''}">${icono ? `<i class="fas ${icono} text-[12px]"></i>` : ''}${nombre}</button>`;
+}
+
+function renderChipsCategorias() {
+  if (!chipsCategoriasEl) return;
+  const actual = String(filtroCategoria.value || '');
+  const ids = categoriasConEventos();
+  // la activa siempre visible, justo después de "Todas"
+  const orden = actual && ids.includes(actual) ? [actual, ...ids.filter((id) => id !== actual)] : ids;
+  const todas = chipCategoriaHtml('', t('eventos.todasCategorias') === 'eventos.todasCategorias' ? 'Todas' : 'Todas', '', !actual);
+  const verMas = `<button type="button" data-vermas="1" class="chip-cat-evento"><i class="fas fa-sliders text-[12px]"></i>Ver más</button>`;
+  chipsCategoriasEl.innerHTML = todas;
+  const anchoMax = chipsCategoriasEl.clientWidth;
+  // medir cuántas caben dejando espacio para "Ver más"
+  let usados = 0;
+  for (let i = 0; i < orden.length; i++) {
+    const c = categorias[orden[i]];
+    chipsCategoriasEl.insertAdjacentHTML('beforeend', chipCategoriaHtml(orden[i], c.nombre, c.icono, orden[i] === actual));
+    chipsCategoriasEl.insertAdjacentHTML('beforeend', verMas);
+    const desborda = chipsCategoriasEl.scrollWidth > anchoMax + 1;
+    chipsCategoriasEl.lastElementChild.remove();
+    if (desborda) { chipsCategoriasEl.lastElementChild.remove(); break; }
+    usados++;
+  }
+  if (usados < orden.length) chipsCategoriasEl.insertAdjacentHTML('beforeend', verMas);
+
+  chipsCategoriasEl.querySelectorAll('[data-cat]').forEach((btn) => {
+    btn.addEventListener('click', () => elegirCategoria(btn.dataset.cat));
+  });
+  chipsCategoriasEl.querySelector('[data-vermas]')?.addEventListener('click', abrirHojaCategorias);
+}
+
+function elegirCategoria(id) {
+  filtroCategoria.innerHTML = `<option value="${id}">${id}</option>`;
+  filtroCategoria.value = id;
+  renderChipsCategorias();
+  renderizarEventos();
+}
+
+function abrirHojaCategorias() {
+  document.getElementById('hojaCategoriasEventos')?.remove();
+  const actual = String(filtroCategoria.value || '');
+  const hoja = document.createElement('div');
+  hoja.id = 'hojaCategoriasEventos';
+  hoja.className = 'fixed inset-0 z-[9999] flex items-end justify-center bg-black/40';
+  hoja.innerHTML = `
+    <div class="w-full max-w-md bg-white rounded-t-3xl p-5 pb-8 max-h-[75vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-semibold text-[#424242]">Categorías</h3>
+        <button type="button" data-cerrar class="w-9 h-9 rounded-full bg-gray-100 text-gray-500"><i class="fas fa-xmark"></i></button>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        ${chipCategoriaHtml('', 'Todas', '', !actual)}
+        ${categoriasConEventos().map((id) => chipCategoriaHtml(id, categorias[id].nombre, categorias[id].icono, id === actual)).join('')}
+      </div>
+    </div>`;
+  hoja.addEventListener('click', (e) => {
+    if (e.target === hoja || e.target.closest('[data-cerrar]')) { hoja.remove(); return; }
+    const btn = e.target.closest('[data-cat]');
+    if (btn) { hoja.remove(); elegirCategoria(btn.dataset.cat); }
+  });
+  document.body.appendChild(hoja);
+}
+
+function actualizarPills() {
+  pillsPeriodoEl?.querySelectorAll('[data-periodo]').forEach((b) => {
+    b.classList.toggle('activo', b.dataset.periodo === filtroPeriodo);
+  });
+  btnGratis?.classList.toggle('activo-verde', filtroGratis);
+}
+
+window.addEventListener('resize', () => requestAnimationFrame(renderChipsCategorias));
+document.fonts?.ready?.then(() => requestAnimationFrame(renderChipsCategorias));
+
 // Listeners
-[filtroMunicipio, filtroCategoria, filtroOrden, busquedaNombre].forEach(input => {
+[filtroMunicipio, busquedaNombre].forEach(input => {
   input.addEventListener('input', renderizarEventos);
 });
+filtroMunicipio.addEventListener('change', renderizarEventos);
 
-btnHoy.addEventListener('change', (e) => {
-  filtroHoy = e.target.checked;
-  if (filtroHoy) {
-    filtroSemana = false;
-    btnSemana.checked = false;
-    filtroMes = false;
-    btnMes.checked = false;
-  }
+pillsPeriodoEl?.addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-periodo]');
+  if (!btn) return;
+  filtroPeriodo = filtroPeriodo === btn.dataset.periodo ? '' : btn.dataset.periodo;
+  actualizarPills();
   renderizarEventos();
 });
 
-btnSemana.addEventListener('change', (e) => {
-  filtroSemana = e.target.checked;
-  if (filtroSemana) {
-    filtroHoy = false;
-    btnHoy.checked = false;
-    filtroMes = false;
-    btnMes.checked = false;
-  }
+btnGratis.addEventListener('click', () => {
+  filtroGratis = !filtroGratis;
+  actualizarPills();
   renderizarEventos();
 });
 
-btnMes.addEventListener('change', (e) => {
-  filtroMes = e.target.checked;
-  if (filtroMes) {
-    filtroHoy = false;
-    btnHoy.checked = false;
-    filtroSemana = false;
-    btnSemana.checked = false;
-  }
-  renderizarEventos();
-});
-
-btnGratis.addEventListener('change', (e) => {
-  filtroGratis = e.target.checked;
-  renderizarEventos();
-});
-
-window.addEventListener('lang:changed', () => {
-  cargarCategorias();
+window.addEventListener('lang:changed', async () => {
+  await cargarCategorias();
+  renderChipsCategorias();
   renderizarEventos();
 });
 
@@ -1171,6 +1271,8 @@ window.addEventListener('lang:changed', () => {
   try {
     await cargarFiltros();
     await cargarEventos();
+    renderChipsCategorias();
+    actualizarPills();
   } finally {
     if (typeof ocultarLoader === 'function') {
       await ocultarLoader();

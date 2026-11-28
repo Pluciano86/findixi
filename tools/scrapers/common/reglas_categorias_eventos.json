@@ -1,0 +1,483 @@
+{
+ "otro_id": 9,
+ "order": [
+  10,
+  7,
+  1,
+  6,
+  3,
+  5,
+  8,
+  2,
+  4,
+  13,
+  14,
+  12,
+  16,
+  15
+ ],
+ "categories": {
+  "10": {
+   "nombre": "Comedia",
+   "strong": [
+    "stand up",
+    "stand-up",
+    "standup",
+    "comedy",
+    "comedy show",
+    "comediante",
+    "comediantes",
+    "impro",
+    "improvisacion",
+    "chistes",
+    "open mic",
+    "roast",
+    "humorista",
+    "monologo fuertecito"
+   ],
+   "weak": [
+    "comedia",
+    "humor",
+    "risas",
+    "carcajadas",
+    "chiste",
+    "reir"
+   ]
+  },
+  "7": {
+   "nombre": "Cultura / Teatro",
+   "strong": [
+    "obra de teatro",
+    "obra teatral",
+    "pieza teatral",
+    "comedia musical",
+    "comedia teatral",
+    "el musical",
+    "un musical",
+    "musical",
+    "ballet",
+    "cascanueces",
+    "nutcracker",
+    "danza teatro",
+    "microteatro",
+    "puesta en escena",
+    "dramaturgo",
+    "dramaturga",
+    "broadway",
+    "opera",
+    "zarzuela",
+    "recital poetico",
+    "teatro breve",
+    "microteatros",
+    "monologos dramaticos",
+    "teatro musical",
+    "obra"
+   ],
+   "weak": [
+    "teatro",
+    "drama",
+    "actriz",
+    "actores",
+    "escena",
+    "dramaturgia",
+    "danza",
+    "flamenco",
+    "poesia",
+    "escrita y dirigida",
+    "funcion"
+   ]
+  },
+  "1": {
+   "nombre": "Concierto",
+   "strong": [
+    "concierto",
+    "concert",
+    "en concierto",
+    "world tour",
+    "sinfonico",
+    "sinfonica",
+    "filarmonico",
+    "filarmonica",
+    "symphonic",
+    "philharmonic",
+    "orquesta",
+    "orchestra",
+    "tributo",
+    "tribute",
+    "jazz",
+    "salsa",
+    "merengue",
+    "bachata",
+    "bolero",
+    "boleros",
+    "trova",
+    "reggaeton",
+    "reggae",
+    "rock",
+    "heavy metal",
+    "cantautor",
+    "cantante",
+    "tenor",
+    "soprano",
+    "tuna",
+    "bohemia",
+    "parranda",
+    "cuatro puertorriqueno",
+    "banda",
+    "band"
+   ],
+   "weak": [
+    "musica",
+    "music",
+    "canciones",
+    "cancionero",
+    "musical",
+    "musicos",
+    "en vivo",
+    "voz",
+    "baladas",
+    "pianista",
+    "repertorio",
+    "adoracion",
+    "gira",
+    "tour"
+   ]
+  },
+  "6": {
+   "nombre": "Party / Discoteca",
+   "strong": [
+    "dj",
+    "djs",
+    "party",
+    "perreo",
+    "discoteca",
+    "discoteka",
+    "house music",
+    "techno",
+    "edm",
+    "rave",
+    "lineup",
+    "fiesta de disfraces",
+    "halloween party",
+    "noche emo",
+    "y2k"
+   ],
+   "weak": [
+    "beats",
+    "bailable",
+    "janguear"
+   ]
+  },
+  "3": {
+   "nombre": "Deportivo",
+   "strong": [
+    "beisbol",
+    "baseball",
+    "baloncesto",
+    "basketball",
+    "bsn",
+    "bsnf",
+    "fiba",
+    "voleibol",
+    "volleyball",
+    "boxeo",
+    "boxing",
+    "lucha libre",
+    "wrestling",
+    "futbol",
+    "soccer",
+    "football",
+    "concacaf",
+    "golf",
+    "pga",
+    "pickleball",
+    "padel",
+    "fisiculturismo",
+    "enduro",
+    "monster jam",
+    "lbprc",
+    "nations league",
+    "torneo",
+    "campeonato",
+    "championship",
+    "vs",
+    "temporada"
+   ],
+   "weak": [
+    "deporte",
+    "deportivo",
+    "atletas",
+    "ring",
+    "estadio",
+    "liga"
+   ]
+  },
+  "5": {
+   "nombre": "Actividad Familiar",
+   "strong": [
+    "para toda la familia",
+    "ninos",
+    "kids",
+    "infantil",
+    "payaso",
+    "paw patrol",
+    "jr",
+    "inflalandia",
+    "inflables",
+    "cuento",
+    "christmas park",
+    "dino",
+    "jurassic",
+    "princesa",
+    "toda la familia",
+    "duendes",
+    "santa claus"
+   ],
+   "weak": []
+  },
+  "8": {
+   "nombre": "Gastronómico",
+   "strong": [
+    "food",
+    "gastronomico",
+    "gastronomia",
+    "culinario",
+    "culinaria",
+    "wine",
+    "beer",
+    "cerveza",
+    "cervecerias",
+    "cocktail",
+    "cocteles",
+    "coctel",
+    "margarita",
+    "tacos",
+    "burger",
+    "hamburguesas",
+    "pizza",
+    "paella",
+    "degustacion",
+    "degustar",
+    "bbq",
+    "brunch",
+    "almuerzo",
+    "buffet",
+    "cena"
+   ],
+   "weak": [
+    "chef",
+    "restaurantes",
+    "bebidas",
+    "sabor",
+    "vinos"
+   ]
+  },
+  "2": {
+   "nombre": "Festival",
+   "strong": [
+    "festival"
+   ],
+   "weak": [
+    "fest"
+   ]
+  },
+  "4": {
+   "nombre": "Feria",
+   "strong": [
+    "feria",
+    "expo",
+    "convencion",
+    "bazaar",
+    "bazar",
+    "auto show",
+    "pasarela",
+    "pasarelas",
+    "fashion",
+    "sneaker con",
+    "agro feria",
+    "exhibidores",
+    "bodas"
+   ],
+   "weak": [
+    "exhibicion",
+    "marcas",
+    "vendedores"
+   ]
+  },
+  "13": {
+   "nombre": "Charla / Conferencia",
+   "strong": [
+    "conferencia",
+    "conferencias",
+    "charla",
+    "seminario",
+    "congreso",
+    "congress",
+    "workshop",
+    "masterclass",
+    "conversatorio",
+    "summit",
+    "panelistas",
+    "educativo"
+   ],
+   "weak": [
+    "educacion",
+    "aprende",
+    "profesionales"
+   ]
+  },
+  "14": {
+   "nombre": "Comicon / Cosplay",
+   "strong": [
+    "comic con",
+    "comicon",
+    "cosplay",
+    "anime",
+    "otaku",
+    "geek con",
+    "gaming",
+    "gamer",
+    "videojuegos",
+    "esports",
+    "gamic",
+    "sekaiju"
+   ],
+   "weak": [
+    "geek",
+    "nerd"
+   ]
+  },
+  "12": {
+   "nombre": "Horror",
+   "strong": [
+    "terror",
+    "horror",
+    "embrujada",
+    "haunted",
+    "casa del terror"
+   ],
+   "weak": [
+    "miedo",
+    "escalofriante"
+   ]
+  },
+  "16": {
+   "nombre": "Magia / Ilusionismo",
+   "strong": [
+    "magia",
+    "mago",
+    "ilusionista",
+    "ilusionismo",
+    "mentalista",
+    "mentalismo"
+   ],
+   "weak": [],
+   "title_only": true
+  },
+  "15": {
+   "nombre": "Experiencia",
+   "strong": [
+    "experiencia inmersiva",
+    "inmersiva",
+    "inmersivo",
+    "wellness",
+    "retiro",
+    "mindfulness",
+    "manifiesta",
+    "sensorial"
+   ],
+   "weak": [],
+   "title_only_strong": [
+    "experience",
+    "experiencia"
+   ]
+  }
+ },
+ "boilerplate": [
+  "accesibilidad (ada)",
+  "event rules",
+  "reglas del evento",
+  "ada/wh",
+  "nos reservamos el derecho"
+ ],
+ "venues": {
+  "1": [
+   "coca cola music hall",
+   "coliseo de puerto rico",
+   "sala sinfonica"
+  ],
+  "10": [
+   "comedy lab",
+   "comedy club"
+  ],
+  "6": [
+   "el patio fusion lounge"
+  ],
+  "7": [
+   "impro galeria"
+  ]
+ },
+ "desc_factor": {
+  "5": 0.5,
+  "8": 0.6,
+  "6": 0.7,
+  "2": 0.5
+ },
+ "source_labels": {
+  "1": [
+   "conciertos",
+   "concierto",
+   "concerts",
+   "music",
+   "musica"
+  ],
+  "10": [
+   "comedia",
+   "comedy",
+   "humor"
+  ],
+  "7": [
+   "artes escenicas",
+   "teatro",
+   "theater",
+   "theatre",
+   "cultura",
+   "danza",
+   "ballet"
+  ],
+  "3": [
+   "deportes",
+   "deporte",
+   "sports"
+  ],
+  "4": [
+   "ferias",
+   "feria",
+   "expo",
+   "convenciones"
+  ],
+  "5": [
+   "familiar",
+   "family",
+   "ninos",
+   "kids",
+   "infantil"
+  ],
+  "8": [
+   "gastronomia",
+   "food",
+   "culinary"
+  ],
+  "6": [
+   "fiestas",
+   "party",
+   "nightlife",
+   "vida nocturna"
+  ],
+  "2": [
+   "festivales",
+   "festival"
+  ]
+ },
+ "overrides_nota": "Reglas para clasificar eventos. Título pesa más que descripción; la categoría de la boletería se usa como pista fuerte."
+}

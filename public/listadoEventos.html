@@ -10,6 +10,14 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
   <style>
     body { font-family: 'Kanit', sans-serif; }
+    .pill-evento { height: 36px; border-radius: 9999px; border: 1px solid #d7edf3; background: #fff; color: #1e6f86;
+      font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+      white-space: nowrap; padding: 0 6px; line-height: 1; }
+    .pill-evento.activo { background: #3ea6c4; border-color: #3ea6c4; color: #fff; }
+    .pill-evento.activo-verde { background: #22a052; border-color: #22a052; color: #fff; }
+    .chip-cat-evento { flex-shrink: 0; height: 34px; border-radius: 9999px; border: 1px solid #d7edf3; background: #f4f9fb;
+      color: #1e6f86; font-size: 13px; font-weight: 600; padding: 0 12px; display: inline-flex; align-items: center; gap: 6px; }
+    .chip-cat-evento.activo { background: #3ea6c4; border-color: #3ea6c4; color: #fff; }
   </style>
   <script type="module" src="./js/i18n.js"></script>
 </head>
@@ -27,94 +35,44 @@
     <section class="p-4">
   <h1 class="text-center text-2xl font-medium mb-4" data-i18n="eventos.titulo">Eventos en Puerto Rico</h1>
 
-  <div class="rounded-xl border border-gray-300 p-3 flex flex-col gap-3 bg-white">
-    <!-- Input de búsqueda con ícono -->
-    <div class="flex items-center gap-2">
-      <span class="text-lg text-[#3ea6c4] flex items-center justify-center">
-        <i class="fas fa-calendar-day"></i>
-      </span>
-      <input 
-        type="text" 
-        id="busquedaNombre" 
-        placeholder="Buscar por nombre"
+  <div class="flex flex-col gap-3">
+    <!-- Buscador -->
+    <div class="relative">
+      <i class="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-[#9cbfca]"></i>
+      <input
+        type="text"
+        id="busquedaNombre"
+        placeholder="Buscar evento o artista"
         data-i18n-placeholder="eventos.buscarNombre"
-        class="flex-1 px-3 py-2 border rounded-full text-base focus:outline-none focus:ring-2 focus:ring-[#3ea6c4]" />
-      <i class="fas fa-search text-gray-400"></i>
+        class="w-full pl-11 pr-4 py-2.5 rounded-full border border-[#d7edf3] bg-white text-[16px] focus:outline-none focus:ring-2 focus:ring-[#3ea6c4]" />
     </div>
 
-    <!-- Selects -->
-    <div class="flex gap-2 text-sm">
-      <div class="flex flex-col flex-1">
-        <label for="filtroMunicipio" class="text-xs font-semibold text-gray-500 mb-1" data-i18n="eventos.municipio">Municipio:</label>
-        <select id="filtroMunicipio" class="border rounded px-2 py-1 w-full text-sm">
-          <option value="" data-i18n="eventos.todosMunicipios">Todos los municipios</option>
-        </select>
-      </div>
-
-      <div class="flex flex-col flex-1">
-        <label for="filtroCategoria" class="text-xs font-semibold text-gray-500 mb-1" data-i18n="eventos.categoria">Categoría:</label>
-        <select id="filtroCategoria" class="border rounded px-2 py-1 w-full text-sm">
-          <option value="" data-i18n="eventos.todasCategorias">Todas las categorías</option>
-        </select>
-      </div>
-
-      <div class="flex flex-col flex-1">
-        <label for="filtroOrden" class="text-xs font-semibold text-gray-500 mb-1" data-i18n="eventos.ordenarPor">Ordenar por:</label>
-        <select id="filtroOrden" class="border rounded px-2 py-1 w-full text-sm">
-          <option value="fechaAsc" data-i18n="eventos.fechaAsc">Fecha (ascendente)</option>
-          <option value="fechaDesc" data-i18n="eventos.fechaDesc">Fecha (descendente)</option>
-          <option value="alfabetico" data-i18n="eventos.alfabetico">Alfabético</option>
-        </select>
-      </div>
+    <!-- Ubicación: Todo Puerto Rico / Áreas / Municipios -->
+    <div class="relative">
+      <i class="fas fa-location-dot absolute left-4 top-1/2 -translate-y-1/2 text-[#3ea6c4] pointer-events-none"></i>
+      <select id="filtroMunicipio" class="w-full appearance-none pl-10 pr-10 py-2.5 rounded-full border border-[#d7edf3] bg-white text-[15px] font-semibold text-[#1e6f86] focus:outline-none focus:ring-2 focus:ring-[#3ea6c4]">
+        <option value="">Todo Puerto Rico</option>
+      </select>
+      <i class="fas fa-chevron-down absolute right-4 top-1/2 -translate-y-1/2 text-[12px] text-[#1e6f86] pointer-events-none"></i>
     </div>
 
-    <!-- Switches de filtros -->
-    <div class="flex flex-wrap gap-4 text-sm mt-4 text-center w-full">
-      <!-- Hoy -->
-      <div class="flex-1">
-        <div class="mb-1 text-gray-700 font-medium" data-i18n="eventos.soloHoy">Solo hoy</div>
-        <label class="relative inline-flex items-center cursor-pointer">
-          <input type="checkbox" id="btnHoy" class="sr-only peer">
-          <div class="w-11 h-6 bg-gray-300 rounded-full peer peer-checked:bg-blue-500 transition-colors duration-300"></div>
-          <div class="absolute left-0.5 top-0.5 bg-white w-5 h-5 rounded-full transition-transform duration-300 transform peer-checked:translate-x-5"></div>
-        </label>
-      </div>
+    <!-- Categorías en una fila + Ver más -->
+    <div id="chipsCategoriasEventos" class="flex gap-2 overflow-hidden whitespace-nowrap min-h-[36px]"></div>
+    <select id="filtroCategoria" class="hidden"><option value=""></option></select>
+    <select id="filtroOrden" class="hidden"><option value="fechaAsc" selected></option></select>
 
-      <!-- Esta semana -->
-      <div class="flex-1">
-        <div class="mb-1 text-gray-700 font-medium" data-i18n="eventos.estaSemana">Esta semana</div>
-        <label class="relative inline-flex items-center cursor-pointer">
-          <input type="checkbox" id="btnSemana" class="sr-only peer">
-          <div class="w-11 h-6 bg-gray-300 rounded-full peer peer-checked:bg-yellow-500 transition-colors duration-300"></div>
-          <div class="absolute left-0.5 top-0.5 bg-white w-5 h-5 rounded-full transition-transform duration-300 transform peer-checked:translate-x-5"></div>
-        </label>
-      </div>
-
-      <!-- Este mes -->
-      <div class="flex-1">
-        <div class="mb-1 text-gray-700 font-medium" data-i18n="eventos.esteMes">Este mes</div>
-        <label class="relative inline-flex items-center cursor-pointer">
-          <input type="checkbox" id="btnMes" class="sr-only peer">
-          <div class="w-11 h-6 bg-gray-300 rounded-full peer peer-checked:bg-indigo-500 transition-colors duration-300"></div>
-          <div class="absolute left-0.5 top-0.5 bg-white w-5 h-5 rounded-full transition-transform duration-300 transform peer-checked:translate-x-5"></div>
-        </label>
-      </div>
-
-      <!-- Gratis -->
-      <div class="flex-1">
-        <div class="mb-1 text-gray-700 font-medium" data-i18n="eventos.gratis">Gratis</div>
-        <label class="relative inline-flex items-center cursor-pointer">
-          <input type="checkbox" id="btnGratis" class="sr-only peer">
-          <div class="w-11 h-6 bg-gray-300 rounded-full peer peer-checked:bg-green-500 transition-colors duration-300"></div>
-          <div class="absolute left-0.5 top-0.5 bg-white w-5 h-5 rounded-full transition-transform duration-300 transform peer-checked:translate-x-5"></div>
-        </label>
-      </div>
+    <!-- Cuándo (una sola opción a la vez) -->
+    <div id="pillsPeriodo" class="grid grid-cols-4 gap-2">
+      <button type="button" data-periodo="hoy" class="pill-evento">Hoy</button>
+      <button type="button" data-periodo="finde" class="pill-evento">Fin de semana</button>
+      <button type="button" data-periodo="semana" class="pill-evento">Esta semana</button>
+      <button type="button" data-periodo="mes" class="pill-evento">Este mes</button>
     </div>
 
-    <!-- Filtro por boletería -->
-    <div class="mt-4">
-      <div class="text-xs font-semibold text-gray-500 mb-2 text-center">Filtra por boletería:</div>
-      <div id="filtroBoleterias" class="grid grid-cols-3 gap-2 w-full"></div>
+    <!-- Gratis + boleterías -->
+    <div class="grid grid-cols-4 gap-2">
+      <button type="button" id="btnGratis" class="pill-evento"><i class="fas fa-gift text-[12px]"></i> Gratis</button>
+      <div id="filtroBoleterias" class="col-span-3 grid grid-cols-3 gap-2"></div>
     </div>
   </div>
 </section>
