@@ -1017,24 +1017,36 @@ async function renderizarEventos() {
       }
       return normalizarMonto(costoConSimbolo);
     })();
-    const boletosLinea = precioBoletos
-      ? `Boletos ${precioBoletos} disponibles en`
-      : 'Boletos disponibles en';
     const boleteriasInline = renderBoleteriasInline(evento.id);
-    const fechaBloque = fechaDetalle
-      ? `
-          <div class="text-red-700 font-semibold leading-tight">${fechaDetalle.weekday}</div>
-          <div class="text-red-600 leading-tight">${fechaDetalle.resto}</div>
-          ${mostrarMasFechas ? `<div class="text-[10px] leading-none text-gray-400 mt-1">${textoOtrasFechas}</div>` : ''}
-        `
-      : `<div class="text-red-600 font-medium leading-tight">${t('evento.sinFecha')}</div>`;
+    // ---- Fecha corta: "Sáb 28 nov · 8:00 PM" + etiqueta Hoy / Mañana ----
+    const DIAS_CORTOS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+    const MESES_CORTOS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+    const fechaObj = proxima?.fecha ? crearFechaLocal(proxima.fecha) : null;
+    const hoy0 = new Date(); hoy0.setHours(0, 0, 0, 0);
+    const diffDias = fechaObj ? Math.round((fechaObj - hoy0) / 86400000) : null;
+    const etiquetaDia = diffDias === 0
+      ? '<span class="shrink-0 rounded-full bg-green-600 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-white">Hoy</span>'
+      : diffDias === 1
+        ? '<span class="shrink-0 rounded-full bg-[#3ea6c4] px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-white">Mañana</span>'
+        : '';
+    const horaCorta = horaTexto ? String(horaTexto).replace(/\s*(am|pm)$/i, (m) => ` ${m.trim().toUpperCase()}`) : '';
+    const fechaCorta = fechaObj
+      ? `${DIAS_CORTOS[fechaObj.getDay()]} ${fechaObj.getDate()} ${MESES_CORTOS[fechaObj.getMonth()]}${horaCorta ? ` · ${horaCorta}` : ''}`
+      : t('evento.sinFecha');
+    const masFechas = mostrarMasFechas ? totalFechas - 1 : 0;
+    const lugarTexto = [proxima?.lugar && proxima.lugar !== municipioPrincipal ? proxima.lugar : '', municipioPrincipal]
+      .filter(Boolean).join(' · ') || t('evento.variosMunicipios');
+    const masPueblos = mostrarMasLocalidades ? municipiosConFecha.length - 1 : 0;
 
-    const horaBloque = horaTexto
-      ? `<div class="text-slate-700 font-semibold leading-tight">${horaTexto}</div>`
-      : `<div class="text-slate-500 leading-tight">${t('area.noDisponible')}</div>`;
+    // ---- Precio ----
+    const precioHtml = evento.gratis
+      ? '<span class="font-bold text-green-700">Gratis</span>'
+      : precioBoletos
+        ? `<span class="text-slate-500">Boletos</span> <span class="font-bold text-[#1e6f86]">${precioBoletos}</span>`
+        : '<span class="text-slate-400">Precio no confirmado</span>';
 
     const div = document.createElement('div');
-    div.className = 'bg-white rounded-xl shadow hover:shadow-lg transition overflow-hidden cursor-pointer flex flex-col border border-slate-200';
+    div.className = 'bg-white rounded-2xl shadow-[0_2px_8px_rgba(15,23,42,0.10)] hover:shadow-lg transition overflow-hidden cursor-pointer flex flex-col border border-slate-100';
     div.innerHTML = `
       <div data-event-image-frame="true" class="w-full overflow-hidden bg-gray-200 relative" style="aspect-ratio: 7 / 4;">
         <img src="${imagenEvento}" data-event-bg-image="true" class="absolute inset-0 w-full h-full object-cover blur-xl scale-110" alt="" aria-hidden="true" />
@@ -1042,36 +1054,26 @@ async function renderizarEventos() {
           <img src="${imagenEvento}" data-event-main-image="true" class="w-full h-full object-cover" alt="${evento.nombre}" loading="lazy" />
         </div>
       </div>
-      <div class="p-3 flex flex-col gap-2">
-        <div class="flex justify-center">
-          <h3 class="leading-tight ${nombreClass} font-bold line-clamp-2 text-center">${evento.nombre}</h3>
+      <div class="px-4 pt-3 pb-3 flex flex-col items-center gap-2 text-center">
+        <h3 class="leading-tight text-[18px] font-bold text-gray-900 line-clamp-2">${evento.nombre}</h3>
+        ${evento.categoriaNombre ? `
+          <span class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[13px] font-semibold leading-tight" style="background:#f4f9fb;border-color:#d7edf3;color:#1e6f86">
+            ${iconoCategoria}${evento.categoriaNombre}
+          </span>` : ''}
+        <div class="flex items-center justify-center gap-2 text-[16px] font-semibold text-gray-800">
+          ${etiquetaDia}
+          <span><i class="far fa-calendar text-[#3ea6c4] mr-1"></i>${fechaCorta}</span>
+          ${masFechas ? `<span class="shrink-0 rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-semibold text-gray-600">+${masFechas} ${masFechas === 1 ? 'fecha' : 'fechas'}</span>` : ''}
         </div>
-        <div class="flex items-center justify-center gap-1 text-orange-500 min-w-0">
-          ${iconoCategoria}
-          <span class="truncate font-medium">${evento.categoriaNombre || ''}</span>
+        <div class="flex items-center justify-center gap-2 max-w-full text-[15px] font-medium text-[#3ea6c4]">
+          <i class="fas fa-map-pin shrink-0"></i>
+          <span class="truncate">${lugarTexto}</span>
+          ${masPueblos ? `<span class="shrink-0 rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-semibold text-gray-600">+${masPueblos} ${masPueblos === 1 ? 'pueblo' : 'pueblos'}</span>` : ''}
         </div>
-        <div class="rounded-lg border border-slate-200 bg-slate-50 px-2 py-2 text-sm">
-          <div class="grid grid-cols-[1fr_auto_1fr] items-start gap-2">
-            <div class="text-center">
-              ${fechaBloque}
-            </div>
-            <div class="text-slate-300 font-semibold pt-1">|</div>
-            <div class="text-center">
-              ${horaBloque}
-              <div class="mt-1 flex items-center justify-center gap-1 font-medium" style="color:#23B4E9;">
-                <i class="fa-solid fa-map-pin"></i>
-                <span>${municipioPrincipal || t('evento.variosMunicipios')}</span>
-              </div>
-              ${mostrarMasLocalidades ? `<div class="text-[10px] leading-none text-gray-400 mt-1">${textoOtrosMunicipios}</div>` : ''}
-            </div>
-          </div>
-        </div>
-        <div class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
-          <div class="flex items-center justify-center gap-2 text-sm text-slate-700">
-            <span>${boletosLinea}</span>
-            <span class="inline-flex items-center justify-center gap-2 min-w-0">${boleteriasInline}</span>
-          </div>
-        </div>
+      </div>
+      <div class="mt-auto border-t border-slate-100 px-4 py-2.5 flex items-center justify-between gap-3">
+        <div class="text-[15px] leading-tight text-left">${precioHtml}</div>
+        <div class="inline-flex items-center justify-end gap-2 min-w-0">${boleteriasInline}</div>
       </div>
     `;
     aplicarEstiloImagenTarjeta(div, imagenEvento, evento);
