@@ -3,6 +3,18 @@ import { supabase } from "../shared/supabaseClient.js";
 import { cardLugarSlide } from "./cardLugarSlide.js";
 import { t } from "./i18n.js";
 
+const CAMPOS_LUGAR = "id, nombre, municipio, imagen, latitud, longitud, idArea, idMunicipio, activo, categoria_principal, fe_mensaje_admision, gratis, descripcion, tiene_foto_real";
+
+// Primero los que tienen foto y descripción; entre iguales, en orden variado
+function elegirDestacados(lista, cantidad = 20) {
+  const calidad = (l) => (l.imagen ? 2 : 0) + (String(l.descripcion || "").trim() ? 1 : 0);
+  return [...lista]
+    .map((l) => ({ l, k: calidad(l), r: Math.random() }))
+    .sort((a, b) => b.k - a.k || a.r - b.r)
+    .slice(0, cantidad)
+    .map((x) => x.l);
+}
+
 export async function renderLugaresCarousel(containerId) {
   const container = document.getElementById(containerId);
   if (!container) return;
@@ -39,20 +51,9 @@ export async function renderLugaresCarousel(containerId) {
     // 🔹 Construir consulta principal
     let query = supabase
       .from("LugaresTuristicos")
-      .select(`
-        id,
-        nombre,
-        municipio,
-        imagen,
-        latitud,
-        longitud,
-        idArea,
-        idMunicipio,
-        activo
-      `)
+      .select(CAMPOS_LUGAR)
       .eq("activo", true)
-      .order("nombre", { ascending: true })
-      .limit(20);
+      .limit(300);
 
     // 🔸 Aplicar filtro principal
     if (idMunicipio && !isNaN(idMunicipio)) {
@@ -73,21 +74,10 @@ export async function renderLugaresCarousel(containerId) {
       console.warn("⚠️ Sin lugares en el municipio, cargando por área...");
       const { data: lugaresArea, error: areaError } = await supabase
         .from("LugaresTuristicos")
-        .select(`
-          id,
-          nombre,
-          municipio,
-          imagen,
-          latitud,
-          longitud,
-          idArea,
-          idMunicipio,
-          activo
-        `)
+        .select(CAMPOS_LUGAR)
         .eq("activo", true)
         .eq("idArea", idArea)
-        .order("nombre", { ascending: true })
-        .limit(20);
+        .limit(300);
 
       if (areaError) throw areaError;
       lugares = lugaresArea || [];
@@ -97,6 +87,8 @@ export async function renderLugaresCarousel(containerId) {
         ${t('area.mostrarArea')} <b>${nombreArea}</b>.`;
       }
     }
+
+    lugares = elegirDestacados(lugares || []);
 
     // 🔸 Si no hay lugares ni siquiera por área
     if (!lugares || lugares.length === 0) {
@@ -147,7 +139,11 @@ export async function renderLugaresCarousel(containerId) {
     btnContainer.className = "flex justify-center mt-6 w-full";
 
     const btnVerMas = document.createElement("a");
-    btnVerMas.href = "listadoLugares.html";
+    // Abrir el listado con el mismo área (y pueblo, si hay uno elegido)
+    const destino = new URLSearchParams();
+    if (idArea && !isNaN(idArea)) destino.set("idArea", String(idArea));
+    if (idMunicipio && !isNaN(idMunicipio)) destino.set("idMunicipio", String(idMunicipio));
+    btnVerMas.href = `listadoLugares.html${destino.toString() ? `?${destino}` : ""}`;
     btnVerMas.textContent = t('area.verMasLugares');
     btnVerMas.className =
       "bg-[#023047] hover:bg-[#023047] text-white font-light py-2 px-8 rounded-lg shadow transition";

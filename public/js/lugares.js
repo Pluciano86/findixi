@@ -48,6 +48,13 @@ let filtroGratis = false;
 let filtroFavoritos = false;
 let ordenCercania = false;
 
+// Si se llega desde "Descubre por Área" (listadoLugares.html?idArea=3&idMunicipio=12)
+const paramsUrl = new URLSearchParams(window.location.search);
+let areaSel = Number.parseInt(paramsUrl.get('idArea'), 10);
+if (!Number.isFinite(areaSel)) areaSel = null;
+let areaNombre = '';
+const municipioParam = Number.parseInt(paramsUrl.get('idMunicipio'), 10);
+
 let lugares = [];
 let latUsuario = null;
 let lonUsuario = null;
@@ -496,6 +503,8 @@ async function cargarLugares({ municipioFiltro = null } = {}) {
 
     if (municipioFiltro) {
       query = query.eq('municipio', municipioFiltro);
+    } else if (areaSel) {
+      query = query.eq('idArea', areaSel);
     }
 
     const { data: page, error } = await query;
@@ -983,6 +992,20 @@ window.addEventListener('resize', () => {
   resizeCategorias = setTimeout(renderChipsCategorias, 200);
 });
 
+async function quitarArea() {
+  areaSel = null;
+  areaNombre = '';
+  const url = new URL(window.location.href);
+  url.searchParams.delete('idArea');
+  url.searchParams.delete('idMunicipio');
+  window.history.replaceState({}, '', url);
+  selectMunicipio.value = '';
+  await cargarMunicipios();
+  renderChipsExtras();
+  mostrarCargando(contenedor, 'Cargando lugares...', '📍');
+  await cargarLugares({ municipioFiltro: null });
+}
+
 function elegirCategoria(cat) {
   categoriaSel = cat;
   renderChipsCategorias();
@@ -997,7 +1020,18 @@ function renderChipsExtras() {
     renderizarLugares();
   });
   estiloPastilla(abierto, filtroAbierto, { on: '#22a052', offTexto: '#166534', offBorde: '#22a05266' });
+  const piezas = [];
+  if (areaSel) {
+    const area = crearPastilla(areaNombre ? `Área ${areaNombre}` : 'Área', 'fa-solid fa-map', true, quitarArea);
+    const x = document.createElement('i');
+    x.className = 'fa-solid fa-xmark text-[12px] ml-1';
+    x.setAttribute('aria-hidden', 'true');
+    area.appendChild(x);
+    area.title = 'Quitar el filtro de área';
+    piezas.push(area);
+  }
   chipsExtras.replaceChildren(
+    ...piezas,
     abierto,
     crearPastilla(t('area.gratis'), 'fa-solid fa-tag', filtroGratis, () => {
       filtroGratis = !filtroGratis;
@@ -1077,8 +1111,19 @@ async function inicializarLugares({ lat, lon } = {}) {
       municipioInicialDetectado = await detectarMunicipioUsuario({ lat, lon });
     }
 
+    if (areaSel) {
+      const { data: area } = await supabase.from('Area').select('nombre').eq('idArea', areaSel).maybeSingle();
+      areaNombre = area?.nombre || '';
+    }
     await cargarMunicipios();
-    const municipioDefault = experienceListing?'':resolverMunicipioSelectValue(municipioInicialDetectado);
+    let municipioDefault = experienceListing?'':resolverMunicipioSelectValue(municipioInicialDetectado);
+    if (areaSel) {
+      municipioDefault = '';
+      if (Number.isFinite(municipioParam)) {
+        const { data: muni } = await supabase.from('Municipios').select('nombre').eq('id', municipioParam).maybeSingle();
+        municipioDefault = resolverMunicipioSelectValue(muni?.nombre || '');
+      }
+    }
     if (municipioDefault) {
       selectMunicipio.value = municipioDefault;
     }
@@ -1111,9 +1156,9 @@ if ('geolocation' in navigator) {
 }
 
 async function cargarMunicipios() {
-  const { data: municipios, error } = await supabase
-    .from('Municipios')
-    .select('nombre');
+  let consulta = supabase.from('Municipios').select('nombre').order('nombre', { ascending: true });
+  if (areaSel) consulta = consulta.eq('idArea', areaSel);
+  const { data: municipios, error } = await consulta;
 
   if (error) {
     console.error('❌ Error cargando municipios:', error);
