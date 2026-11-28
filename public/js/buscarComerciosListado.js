@@ -1279,15 +1279,15 @@ function insertarCategoriaBajoNombre(cardNode, comercio = {}) {
   cardNode.querySelector('.comercio-categoria-card')?.remove();
 
   const nombreContainer =
-    cardNode.querySelector('a > div.relative.h-12.w-full') ||
-    cardNode.querySelector('div.relative.h-12.w-full') ||
+    cardNode.querySelector('a > div.relative.w-full.px-2') ||
+    cardNode.querySelector('div.relative.w-full.px-2') ||
     cardNode.querySelector('h3')?.closest('div.relative');
   if (!nombreContainer) return;
 
   // Etiqueta redonda, como en lugares; solo la primera categoría para que quepa en una línea
   const primera = String(categoria).split(',')[0].trim();
   const categoriaEl = document.createElement('div');
-  categoriaEl.className = 'comercio-categoria-card h-7 w-full flex justify-center items-center px-2 mt-1';
+  categoriaEl.className = 'comercio-categoria-card h-7 w-full flex justify-center items-center px-2 mt-1.5';
   const chip = document.createElement('span');
   chip.className = 'inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[13px] font-semibold leading-tight max-w-full truncate';
   chip.style.background = '#f4f9fb';
@@ -2217,7 +2217,7 @@ function actualizarTarjetaDOM(id, { tiempoTexto }) {
   if (tiempoNuevo) {
     const valido = tiempoTexto && !/^n\/?d$/i.test(String(tiempoTexto).trim());
     const corto = String(tiempoTexto || '').replace(/^a\s+/i, '').replace(/\s*minutos?/i, ' min').replace(/\s*horas?/i, ' h').replace(/\s+y\s+/i, ' ').trim();
-    tiempoNuevo.querySelector('[data-tiempo-texto]').textContent = valido ? corto : '';
+    tiempoNuevo.querySelector('[data-tiempo-texto]').textContent = valido ? `a ${corto} aprox` : '';
     tiempoNuevo.classList.toggle('hidden', !valido);
     return;
   }

@@ -173,7 +173,7 @@ export function cardComercio(comercio) {
         loading="lazy"
       />
 
-      <div class="relative h-12 w-full px-2 flex flex-col items-center justify-start">
+      <div class="relative w-full px-2 flex flex-col items-center justify-start">
         <h3 class="relative z-30 text-lg font-semibold text-gray-900 leading-tight text-center"
             style="display:-webkit-box;-webkit-line-clamp:${mostrarSucursal ? 1 : 2};-webkit-box-orient:vertical;overflow:hidden">
           ${nombreSeguro}
@@ -191,14 +191,14 @@ export function cardComercio(comercio) {
     }
 
     <div class="px-3 pb-3 flex flex-col items-center gap-1.5 flex-1">
-      <p class="h-6 mt-1 inline-flex items-center gap-1.5 text-[15px] font-semibold ${abiertoAhora ? 'text-green-700' : 'text-red-600'}">
+      <p class="h-6 inline-flex items-center gap-1.5 text-[15px] font-semibold ${abiertoAhora ? 'text-green-700' : 'text-red-600'}">
         <i class="far fa-clock"></i>
         ${abiertoAhora ? t('card.abiertoAhora') : t('card.cerradoAhora')}
       </p>
 
       <div class="flex flex-col items-center gap-1 text-sm font-medium max-w-full">
         <span class="h-5 max-w-full inline-flex items-center gap-1 text-[#3ea6c4]"><i class="fas fa-map-pin shrink-0"></i><span class="truncate">${puebloSeguro}</span></span>
-        <span data-tiempo class="h-5 ${tiempoCorto ? '' : 'hidden'} inline-flex items-center gap-1 text-[#9c9c9c] whitespace-nowrap"><i class="fas fa-car text-[12px]"></i><span data-tiempo-texto>${escapeTexto(tiempoCorto)}</span></span>
+        <span data-tiempo class="h-5 ${tiempoCorto ? '' : 'hidden'} inline-flex items-center gap-1 text-[#9c9c9c] whitespace-nowrap"><i class="fas fa-car text-[12px]"></i><span data-tiempo-texto>a ${escapeTexto(tiempoCorto)} aprox</span></span>
       </div>
 
       ${
