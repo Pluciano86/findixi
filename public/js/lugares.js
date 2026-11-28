@@ -640,7 +640,7 @@ async function renderizarLugares() {
 
     if (categoriaSel) filtrados = filtrados.filter((l) => l.categorias?.includes(categoriaSel));
 
-    const municipio = selectMunicipio.value;
+    const municipio = municipioActual();
     if (municipio) filtrados = filtrados.filter(l => l.municipio === municipio);
 
     // "Abierto ahora" solo cuenta los que tienen horario confirmado o están siempre abiertos
@@ -664,7 +664,7 @@ async function renderizarLugares() {
   contenedor.innerHTML = '';
   document.querySelectorAll('.mensaje-no-resultados, .sugerencias-cercanas').forEach(el => el.remove());
 
-  const municipioActivo = selectMunicipio.value;
+  const municipioActivo = municipioActual();
   const categoriaNombre = "Lugares de interés";
 
   // ✅ Asegurar contenedor de mensajes fuera del grid
@@ -985,25 +985,49 @@ function abrirListaCategorias() {
   document.body.appendChild(fondo);
 }
 
-// Al cambiar el ancho de la pantalla, volver a ver cuántas caben
+// Volver a ver cuántas caben cuando cambia el ancho o terminan de cargar las letras
 let resizeCategorias = null;
-window.addEventListener('resize', () => {
+let anchoCategorias = 0;
+const reajustarCategorias = () => {
   clearTimeout(resizeCategorias);
-  resizeCategorias = setTimeout(renderChipsCategorias, 200);
-});
+  resizeCategorias = setTimeout(() => {
+    if (lugares.length) renderChipsCategorias();
+  }, 150);
+};
+window.addEventListener('resize', reajustarCategorias);
+document.fonts?.ready?.then(reajustarCategorias);
+if (chipsCategorias && 'ResizeObserver' in window) {
+  new ResizeObserver(([entrada]) => {
+    const ancho = Math.round(entrada.contentRect.width);
+    if (ancho && ancho !== anchoCategorias) {
+      anchoCategorias = ancho;
+      reajustarCategorias();
+    }
+  }).observe(chipsCategorias);
+}
 
-async function quitarArea() {
-  areaSel = null;
-  areaNombre = '';
+// El menú de ubicación mezcla áreas (valor "a:3") y pueblos (valor = nombre del pueblo)
+function municipioActual() {
+  const v = selectMunicipio?.value || '';
+  return v && !v.startsWith('a:') ? v : '';
+}
+
+async function elegirUbicacion(valor) {
   const url = new URL(window.location.href);
-  url.searchParams.delete('idArea');
   url.searchParams.delete('idMunicipio');
+  if (valor.startsWith('a:')) {
+    const n = Number.parseInt(valor.slice(2), 10);
+    areaSel = Number.isFinite(n) ? n : null;
+    areaNombre = selectMunicipio.selectedOptions?.[0]?.textContent || '';
+  } else {
+    areaSel = null;
+    areaNombre = '';
+  }
+  if (areaSel) url.searchParams.set('idArea', String(areaSel));
+  else url.searchParams.delete('idArea');
   window.history.replaceState({}, '', url);
-  selectMunicipio.value = '';
-  await cargarMunicipios();
-  renderChipsExtras();
   mostrarCargando(contenedor, 'Cargando lugares...', '📍');
-  await cargarLugares({ municipioFiltro: null });
+  await cargarLugares({ municipioFiltro: municipioActual() || null });
 }
 
 function elegirCategoria(cat) {
@@ -1020,18 +1044,7 @@ function renderChipsExtras() {
     renderizarLugares();
   });
   estiloPastilla(abierto, filtroAbierto, { on: '#22a052', offTexto: '#166534', offBorde: '#22a05266' });
-  const piezas = [];
-  if (areaSel) {
-    const area = crearPastilla(areaNombre ? `Área ${areaNombre}` : 'Área', 'fa-solid fa-map', true, quitarArea);
-    const x = document.createElement('i');
-    x.className = 'fa-solid fa-xmark text-[12px] ml-1';
-    x.setAttribute('aria-hidden', 'true');
-    area.appendChild(x);
-    area.title = 'Quitar el filtro de área';
-    piezas.push(area);
-  }
   chipsExtras.replaceChildren(
-    ...piezas,
     abierto,
     crearPastilla(t('area.gratis'), 'fa-solid fa-tag', filtroGratis, () => {
       filtroGratis = !filtroGratis;
@@ -1062,9 +1075,7 @@ selectMunicipio.addEventListener('change', async () => {
   if (cargandoMunicipio) return;
   cargandoMunicipio = true;
   try {
-    mostrarCargando(contenedor, 'Cargando lugares...', '📍');
-    const municipioSeleccionado = selectMunicipio.value || null;
-    await cargarLugares({ municipioFiltro: municipioSeleccionado });
+    await elegirUbicacion(selectMunicipio.value || '');
   } catch (error) {
     console.error('❌ Error recargando por municipio:', error);
   } finally {
@@ -1126,6 +1137,8 @@ async function inicializarLugares({ lat, lon } = {}) {
     }
     if (municipioDefault) {
       selectMunicipio.value = municipioDefault;
+    } else if (areaSel) {
+      selectMunicipio.value = `a:${areaSel}`;
     }
     await cargarLugares({
       municipioFiltro: municipioDefault || null,
@@ -1156,23 +1169,44 @@ if ('geolocation' in navigator) {
 }
 
 async function cargarMunicipios() {
-  let consulta = supabase.from('Municipios').select('nombre').order('nombre', { ascending: true });
-  if (areaSel) consulta = consulta.eq('idArea', areaSel);
-  const { data: municipios, error } = await consulta;
-
+  const [{ data: areas, error: errorAreas }, { data: municipios, error }] = await Promise.all([
+    supabase.from('Area').select('idArea, nombre').order('nombre', { ascending: true }),
+    supabase.from('Municipios').select('nombre').order('nombre', { ascending: true }),
+  ]);
+  if (errorAreas) console.error('❌ Error cargando áreas:', errorAreas);
   if (error) {
     console.error('❌ Error cargando municipios:', error);
     return;
   }
 
-  // Limpiar opciones existentes
-  selectMunicipio.innerHTML = `<option value="">${t('playas.todosPueblos')}</option>`;
+  // Todo Puerto Rico, luego las áreas y luego los pueblos
+  selectMunicipio.innerHTML = '';
+  const todo = document.createElement('option');
+  todo.value = '';
+  todo.textContent = 'Todo Puerto Rico';
+  selectMunicipio.appendChild(todo);
 
-  // Añadir cada municipio
-  municipios.forEach(m => {
+  if (areas?.length) {
+    const grupoAreas = document.createElement('optgroup');
+    grupoAreas.label = 'Áreas';
+    for (const a of areas) {
+      const op = document.createElement('option');
+      op.value = `a:${a.idArea}`;
+      op.textContent = a.nombre;
+      grupoAreas.appendChild(op);
+    }
+    selectMunicipio.appendChild(grupoAreas);
+  }
+
+  const grupoPueblos = document.createElement('optgroup');
+  grupoPueblos.label = 'Municipios';
+  (municipios || []).forEach((m) => {
     const option = document.createElement('option');
     option.value = m.nombre;
     option.textContent = m.nombre;
-    selectMunicipio.appendChild(option);
+    grupoPueblos.appendChild(option);
   });
+  selectMunicipio.appendChild(grupoPueblos);
+
+  if (areaSel) selectMunicipio.value = `a:${areaSel}`;
 }

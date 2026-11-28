@@ -292,11 +292,16 @@ window.addEventListener('resize', () => {
   }, 200);
 });
 
+// El menú de ubicación mezcla costas (valor "c:norte") y municipios (valor = nombre)
+function municipioActual() {
+  const v = selectMunicipio?.value || "";
+  return v && !v.startsWith("c:") ? v : "";
+}
+
 function elegirCosta(costa) {
   costaSel = costa;
-  if (selectMunicipio) selectMunicipio.value = "";
+  if (selectMunicipio) selectMunicipio.value = costa ? `c:${costa}` : "";
   renderChipsCosta();
-  cargarMunicipios();
   resetVisibleCount();
   renderizarPlayas();
 }
@@ -560,6 +565,8 @@ inputBuscar.addEventListener("input", () => {
   renderizarPlayas();
 });
 selectMunicipio.addEventListener("change", () => {
+  const v = selectMunicipio.value || "";
+  costaSel = v.startsWith("c:") ? v.slice(2) : "";
   resetVisibleCount();
   renderizarPlayas();
 });
@@ -615,7 +622,7 @@ async function renderizarPlayas() {
 
     const texto = quitarAcentos(inputBuscar.value);
     const costa = costaSel;
-    const municipio = selectMunicipio.value;
+    const municipio = municipioActual();
 
     let filtradas = filterExperienceRows(todasLasPlayas).filter((p) => {
       const coincideTexto = !texto || quitarAcentos(p.nombre).includes(texto) || quitarAcentos(p.municipio).includes(texto);
@@ -786,27 +793,45 @@ function traducirCosta(costa) {
 }
 
 function cargarMunicipios() {
-  const costaSeleccionada = costaSel;
-  const municipiosUnicos = [...new Set(
-    todasLasPlayas
-      .filter(p => !costaSeleccionada || p.costa?.trim().toLowerCase() === costaSeleccionada.trim().toLowerCase())
-      .map(p => p.municipio)
-  )].sort();
+  const anterior = selectMunicipio.value || (costaSel ? `c:${costaSel}` : "");
+  selectMunicipio.innerHTML = "";
+  const todo = document.createElement("option");
+  todo.value = "";
+  todo.textContent = textoT("playas.todoPuertoRico", "Todo Puerto Rico");
+  selectMunicipio.appendChild(todo);
 
-  selectMunicipio.innerHTML = `<option value="">${t('playas.todosPueblos')}</option>`;
-  municipiosUnicos.forEach(m => {
-    const option = document.createElement("option");
-    option.value = m;
-    option.textContent = m;
-    selectMunicipio.appendChild(option);
-  });
+  // Primero las costas, luego los municipios
+  const costas = costasOrdenadas();
+  if (costas.length) {
+    const grupo = document.createElement("optgroup");
+    grupo.label = textoT("playas.costas", "Costas");
+    for (const c of costas) {
+      const op = document.createElement("option");
+      op.value = `c:${c}`;
+      op.textContent = etiquetaCosta(c);
+      grupo.appendChild(op);
+    }
+    selectMunicipio.appendChild(grupo);
+  }
+
+  const municipios = [...new Set(todasLasPlayas.map((p) => p.municipio).filter(Boolean))].sort((a, b) => a.localeCompare(b, "es"));
+  const grupoMun = document.createElement("optgroup");
+  grupoMun.label = textoT("playas.municipios", "Municipios");
+  for (const m of municipios) {
+    const op = document.createElement("option");
+    op.value = m;
+    op.textContent = m;
+    grupoMun.appendChild(op);
+  }
+  selectMunicipio.appendChild(grupoMun);
+
+  if ([...selectMunicipio.options].some((o) => o.value === anterior)) selectMunicipio.value = anterior;
 }
 
 window.addEventListener('lang:changed', () => {
   renderChipsCosta();
   renderChipsActividades();
-  const todosMunicipios = selectMunicipio.querySelector('option[value=""]');
-  if (todosMunicipios) todosMunicipios.textContent = t('playas.todosPueblos');
+  cargarMunicipios();
   const verMasBtn = document.querySelector('#verMasResultados button');
   if (verMasBtn) verMasBtn.textContent = t('playas.verSiguientes');
   document.querySelectorAll('.playa-no-image-overlay').forEach((overlay) => {
