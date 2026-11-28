@@ -77,7 +77,7 @@ export function crearTarjetaPlaya(playa, { favorito = false } = {}) {
   img.alt = playa?.nombre || "";
   img.loading = "lazy";
   foto.appendChild(img);
-  aplicarFotoPlaya(img, fotoPlaya(playa?.imagen, playa?.portada), "md");
+  aplicarFotoPlaya(img, fotoPlaya(playa?.imagen, playa?.portada), "md", playa?.id);
 
   const sombra = el("div", "absolute inset-x-0 bottom-0 h-10 pointer-events-none");
   sombra.style.background = "linear-gradient(to top, rgba(0,0,0,.55), rgba(0,0,0,0))";

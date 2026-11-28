@@ -1,6 +1,7 @@
 // Imagen por defecto para playas sin foto, con el texto encima en el idioma activo.
 // Una sola fuente para todas las páginas: listado, perfil, sliders, "cerca de mí" y FE.
 import { t } from './i18n.js';
+import { usarFotoGoogle } from './fotoGoogle.js';
 
 export const PLAYA_PLACEHOLDER =
   'https://zgjaxanqfkweslkxtayt.supabase.co/storage/v1/object/public/findixi/imgPlayaNoDisponible.jpg';
@@ -42,7 +43,8 @@ export function textoSinImagen(contenedor, mostrar, size = 'md') {
 }
 
 // Asigna la foto a un <img>; si no hay foto o falla al cargar, usa la imagen por defecto con el texto.
-export function aplicarFotoPlaya(img, src, size = 'md') {
+// Si se pasa el id de la playa y no hay foto propia, se intenta la foto de Google (cuando se vea).
+export function aplicarFotoPlaya(img, src, size = 'md', idPlaya = null) {
   if (!img) return;
   const foto = fotoPlaya(src);
   const contenedor = img.parentElement;
@@ -53,6 +55,7 @@ export function aplicarFotoPlaya(img, src, size = 'md') {
   };
   img.src = foto || PLAYA_PLACEHOLDER;
   textoSinImagen(contenedor, !foto, size);
+  if (!foto && idPlaya) usarFotoGoogle(img, 'p', idPlaya, size === 'lg' ? 1000 : 480);
 }
 
 function traducir(overlay) {

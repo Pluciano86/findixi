@@ -1,3 +1,4 @@
+import './fotoGoogle.js';
 import { experienceListing, filterExperienceRows, filterExperienceDates } from '../shared/experienceListingFilter.js';
 import { supabase } from '../shared/supabaseClient.js';
 import { mostrarMensajeVacio, mostrarError, mostrarCargando } from './mensajesUI.js';
@@ -257,7 +258,7 @@ function crearCardLugar(lugar) {
   link.className = "block bg-white rounded-2xl shadow-md overflow-hidden text-center w-full max-w-[200px] mx-auto";
   const portadaRaw = typeof lugar.portada === 'string' ? lugar.portada.trim() : '';
   const portadaUrl = portadaRaw || PLACEHOLDER_LUGAR;
-  const usaPlaceholder = portadaUrl === PLACEHOLDER_LUGAR;
+  const usaPlaceholder = portadaUrl === PLACEHOLDER_LUGAR || /imgagenLugarNoDisponible/i.test(portadaUrl);
 
   const {
     texto: estadoTexto,
@@ -279,7 +280,7 @@ function crearCardLugar(lugar) {
             </div>`
           : ''
       }
-      <img src="${portadaUrl}" alt="Portada de ${lugar.nombre}" class="w-full h-full object-cover" data-lugar-image />
+      <img src="${portadaUrl}" alt="Portada de ${lugar.nombre}" class="w-full h-full object-cover" data-lugar-image ${usaPlaceholder ? `data-gfoto="l:${lugar.id}"` : ''} />
       ${usaPlaceholder ? buildNoImageOverlay() : ''}
       </div>
       <div class="relative w-full flex flex-col items-center no-underline">

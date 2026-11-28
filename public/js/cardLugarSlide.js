@@ -1,5 +1,6 @@
 // ✅ cardLugarSlide.js
 import { t } from "./i18n.js";
+import "./fotoGoogle.js";
 
 const PLACEHOLDER_LUGAR =
   "https://zgjaxanqfkweslkxtayt.supabase.co/storage/v1/object/public/findixi/imgagenLugarNoDisponible.jpg";
@@ -25,7 +26,7 @@ export function cardLugarSlide(lugar, opciones = {}) {
 
   // Nueva opción controlada desde listadoArea
   const { ocultarDistancia = false } = opciones;
-  const hasImagenValida = typeof imagen === 'string' && imagen.trim() !== '';
+  const hasImagenValida = typeof imagen === 'string' && imagen.trim() !== '' && !/imgagenLugarNoDisponible/i.test(imagen);
   const imagenURL = hasImagenValida ? imagen.trim() : PLACEHOLDER_LUGAR;
 
   const card = document.createElement("a");
@@ -52,6 +53,7 @@ export function cardLugarSlide(lugar, opciones = {}) {
     alt="${nombre}" 
     class="w-full h-full object-cover" 
     data-lugar-image
+    ${!hasImagenValida ? `data-gfoto="l:${id}"` : ''}
   />
   ${!hasImagenValida ? buildNoImageOverlay() : ''}
 </div>

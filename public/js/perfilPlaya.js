@@ -7,6 +7,7 @@ import { getLang, t } from "./i18n.js";
 import { getPlayaI18n } from "../shared/playaI18n.js";
 import { renderFichaPlaya } from "./fichaPlaya.js";
 import { renderEstadoPlaya } from "./estadoPlaya.js";
+import { usarFotoGoogle } from "./fotoGoogle.js";
 
 let usuarioId = null;
 let playaFavorita = false;
@@ -228,6 +229,15 @@ document.addEventListener("DOMContentLoaded", async () => {
         ensureNoImageText(imagenPlayaEl.parentElement, true);
       };
       mostrarCreditoFoto(imagenPlayaEl.parentElement, tieneImagen ? data : null);
+      if (!tieneImagen) {
+        // Sin foto propia: se intenta la de Google (con el crédito de su autor).
+        imagenPlayaEl.dataset.gcreditoAbajo = "40";
+        imagenPlayaEl.addEventListener("gfoto:ok", () => {
+          ajustarImagenSinFoto(imagenPlayaEl, false);
+          ensureNoImageText(imagenPlayaEl.parentElement, false);
+        }, { once: true });
+        usarFotoGoogle(imagenPlayaEl, "p", data.id, 1000);
+      }
     }
 
     // === Nombre, municipio y costa ===

@@ -1,4 +1,5 @@
 import { supabase } from '../shared/supabaseClient.js';
+import { usarFotoGoogle } from './fotoGoogle.js';
 import { getPublicBase } from '../shared/utils.js';
 
 const galeriaContenedor = document.getElementById('galeriaImagenes');
@@ -171,11 +172,13 @@ export async function cargarGaleriaLugar(idLugar, imagenPrincipal = null) {
   const imagenesUnicas = Array.from(new Set([principalUrl, ...imagenes].filter(Boolean)));
 
   if (imagenesUnicas.length === 0) {
+    // Sin foto propia: imagen por defecto y, si Google tiene foto del lugar, se pone con su crédito.
     const placeholder = document.createElement('img');
-    placeholder.src = 'https://placehold.co/800x400?text=Lugar';
+    placeholder.src = 'https://zgjaxanqfkweslkxtayt.supabase.co/storage/v1/object/public/findixi/imgagenLugarNoDisponible.jpg';
     placeholder.alt = 'Imagen no disponible';
     placeholder.className = 'h-64 object-cover w-full';
     galeriaContenedor.appendChild(placeholder);
+    usarFotoGoogle(placeholder, 'l', idLugar, 1000);
     return;
   }
 

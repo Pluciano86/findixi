@@ -93,7 +93,7 @@ export function buildPlayaCard(playa) {
   `;
 
   const imagenEl = card.querySelector('.imagen');
-  aplicarFotoPlaya(imagenEl, imagen, 'md');
+  aplicarFotoPlaya(imagenEl, imagen, 'md', playa?.id);
 
   const transporteNode = card.querySelector('.icon-transporte');
   if (transporteNode) {

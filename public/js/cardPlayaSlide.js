@@ -64,6 +64,6 @@ export function cardPlayaSlide(playa) {
     </div>
   `;
 
-  aplicarFotoPlaya(card.querySelector("img[data-playa-img]"), imagen, "sm");
+  aplicarFotoPlaya(card.querySelector("img[data-playa-img]"), imagen, "sm", id);
   return card;
 }
