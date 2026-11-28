@@ -56,6 +56,15 @@ async function fetchPlanInfo(idComercio) {
   }
 }
 
+function escapeTexto(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 export function cardComercio(comercio) {
   const nombreSucursalRaw =
     comercio?.nombreSucursal ??
@@ -72,11 +81,7 @@ export function cardComercio(comercio) {
   const mostrarSucursal = esSucursal && Boolean(nombreSucursal);
 
   const div = document.createElement('div');
-  div.className = `
-    bg-white rounded-2xl shadow-md overflow-hidden relative
-    text-center transition-transform duration-300 hover:scale-[1.02]
-    w-full max-w-[180px] sm:max-w-[200px] mx-auto
-  `;
+  div.className = 'bg-white rounded-2xl shadow hover:shadow-lg overflow-hidden relative text-center transition flex flex-col w-full';
 
   const planInfo = resolverPlanComercio(comercio || {});
   const permitePerfil = planInfo.permite_perfil !== false;
@@ -105,7 +110,8 @@ export function cardComercio(comercio) {
   } else if (typeof comercio.tiempoTexto === 'string' && comercio.tiempoTexto.trim() !== '') {
     textoTiempoEstimado = comercio.tiempoTexto;
   } else {
-    textoTiempoEstimado = t('card.noDisponible');
+    // Sin ubicación no se pone "N/D": solo se muestra el pueblo
+    textoTiempoEstimado = '';
   }
 
   // 🖼️ Imagen de portada y logo
@@ -121,49 +127,42 @@ export function cardComercio(comercio) {
     : getPublicBase(`galeriacomercios/${comercio.logo || 'NoActivoLogo.png'}`);
 
   // ✅ Render dinámico
+  const abiertoAhora = comercio.abierto_ahora === true;
+  const nombreSeguro = escapeTexto(comercio.nombre || '');
+  const puebloSeguro = escapeTexto(comercio.pueblo || '');
+  const sucursalSegura = escapeTexto(nombreSucursal);
+
+  // ✅ Render (mismo estilo que las tarjetas de lugares y playas)
   div.innerHTML = `
-  <div class="relative">
+  <div class="relative flex flex-col flex-1">
     ${comercio.favorito ? `
-      <div class="absolute top-2 right-2 z-50">
-        <div class="w-8 h-8 bg-white rounded-full shadow-md flex items-center justify-center">
-          <div class="w-6 h-6 rounded-full border-2 border-red-600 flex items-center justify-center">
-            <i class="fas fa-heart text-red-600 text-xs"></i>
-          </div>
-        </div>
+      <div class="absolute top-2 right-2 z-50 w-8 h-8 bg-white rounded-full shadow flex items-center justify-center">
+        <i class="fas fa-heart text-red-600 text-sm"></i>
       </div>` : ''
     }
 
-    <div class="w-full h-20 overflow-hidden">
-      <img src="${urlPortada}" alt="${comercio.nombre}" class="w-full h-full object-cover" loading="lazy" />
+    <div class="w-full h-24 overflow-hidden bg-gray-200">
+      <img src="${urlPortada}" alt="${nombreSeguro}" class="w-full h-full object-cover" loading="lazy" />
     </div>
 
-    <a href="${permitePerfil ? `${resolveAppBase()}perfilComercio.html?id=${comercio.id}` : '#'}" 
+    <a href="${permitePerfil ? `${resolveAppBase()}perfilComercio.html?id=${comercio.id}` : '#'}"
        data-plan-bloqueado="${permitePerfil ? 'false' : 'true'}"
-       class="relative w-full flex flex-col items-center pt-9 mt-6 no-underline ${permitePerfil ? '' : 'cursor-default'}">
+       class="relative w-full flex flex-col items-center pt-11 no-underline ${permitePerfil ? '' : 'cursor-default'}">
 
-      <img 
-        src="${logoUrl}" 
-        alt="Logo de ${comercio.nombre}"
-        class="w-24 h-24 rounded-full absolute left-1/2 -top-10 transform -translate-x-1/2 
-               bg-white object-contain shadow-[0px_-17px_11px_-5px_rgba(0,_0,_0,_0.3)] 
-               border-4 border-white z-20" 
+      <img
+        src="${logoUrl}"
+        alt="Logo de ${nombreSeguro}"
+        class="w-20 h-20 rounded-full absolute left-1/2 -top-10 transform -translate-x-1/2
+               bg-white object-contain shadow border-4 border-white z-20"
         loading="lazy"
       />
 
-      <div class="relative h-12 w-full">
-        <div class="absolute inset-0 flex items-center justify-center px-2 text-center">
-          <h3 class="${comercio.nombre.length > 25 ? 'text-lg' : 'text-xl'} 
-                     font-medium text-[#424242] z-30 ${mostrarSucursal ? '-mt-2' : 'mt-2'} leading-[0.9] text-center">
-            ${comercio.nombre}
-          </h3>
-        </div>
-        ${
-          mostrarSucursal
-            ? `<p class="absolute bottom-0 left-0 right-0 px-2 text-base text-gray-500 leading-none truncate">
-                 ${nombreSucursal}
-               </p>`
-            : ''
-        }
+      <div class="relative h-12 w-full px-2 flex flex-col items-center justify-center">
+        <h3 class="text-lg font-semibold text-gray-900 leading-tight text-center"
+            style="display:-webkit-box;-webkit-line-clamp:${mostrarSucursal ? 1 : 2};-webkit-box-orient:vertical;overflow:hidden">
+          ${nombreSeguro}
+        </h3>
+        ${mostrarSucursal ? `<p class="text-sm text-gray-500 leading-tight truncate max-w-full">${sucursalSegura}</p>` : ''}
       </div>
     </a>
 
@@ -175,42 +174,26 @@ export function cardComercio(comercio) {
         : ''
     }
 
-    ${
-      comercio.telefono && comercio.telefono.trim() !== ''
-        ? `
-        <a href="${formatearTelefonoHref(comercio.telefono)}" 
-          class="inline-flex items-center justify-center gap-2 text-[15px] text-white font-medium 
-                 bg-red-600 rounded-full px-4 py-[6px] mb-2 shadow hover:bg-red-700 transition 
-                 mx-auto mt-2 max-w-[100%]">
-          <i class="fa-solid fa-phone text-base"></i> ${formatearTelefonoDisplay(comercio.telefono)}
-        </a>
-        `
-        : ''
-    }
+    <div class="px-3 pb-3 flex flex-col items-center gap-1.5 flex-1">
+      <p class="h-5 mt-1 inline-flex items-center gap-1 text-[13px] font-semibold ${abiertoAhora ? 'text-green-700' : 'text-red-600'}">
+        <i class="far fa-clock"></i>
+        ${abiertoAhora ? t('card.abiertoAhora') : t('card.cerradoAhora')}
+      </p>
 
-    ${(() => {
-      const abiertoAhora = comercio.abierto_ahora === true;
-      return `
-        <div class="flex justify-center items-center gap-1 
-                    ${abiertoAhora ? 'text-green-600' : 'text-red-600'} 
-                    font-medium mb-1 text-base">
-          <i class="far fa-clock ${abiertoAhora ? 'slow-spin text-green-600' : 'text-red-500'}"></i> 
-          ${abiertoAhora ? t('card.abiertoAhora') : t('card.cerradoAhora')}
-        </div>
-      `;
-    })()}
+      <p class="h-5 flex items-center justify-center gap-1 text-sm font-medium whitespace-nowrap max-w-full">
+        <span class="inline-flex items-center gap-1 text-[#3ea6c4] truncate"><i class="fas fa-map-pin"></i>${puebloSeguro}</span>
+        <span data-tiempo class="${textoTiempoEstimado ? '' : 'hidden'} inline-flex items-center gap-1 text-[#9c9c9c]">· <i class="fas fa-car text-[12px]"></i><span data-tiempo-texto>${escapeTexto(textoTiempoEstimado)}</span></span>
+      </p>
 
-    <div class="flex justify-center items-center gap-1 font-medium mb-1 text-sm text-[#3ea6c4]">
-      <i class="fas fa-map-pin text-[#3ea6c4]"></i> ${comercio.pueblo}
+      ${
+        comercio.telefono && comercio.telefono.trim() !== ''
+          ? `<a href="${formatearTelefonoHref(comercio.telefono)}"
+               class="mt-auto w-full inline-flex items-center justify-center gap-1.5 rounded-full border border-[#d7edf3] bg-white px-2 py-1.5 text-[13px] font-semibold text-[#1e6f86] whitespace-nowrap hover:bg-[#f4f9fb]">
+               <i class="fa-solid fa-phone text-[12px]"></i> ${formatearTelefonoDisplay(comercio.telefono)}
+             </a>`
+          : '<span class="mt-auto h-[34px]"></span>'
+      }
     </div>
-
-    ${
-      textoTiempoEstimado
-        ? `<div class="flex justify-center items-center gap-1 text-[#9c9c9c] font-medium text-sm mb-4">
-             <i class="fas fa-car"></i> ${textoTiempoEstimado}
-           </div>`
-        : ''
-    }
   </div>
 `;
 

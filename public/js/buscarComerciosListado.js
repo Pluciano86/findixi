@@ -1284,10 +1284,18 @@ function insertarCategoriaBajoNombre(cardNode, comercio = {}) {
     cardNode.querySelector('h3')?.closest('div.relative');
   if (!nombreContainer) return;
 
-  const categoriaEl = document.createElement('p');
-  categoriaEl.className =
-    'comercio-categoria-card -mt-1 mb-1 px-2 text-center text-[12px] font-medium text-[#6b7280] leading-tight truncate';
-  categoriaEl.textContent = categoria;
+  // Etiqueta redonda, como en lugares; solo la primera categoría para que quepa en una línea
+  const primera = String(categoria).split(',')[0].trim();
+  const categoriaEl = document.createElement('div');
+  categoriaEl.className = 'comercio-categoria-card h-7 w-full flex justify-center items-center px-2 mt-1';
+  const chip = document.createElement('span');
+  chip.className = 'inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[13px] font-semibold leading-tight max-w-full truncate';
+  chip.style.background = '#f4f9fb';
+  chip.style.borderColor = '#d7edf3';
+  chip.style.color = '#1e6f86';
+  chip.textContent = primera;
+  chip.title = categoria;
+  categoriaEl.appendChild(chip);
 
   nombreContainer.insertAdjacentElement('afterend', categoriaEl);
 }
@@ -1656,7 +1664,7 @@ async function enriquecerCategoriasComercios(lista = []) {
 
 function ordenarLocalmente(lista) {
   const referencia = obtenerReferenciaUsuarioParaCalculos();
-  return ordenarYFiltrarListadoComercios(lista, {
+  const ordenada = ordenarYFiltrarListadoComercios(lista, {
     orden: estado.filtros.orden,
     favoritos: estado.filtros.favoritos,
     destacadosPrimero: estado.filtros.destacadosPrimero,
@@ -1664,6 +1672,10 @@ function ordenarLocalmente(lista) {
     favoritosSet: estado.favoritosUsuarioSet,
     referencia,
   });
+  // Primero los comercios con perfil verificado; los "no disponibles" después (se mantiene el orden dentro de cada grupo)
+  return Array.isArray(ordenada)
+    ? ordenada.map((c, i) => ({ c, i })).sort((a, b) => (b.c?.activo === true) - (a.c?.activo === true) || a.i - b.i).map((x) => x.c)
+    : ordenada;
 }
 
 function ensureMensajesContainer() {
@@ -1803,10 +1815,9 @@ async function renderListado(lista = estado.lista, { omitRefinamiento = false, s
 
   const textoResultados = (() => {
     const categoriaLabel = getCategoriaLabelParaResumen(total);
-    return interpolate(t('listado.resultadosSinMunicipio'), {
-      n: total,
-      categoria: categoriaLabel,
-    });
+    // Solo se dice "los más cerca primero" si de verdad hay ubicación y se ordena por cercanía
+    const porCercania = estado.filtros.orden === 'ubicacion' && Boolean(obtenerReferenciaUsuarioParaCalculos());
+    return `${total} ${categoriaLabel}${porCercania ? ' · los más cerca primero' : ''}`;
   })();
 
   const resumenEl = getElement('textoResultadosListado');
@@ -2201,6 +2212,14 @@ async function cargarComercios({ append = false, mostrarLoader = true } = {}) {
 function actualizarTarjetaDOM(id, { tiempoTexto }) {
   const card = contenedorListado?.querySelector(`[data-comercio-id="${id}"]`);
   if (!card) return;
+  // Tarjetas nuevas: el tiempo va junto al pueblo
+  const tiempoNuevo = card.querySelector('[data-tiempo]');
+  if (tiempoNuevo) {
+    const valido = tiempoTexto && !/^n\/?d$/i.test(String(tiempoTexto).trim());
+    tiempoNuevo.querySelector('[data-tiempo-texto]').textContent = valido ? tiempoTexto : '';
+    tiempoNuevo.classList.toggle('hidden', !valido);
+    return;
+  }
   const infoNodes = card.querySelectorAll('.flex.justify-center.items-center.gap-1');
   if (!infoNodes.length) return;
   const tiempoNode = infoNodes[infoNodes.length - 1];

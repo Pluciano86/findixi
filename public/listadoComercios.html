@@ -71,73 +71,61 @@
 
     <section class="p-4">
      <h1 id="tituloCategoria" class="text-center text-2xl font-medium" data-i18n="listado.titulo"></h1>
-      <div class="rounded-xl border border-gray-300 p-3 flex flex-col gap-2 bg-white">
-        <div class="flex items-center gap-2">
-          <span id="iconoCategoria" class="text-lg text-[#3ea6c4] flex items-center justify-center">
-    <i class="fas fa-utensils"></i>
-  </span>
-          <input type="text" id="filtro-nombre" placeholder="Buscar en Restaurantes" data-i18n-placeholder="listado.buscarPlaceholder" class="flex-1 px-3 py-2 border rounded-full text-base" />
-          <i class="fas fa-search text-gray-400"></i>
+      <!-- Filtros con el mismo estilo que lugares y playas.
+           Los controles originales (selects y casillas) siguen aquí escondidos: el código del listado
+           los usa, y los botones nuevos (js/filtrosComerciosUI.js) los manejan. -->
+      <div class="rounded-2xl border border-gray-200 shadow-sm p-3 flex flex-col gap-3 bg-white mt-2">
+        <div class="relative">
+          <span id="iconoCategoria" class="hidden"><i class="fas fa-utensils"></i></span>
+          <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"></i>
+          <input type="text" id="filtro-nombre" placeholder="Buscar comercio" data-i18n-placeholder="listado.buscarPlaceholder"
+            class="w-full pl-9 pr-3 py-2.5 border border-gray-200 rounded-full text-base focus:outline-none focus:ring-2 focus:ring-[#3ea6c4]" />
         </div>
-        <div class="flex items-start gap-2 text-sm">
 
+        <!-- Municipio + Por cercanía -->
+        <div class="grid grid-cols-2 gap-2">
+          <select id="filtro-municipio" aria-label="Municipios"
+            class="w-full min-w-0 border border-gray-200 rounded-full px-3 py-2 text-[15px] bg-white text-gray-700">
+            <option value="" data-i18n="listado.municipios">Municipios</option>
+          </select>
+          <button id="btnCercaniaComercios" type="button" aria-pressed="false"
+            class="inline-flex items-center justify-center gap-2 rounded-full border px-3 py-2 text-[15px] font-semibold transition">
+            <i class="fa-solid fa-location-dot" aria-hidden="true"></i>
+            <span>Por cercanía</span>
+          </button>
+        </div>
 
-    <div class="flex flex-col flex-1">
-      <label for="filtro-municipio" class="filtro-label-sync text-sm font-medium text-gray-500 mb-1" data-i18n="listado.municipios">Municipios:</label>
-      <select id="filtro-municipio" class="border rounded px-2 py-1.5 w-full text-[15px] font-medium">
-        <option value="" data-i18n="listado.municipios">Municipios</option>
-      </select>
-    </div>
+        <!-- Categorías: una fila con las que quepan y "Ver más" -->
+        <div id="chipsCategoriasComercios" class="flex flex-nowrap gap-2 overflow-hidden"></div>
 
-    <div class="flex flex-col flex-1">
-    <label for="filtro-subcategoria" class="filtro-label-sync text-sm font-medium text-gray-500 mb-1" data-i18n="listadoLugares.categorias">Categorías:</label>
-    <select id="filtro-subcategoria" class="border rounded px-2 py-1.5 w-full text-[15px] font-medium">
-      <option value="" data-i18n="eventos.todasCategorias">Todas las categorías</option>
-    </select>
-  </div>
+        <!-- Abierto ahora · Favoritos · Destacados -->
+        <div class="grid grid-cols-3 gap-1.5 pt-3 border-t border-gray-100">
+          <button id="pillAbiertoComercios" type="button" aria-pressed="false"
+            class="w-full min-w-0 inline-flex items-center justify-center gap-1 rounded-full border px-1.5 py-1.5 text-[13px] font-medium whitespace-nowrap transition">
+            <i class="fa-regular fa-clock text-[12px]" aria-hidden="true"></i><span class="truncate">Abierto ahora</span>
+          </button>
+          <button id="pillFavoritosComercios" type="button" aria-pressed="false"
+            class="w-full min-w-0 inline-flex items-center justify-center gap-1 rounded-full border px-1.5 py-1.5 text-[13px] font-medium whitespace-nowrap transition">
+            <i class="fa-solid fa-heart text-[12px]" aria-hidden="true"></i><span class="truncate">Favoritos</span>
+          </button>
+          <button id="pillDestacadosComercios" type="button" aria-pressed="true"
+            class="w-full min-w-0 inline-flex items-center justify-center gap-1 rounded-full border px-1.5 py-1.5 text-[13px] font-medium whitespace-nowrap transition">
+            <i class="fa-solid fa-star text-[12px]" aria-hidden="true"></i><span class="truncate">Destacados</span>
+          </button>
+        </div>
 
-    <div class="flex flex-col flex-1">
-      <label for="filtro-orden" class="filtro-label-sync text-sm font-medium text-gray-500 mb-1" data-i18n="listado.ordenarPor">Ordenar por:</label>
-      <select id="filtro-orden" class="border rounded px-2 py-1.5 w-full text-[15px] font-medium">
-        <option value="ubicacion" data-i18n="listado.cercania">Cercanía</option>
-        <option value="az" data-i18n="listado.ordenAlfabetico">Orden Alfabético</option>
-        <option value="recientes" data-i18n="listado.masRecientes">Más Recientes</option>
-      </select>
-    </div>
-
-    
-
-  </div>
-
-  <div class="flex flex-wrap gap-4 text-[15px] mt-0 text-center w-full">
-    <div class="flex-1">
-      <div class="toggle-label-sync text-gray-700 font-medium" data-i18n="listado.abierto">Abierto ahora</div>
-      <label class="relative inline-flex items-center cursor-pointer">
-        <input type="checkbox" id="filtro-abierto" class="sr-only peer">
-        <div class="w-11 h-6 bg-gray-300 rounded-full peer peer-checked:bg-green-500 transition-colors duration-300"></div>
-        <div class="absolute left-0.5 top-0.5 bg-white w-5 h-5 rounded-full transition-transform duration-300 transform peer-checked:translate-x-5"></div>
-      </label>
-    </div>
-
-    <div class="flex-1">
-      <div class="toggle-label-sync text-gray-700 font-medium" data-i18n="listado.favoritos">Mis Favoritos</div>
-      <label class="relative inline-flex items-center cursor-pointer">
-        <input type="checkbox" id="filtro-favoritos" class="sr-only peer">
-        <div class="w-11 h-6 bg-gray-300 rounded-full peer peer-checked:bg-pink-500 transition-colors duration-300"></div>
-        <div class="absolute left-0.5 top-0.5 bg-white w-5 h-5 rounded-full transition-transform duration-300 transform peer-checked:translate-x-5"></div>
-      </label>
-    </div>
-
-    <div class="flex-1">
-      <div class="toggle-label-sync text-gray-700 font-medium" data-i18n="listado.destacados">Destacados Primero</div>
-      <label class="relative inline-flex items-center cursor-pointer">
-        <input type="checkbox" id="filtro-destacados" class="sr-only peer" checked>
-        <div class="w-11 h-6 bg-gray-300 rounded-full peer peer-checked:bg-yellow-400 transition-colors duration-300"></div>
-        <div class="absolute left-0.5 top-0.5 bg-white w-5 h-5 rounded-full transition-transform duration-300 transform peer-checked:translate-x-5"></div>
-      </label>
-    </div>
-  </div>
-
+        <!-- Controles originales, escondidos -->
+        <div class="hidden" aria-hidden="true">
+          <select id="filtro-subcategoria"><option value="" data-i18n="eventos.todasCategorias">Todas las categorías</option></select>
+          <select id="filtro-orden">
+            <option value="ubicacion">Cercanía</option>
+            <option value="az">Orden Alfabético</option>
+            <option value="recientes">Más Recientes</option>
+          </select>
+          <input type="checkbox" id="filtro-abierto">
+          <input type="checkbox" id="filtro-favoritos">
+          <input type="checkbox" id="filtro-destacados" checked>
+        </div>
       </div>
     </section>
 
@@ -182,6 +170,7 @@
 
 
   <script type="module" src="./js/buscarComerciosListado.js"></script>
+  <script type="module" src="./js/filtrosComerciosUI.js"></script>
 <script type="module">
   import { iniciarBusquedaComercios } from './js/buscarComerciosListado.js';
   iniciarBusquedaComercios();

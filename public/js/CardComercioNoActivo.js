@@ -61,71 +61,72 @@ function buildReclamarPerfilUrl(comercio = {}) {
   return `${resolveAppBase()}registroComercio.html?${params.toString()}`;
 }
 
+function escapeTexto(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+// Comercio que todavía no ha reclamado su perfil: misma forma que las demás tarjetas,
+// sin el letrero grande; solo una etiqueta pequeña de "Sin verificar".
 export function cardComercioNoActivo(comercio) {
   const div = document.createElement('div');
-  div.className = `
-    bg-gray-100 rounded-2xl shadow-md overflow-hidden 
-    text-center w-full max-w-[180px] sm:max-w-[200px] mx-auto
-  `;
+  div.className = 'bg-white rounded-2xl shadow overflow-hidden relative text-center flex flex-col w-full';
 
   let textoTiempoEstimado = comercio.tiempoVehiculo || comercio.tiempoTexto || '';
   if (!textoTiempoEstimado && Number.isFinite(comercio.distanciaKm)) {
     const { minutos, texto } = calcularTiempoEnVehiculo(comercio.distanciaKm);
     textoTiempoEstimado = minutos < 60 ? `a ${minutos} minutos` : `a ${texto}`;
   }
+  if (/^n\/?d$/i.test(String(textoTiempoEstimado).trim())) textoTiempoEstimado = '';
 
-  const portadaUrl =
-    'https://zgjaxanqfkweslkxtayt.supabase.co/storage/v1/object/public/findixi/portadaNoActivo.png';
   const logoUrl =
     'https://zgjaxanqfkweslkxtayt.supabase.co/storage/v1/object/public/findixi/logoNoActivo.png';
   const reclamarPerfilUrl = buildReclamarPerfilUrl(comercio);
+  const nombreSeguro = escapeTexto(comercio.nombre || '');
+  const puebloSeguro = escapeTexto(comercio.pueblo || '');
+  const tieneTelefono = comercio.telefono && comercio.telefono.trim() && comercio.telefono.toLowerCase() !== 'null';
 
   div.innerHTML = `
-    <div class="relative">
-      <img src="${portadaUrl}"
-        alt="Portada no disponible" class="w-full h-20 object-cover" />
+    <div class="relative flex flex-col flex-1">
+      <div class="w-full h-24 bg-gradient-to-br from-gray-100 to-gray-200"></div>
+      <span class="absolute top-2 left-2 z-30 inline-flex items-center gap-1 rounded-full border border-gray-200 bg-white/90 px-2 py-0.5 text-[11px] font-semibold text-gray-600">
+        <i class="fa-regular fa-circle-question text-[10px]"></i> Sin verificar
+      </span>
 
-      <div class="relative w-full flex flex-col items-center pt-9 mt-6 no-underline">
-        <img src="${logoUrl}"
-          alt="Logo"
-          class="w-20 h-20 rounded-full absolute left-1/2 -top-10 transform -translate-x-1/2 
-                 bg-white object-contain shadow-[0px_-17px_11px_-5px_rgba(0,_0,_0,_0.3)] 
-                 border-4 border-white z-20" />
-
-        <div class="relative h-12 w-full">
-          <div class="absolute inset-0 flex items-center justify-center px-2 text-center">
-            <h3 class="${comercio.nombre.length > 25 ? 'text-lg' : 'text-xl'} 
-                       font-medium text-[#424242] z-30 mt-2 leading-[0.9] text-center">
-              ${comercio.nombre}
-            </h3>
-          </div>
+      <div class="relative w-full flex flex-col items-center pt-11">
+        <img src="${logoUrl}" alt=""
+          class="w-20 h-20 rounded-full absolute left-1/2 -top-10 transform -translate-x-1/2
+                 bg-white object-contain shadow border-4 border-white z-20" />
+        <div class="relative h-12 w-full px-2 flex items-center justify-center">
+          <h3 class="text-lg font-semibold text-gray-700 leading-tight text-center"
+              style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">
+            ${nombreSeguro}
+          </h3>
         </div>
+      </div>
 
-${
-  comercio.telefono && comercio.telefono.trim() && comercio.telefono.toLowerCase() !== "null"
-    ? `<a href="${formatearTelefonoHref(comercio.telefono)}" class="text-[15px] text-gray-600 mt-1 mb-1 no-underline">
-         ${formatearTelefonoDisplay(comercio.telefono)}
-       </a>`
-    : `<div class="text-[15px] text-gray-600 mt-1 mb-1 h-[22px]">&nbsp;</div>`
-}
+      <div class="px-3 pb-3 flex flex-col items-center gap-1.5 flex-1">
+        <p class="h-5 mt-1 flex items-center justify-center gap-1 text-sm font-medium whitespace-nowrap max-w-full">
+          <span class="inline-flex items-center gap-1 text-[#3ea6c4] truncate"><i class="fas fa-map-pin"></i>${puebloSeguro}</span>
+          <span data-tiempo class="${textoTiempoEstimado ? '' : 'hidden'} inline-flex items-center gap-1 text-[#9c9c9c]">· <i class="fas fa-car text-[12px]"></i><span data-tiempo-texto>${escapeTexto(textoTiempoEstimado)}</span></span>
+        </p>
 
-        <div class="flex justify-center items-center gap-1 font-medium mb-1 text-sm text-[#9c9c9c] mt-1">
-          <i class="fas fa-map-pin"></i> ${comercio.pueblo}
-        </div>
-
-        ${textoTiempoEstimado ? `
-          <div class="flex justify-center items-center gap-1 text-[#9c9c9c] font-medium text-sm mb-3">
-            <i class="fas fa-car"></i> ${textoTiempoEstimado}
-          </div>` : ''
-        }
-
-        <a
-          href="${reclamarPerfilUrl}"
-          class="block text-center text-[12px] leading-4 text-black font-semibold mb-3 underline max-w-[170px]"
-        >
-          <span class="block">¿Eres el propietario?</span>
-          <span class="block">Reclama tu Comercio hoy</span>
+        <a href="${reclamarPerfilUrl}" class="h-5 text-[12px] font-semibold text-[#1e6f86] underline leading-5">
+          ¿Es tuyo? Reclámalo
         </a>
+
+        ${
+          tieneTelefono
+            ? `<a href="${formatearTelefonoHref(comercio.telefono)}"
+                 class="mt-auto w-full inline-flex items-center justify-center gap-1.5 rounded-full border border-[#d7edf3] bg-white px-2 py-1.5 text-[13px] font-semibold text-[#1e6f86] whitespace-nowrap">
+                 <i class="fa-solid fa-phone text-[12px]"></i> ${formatearTelefonoDisplay(comercio.telefono)}
+               </a>`
+            : '<span class="mt-auto h-[34px]"></span>'
+        }
       </div>
     </div>
   `;
