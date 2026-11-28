@@ -1038,6 +1038,18 @@ function elegirCategoria(cat) {
 
 function renderChipsExtras() {
   if (!chipsExtras) return;
+  // Tres del mismo ancho en una sola línea
+  const ajustar = (b) => {
+    b.className = 'w-full min-w-0 inline-flex items-center justify-center gap-1 rounded-full border px-1.5 py-1.5 text-[13px] font-medium whitespace-nowrap transition';
+    const texto = [...b.childNodes].find((n) => n.nodeType === 3);
+    if (texto) {
+      const s = document.createElement('span');
+      s.className = 'truncate';
+      s.textContent = texto.textContent;
+      texto.replaceWith(s);
+    }
+    return b;
+  };
   const abierto = crearPastilla(t('area.abierto'), 'fa-regular fa-clock', filtroAbierto, () => {
     filtroAbierto = !filtroAbierto;
     renderChipsExtras();
@@ -1045,17 +1057,17 @@ function renderChipsExtras() {
   });
   estiloPastilla(abierto, filtroAbierto, { on: '#22a052', offTexto: '#166534', offBorde: '#22a05266' });
   chipsExtras.replaceChildren(
-    abierto,
-    crearPastilla(t('area.gratis'), 'fa-solid fa-tag', filtroGratis, () => {
+    ajustar(abierto),
+    ajustar(crearPastilla(t('area.gratis'), 'fa-solid fa-tag', filtroGratis, () => {
       filtroGratis = !filtroGratis;
       renderChipsExtras();
       renderizarLugares();
-    }),
-    crearPastilla(t('area.favoritos'), 'fa-solid fa-heart', filtroFavoritos, () => {
+    })),
+    ajustar(crearPastilla('Favoritos', 'fa-solid fa-heart', filtroFavoritos, () => {
       filtroFavoritos = !filtroFavoritos;
       renderChipsExtras();
       renderizarLugares();
-    })
+    }))
   );
 }
 

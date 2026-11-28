@@ -21,6 +21,15 @@ const contenedor = document.getElementById("contenedorPlayas");
 let costaSel = "";
 const actsSel = new Set();
 let buenasAhora = false;
+let soloFavoritos = false;
+let conServicios = false;
+const btnServicios = document.getElementById("btnServicios");
+// Playa con algún servicio (baños, comida, salvavidas…)
+const tieneServicios = (p) => {
+  const s = quitarAcentos(p?.servicios);
+  return !!s && !/^(ninguno|sin servicios|no hay)/.test(s);
+};
+const btnFavoritosPlayas = document.getElementById("btnFavoritosPlayas");
 
 const ORDEN_COSTAS = ["norte", "sur", "este", "oeste", "metro", "islas municipio", "islas"];
 // Filtros de actividad (valores de la columna playas.actividades)
@@ -282,15 +291,27 @@ function renderChipsActividades() {
   llenarFila(chipsActividades, [], opciones, verMas, (esc) => (esc.length === 1 ? esc[0].texto : `${textoT('playas.verMas', 'Ver más')} (${esc.length})`));
 }
 
-// Al cambiar el ancho de la pantalla, volver a ver cuántas caben
+// Volver a ver cuántas caben cuando cambia el ancho o terminan de cargar las letras
 let resizeFilas = null;
-window.addEventListener('resize', () => {
+let anchoFilas = 0;
+const reajustarFilas = () => {
   clearTimeout(resizeFilas);
   resizeFilas = setTimeout(() => {
     renderChipsCosta();
     renderChipsActividades();
-  }, 200);
-});
+  }, 150);
+};
+window.addEventListener('resize', reajustarFilas);
+document.fonts?.ready?.then(reajustarFilas);
+if (chipsActividades && 'ResizeObserver' in window) {
+  new ResizeObserver(([entrada]) => {
+    const ancho = Math.round(entrada.contentRect.width);
+    if (ancho && ancho !== anchoFilas) {
+      anchoFilas = ancho;
+      reajustarFilas();
+    }
+  }).observe(chipsActividades);
+}
 
 // El menú de ubicación mezcla costas (valor "c:norte") y municipios (valor = nombre)
 function municipioActual() {
@@ -570,6 +591,24 @@ selectMunicipio.addEventListener("change", () => {
   resetVisibleCount();
   renderizarPlayas();
 });
+// "Mis favoritos": mismo estilo que en lugares
+function pintarBotonFavoritos() {
+  if (btnFavoritosPlayas) estiloPastilla(btnFavoritosPlayas, soloFavoritos);
+}
+pintarBotonFavoritos();
+if (btnServicios) estiloPastilla(btnServicios, conServicios);
+btnServicios?.addEventListener("click", () => {
+  conServicios = !conServicios;
+  estiloPastilla(btnServicios, conServicios);
+  resetVisibleCount();
+  renderizarPlayas();
+});
+btnFavoritosPlayas?.addEventListener("click", () => {
+  soloFavoritos = !soloFavoritos;
+  pintarBotonFavoritos();
+  resetVisibleCount();
+  renderizarPlayas();
+});
 btnBuenasAhora?.addEventListener("click", () => {
   buenasAhora = !buenasAhora;
   pintarBotonBuenas();
@@ -630,7 +669,9 @@ async function renderizarPlayas() {
       const coincideMunicipio = municipio ? p.municipio === municipio : true;
       const acts = actividadesDePlaya(p);
       const coincideActividades = [...actsSel].every((a) => acts.includes(a));
-      return coincideTexto && coincideCosta && coincideMunicipio && coincideActividades;
+      const coincideFavorito = !soloFavoritos || p.favorito === true;
+      const coincideServicios = !conServicios || tieneServicios(p);
+      return coincideTexto && coincideCosta && coincideMunicipio && coincideActividades && coincideFavorito && coincideServicios;
     });
 
     // "Buenas ahora": solo las playas donde algo está bueno en este momento, las mejores primero

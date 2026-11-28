@@ -61,11 +61,21 @@
     <div id="chipsActividades" class="flex flex-nowrap gap-2 overflow-hidden"></div>
 
     <!-- Buenas ahora (como "Abierto ahora" en lugares) -->
-    <div class="flex flex-wrap justify-center gap-2 pt-3 border-t border-gray-100">
+    <div class="grid grid-cols-3 gap-1.5 pt-3 border-t border-gray-100">
       <button id="btnBuenasAhora" type="button" aria-pressed="false"
-        class="shrink-0 inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[14px] font-medium whitespace-nowrap transition">
-        <span class="inline-block w-2.5 h-2.5 rounded-full bg-current animate-pulse" aria-hidden="true"></span>
-        <span data-i18n="playas.filtroBuenasAhora">Buenas ahora</span>
+        class="w-full min-w-0 inline-flex items-center justify-center gap-1 rounded-full border px-1.5 py-1.5 text-[13px] font-medium whitespace-nowrap transition">
+        <span class="inline-block w-2 h-2 shrink-0 rounded-full bg-current animate-pulse" aria-hidden="true"></span>
+        <span class="truncate" data-i18n="playas.filtroBuenasAhora">Buenas ahora</span>
+      </button>
+      <button id="btnServicios" type="button" aria-pressed="false"
+        class="w-full min-w-0 inline-flex items-center justify-center gap-1 rounded-full border px-1.5 py-1.5 text-[13px] font-medium whitespace-nowrap transition">
+        <i class="fa-solid fa-umbrella-beach text-[13px]" aria-hidden="true"></i>
+        <span class="truncate">Servicios</span>
+      </button>
+      <button id="btnFavoritosPlayas" type="button" aria-pressed="false"
+        class="w-full min-w-0 inline-flex items-center justify-center gap-1 rounded-full border px-1.5 py-1.5 text-[13px] font-medium whitespace-nowrap transition">
+        <i class="fa-solid fa-heart text-[13px]" aria-hidden="true"></i>
+        <span class="truncate">Favoritas</span>
       </button>
     </div>
 
