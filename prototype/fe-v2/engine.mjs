@@ -53,7 +53,29 @@ export function createEngine({catalog,provider,clock=()=>new Date(),diagnose=nul
    if(diagnose){try{diagnose({stage:'draft_local',question,history:previous.history,draft,facts:data.facts,records:data.records,rejections});}catch{/* Diagnostics never change validation or expose errors. */}}
    if(rejections.length)throw Error('draft_unverified');
    const review=await call('review',{question,state,draft,evidence:data.facts});
-   if(!validate(review,reviewSchema)||!review.accepted||!review.allAssertionsCovered||draft.claims.some(c=>!review.checkedEvidenceIds.includes(c.evidenceId)))throw Error('draft_unverified');
+   const reviewIssues=[];
+   if(!validate(review,reviewSchema))reviewIssues.push({code:'review_schema_invalid'});
+   else{
+    if(!review.accepted)reviewIssues.push({code:'review_not_accepted'});
+    if(!review.allAssertionsCovered)reviewIssues.push({code:'review_incomplete_coverage'});
+    draft.claims.forEach((c,index)=>{if(!review.checkedEvidenceIds.includes(c.evidenceId))reviewIssues.push({code:'review_evidence_unchecked',index});});
+   }
+   if(diagnose){try{diagnose({stage:'draft_review',question,history:previous.history,rejections:reviewIssues});}catch{/* Diagnostics never change validation or expose errors. */}}
+   if(reviewIssues.length){
+    // A rejected draft is never shown. For broad discovery only, offer known
+    // catalog identities without inferring suitability, schedule or availability.
+    const coverageRejection=reviewIssues.length===2&&reviewIssues.some(x=>x.code==='review_not_accepted')&&reviewIssues.some(x=>x.code==='review_incomplete_coverage');
+    if(coverageRejection&&['discover','search'].includes(plan.operation)&&state.destination&&state.roof===null&&state.budget===null&&!state.cheap&&!state.visitTime){
+     const options=data.records.filter(r=>r.fixture===false&&r.kind==='place'&&norm(r.town)===norm(state.destination)&&data.facts.some(f=>f.recordId===r.id&&f.field==='identity'&&f.status==='known'&&f.fixture===false)).slice(0,2);
+     if(options.length){
+      const identities=options.map(r=>data.facts.find(f=>f.recordId===r.id&&f.field==='identity'&&f.status==='known'&&f.fixture===false));
+      const opening=options.length===1?'Encontré este lugar en Findixi.':'Encontré estos lugares en Findixi.';
+      const followUp=options.length===1?'¿Quieres que revisemos su horario?':'¿Quieres que revisemos el horario de alguno?';
+      return finish(opening+(state.from?' No tengo confirmado el horario para esas fechas. ':' No tengo confirmado el horario. ')+followUp,options,identities,{verified:false,catalogOnly:true});
+     }
+    }
+    throw Error('draft_unverified');
+   }
    const cards=draft.cardIds.map(id=>data.records.find(r=>r.id===id));
    let referenced=plan.operation==='chat'?previous.offered:[...new Set([...cards.map(c=>c.id),...draft.claims.map(c=>data.facts.find(f=>f.id===c.evidenceId).recordId)])];
    if(!referenced.length&&!data.notFound)referenced=previous.offered.filter(id=>data.records.some(r=>r.id===id));

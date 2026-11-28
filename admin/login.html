@@ -91,7 +91,7 @@
 
     async function validarRolAdmin(user) {
       const ALLOWED = new Set(['admin', 'superadmin', 'app_admin', 'app_superadmin', 'owner', 'app_owner']);
-      const rolMeta = String(user?.user_metadata?.rol_app || user?.app_metadata?.rol_app || '').trim().toLowerCase();
+      const rolMeta = String(user?.app_metadata?.rol_app || '').trim().toLowerCase();
       if (ALLOWED.has(rolMeta)) return true;
 
       // Consulta usuarios.id (PK vincula con auth.users.id)

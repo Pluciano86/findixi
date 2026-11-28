@@ -39,7 +39,8 @@ export async function mostrarPlayasCercanas(comercio) {
     .from('playas')
     .select('*')
     .not('latitud', 'is', null)
-    .not('longitud', 'is', null);
+    .not('longitud', 'is', null)
+    .or('activo.is.null,activo.eq.true');
 
   if (error || !playas?.length) {
     renderizando = false;

@@ -1,0 +1,41 @@
+body{margin:0;background:#121212;font-family:'Kanit',system-ui,sans-serif}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.pv-shell{max-width:28rem;margin:auto;height:100dvh;display:flex;flex-direction:column;background:#f3f5f7;color:#1d2b3a;padding-bottom:var(--pv-footer,110px);box-sizing:border-box;overflow:hidden}
+.pv-main{flex:1;min-height:0;display:flex;flex-direction:column}
+.pv-top{display:flex;align-items:center;gap:10px;padding:14px 16px;color:#fff;background:#1E3B50;background-image:linear-gradient(160deg,#2d6377 0%,#1E3B50 70%)}
+.pv-top h1{margin:0;font-size:24px;font-weight:600;flex:1}
+#pv-reset{width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.16);color:#fff;font:400 24px Kanit,system-ui,sans-serif;cursor:pointer}
+#pv-scroll{flex:1;min-height:0;overflow-y:auto;padding:16px 14px;overscroll-behavior:contain}
+.pv-intro p{margin:0 0 12px;background:#fff;border-radius:18px;padding:14px 16px;line-height:1.45;box-shadow:0 2px 8px rgba(0,0,0,.05)}
+.pv-chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.pv-chips button{background:#fff;border:1.5px solid #1E3B50;border-radius:999px;padding:8px 14px;font:400 14px Kanit,system-ui,sans-serif;color:#1E3B50;min-height:40px;cursor:pointer}
+.pv-chips button.pv-primary{background:#E9893A;border-color:#E9893A;color:#1d2b3a;font-weight:500}
+.pv-msg{margin:12px 0;display:flex}
+.pv-msg p{margin:0 0 8px}.pv-msg p:last-child{margin:0}
+.pv-user{justify-content:flex-end}
+.pv-user .pv-bubble{background:#1E3B50;color:#fff;border-radius:20px 20px 6px 20px;max-width:82%}
+.pv-guide .pv-bubble{background:#fff;border-radius:20px 20px 20px 6px;max-width:92%;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+.pv-bubble{padding:11px 15px;font-size:16px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
+.pv-status{font-size:13px;color:#5b6a78;margin:4px 0 0 4px}
+.pv-typing::after{content:'▍';animation:pv-blink 1s steps(1) infinite;margin-left:2px}
+@keyframes pv-blink{50%{opacity:0}}
+.pv-cards{display:flex;gap:12px;overflow-x:auto;margin:8px -14px 4px 0;padding:2px 14px 8px 0;scroll-snap-type:x mandatory}
+.pv-card{flex:0 0 250px;height:270px;border-radius:22px;position:relative;overflow:hidden;color:#fff;background:#2f7f97;scroll-snap-align:start;display:flex;flex-direction:column;justify-content:space-between;padding:12px;box-sizing:border-box;text-decoration:none}
+.pv-card img.pv-cover{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
+.pv-card::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 35%,rgba(0,0,0,.75));z-index:1}
+.pv-card>*{position:relative;z-index:2}
+.pv-badge{align-self:flex-start;font-size:12px;font-weight:500;border-radius:999px;padding:5px 11px;background:#fff;color:#1d2b3a}
+.pv-badge.tranquilo{background:#1f7a46;color:#fff}.pv-badge.moderado{background:#8a5a00;color:#fff}.pv-badge.picado,.pv-badge.aviso{background:#b3261e;color:#fff}
+.pv-card-foot{display:flex;flex-direction:column;gap:8px}
+.pv-id{display:flex;align-items:center;gap:10px}
+.pv-logo{width:48px;height:48px;border-radius:50%;background:#3EA6C4;border:3px solid #fff;flex-shrink:0;object-fit:cover}
+.pv-id strong{display:block;font-size:19px;font-weight:600;line-height:1.1}
+.pv-id span{font-size:14px;opacity:.95}
+.pv-actions{display:flex;gap:8px}
+.pv-actions a{flex:1;text-align:center;border-radius:999px;padding:8px;font-size:14px;color:#fff;text-decoration:none;min-height:20px}
+.pv-actions .go{background:#D63B35;font-weight:500}.pv-actions .see{background:rgba(255,255,255,.22)}
+#pv-form{display:flex;gap:8px;align-items:flex-end;padding:10px 12px;background:#fff;border-top:1px solid #e3e7eb;flex-shrink:0}
+#pv-question{flex:1;border:1px solid #d6dce2;border-radius:18px;padding:12px 16px;font:400 16px Kanit,system-ui,sans-serif;color:#1d2b3a;resize:none;max-height:120px;min-height:48px;box-sizing:border-box}
+#pv-send{width:52px;height:52px;border-radius:14px;border:0;background:#E9893A;color:#fff;font-size:20px;cursor:pointer;flex-shrink:0}
+#pv-send:disabled{opacity:.5;cursor:wait}
+:focus-visible{outline:3px solid #E9893A;outline-offset:2px}

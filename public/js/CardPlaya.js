@@ -1,14 +1,12 @@
 import { obtenerClima } from './obtenerClima.js';
 import { calcularTiempoEnVehiculo } from '../shared/utils.js';
 import { t } from './i18n.js';
+import { aplicarFotoPlaya, fotoPlaya, PLAYA_PLACEHOLDER } from './playaSinImagen.js';
 
-const PLACEHOLDER_IMG =
-  'https://zgjaxanqfkweslkxtayt.supabase.co/storage/v1/object/public/imagenesapp/enpr/imgPlayaNoDisponible.jpg';
+const PLACEHOLDER_IMG = PLAYA_PLACEHOLDER;
 
 function resolveImagen(playa) {
-  const fuentes = [playa?.imagen, playa?.imagenPortada, playa?.portada];
-  const src = fuentes.find((url) => typeof url === 'string' && url.trim() !== '');
-  return (src || PLACEHOLDER_IMG).trim();
+  return fotoPlaya(playa?.imagen, playa?.imagenPortada, playa?.portada);
 }
 
 function formatearTiempo(playa) {
@@ -57,7 +55,7 @@ export function buildPlayaCard(playa) {
   const tiempoTexto = formatearTiempo(playa);
 
   card.innerHTML = `
-    <img class="imagen w-full h-40 object-cover" src="${imagen}" alt="Imagen de ${playa?.nombre || 'playa'}" loading="lazy" />
+    <div class="relative w-full h-40 overflow-hidden"><img class="imagen w-full h-40 object-cover" src="${imagen || PLACEHOLDER_IMG}" alt="Imagen de ${playa?.nombre || 'playa'}" loading="lazy" /></div>
     <div class="p-4">
       <h2 class="nombre text-lg font-medium text-[#424242] leading-[0.9] h-12 overflow-hidden text-ellipsis text-center px-2 mb-0">
         ${playa?.nombre || 'Playa'}
@@ -95,11 +93,7 @@ export function buildPlayaCard(playa) {
   `;
 
   const imagenEl = card.querySelector('.imagen');
-  if (imagenEl) {
-    imagenEl.onerror = () => {
-      imagenEl.src = PLACEHOLDER_IMG;
-    };
-  }
+  aplicarFotoPlaya(imagenEl, imagen, 'md');
 
   const transporteNode = card.querySelector('.icon-transporte');
   if (transporteNode) {

@@ -1,0 +1,486 @@
+// public/js/estadoPlaya.js
+// "Así está la playa ahora": resumen en vivo al entrar al perfil de la playa.
+// Reemplaza la franja de clima. Junta:
+//   - avisos oficiales del Servicio Nacional de Meteorología (NWS): corrientes, oleaje,
+//     calor, tormentas, inundaciones, huracanes, tsunami;
+//   - el tiempo del momento y de las próximas horas (Open-Meteo);
+//   - el oleaje y la temperatura del agua mar afuera (Open-Meteo Marine);
+//   - lo que sabemos de la playa (actividades y tipo de agua de la ficha).
+// Con eso dice para qué está buena la playa ahora mismo. No usa IA ni guarda nada:
+// todo se calcula en el navegador con reglas fijas. Nunca dice que es "seguro"
+// meterse al agua: describe condiciones y recomienda con precaución.
+import { t as traducir, getLang } from "./i18n.js";
+
+// Las horas en español terminan en "a. m."/"p. m.": evita el doble punto al final de la frase.
+const t = (clave, vars) => String(traducir(clave, vars)).replace(/\.\.(?=\s|$)/g, ".");
+
+const ZONA = "America/Puerto_Rico";
+const ACENTO = "#3ea6c4";
+
+// Avisos del NWS que importan en la playa. nivel 3 = no meterse al agua; 2 = aviso fuerte; 1 = informativo.
+const AVISOS = [
+  { clave: "tsunami", regex: /tsunami/i, nivel: 3 },
+  { clave: "huracan", regex: /hurricane|storm surge/i, nivel: 3 },
+  { clave: "tormentaTropical", regex: /tropical storm/i, nivel: 3 },
+  { clave: "tormentaSevera", regex: /severe thunderstorm|tornado/i, nivel: 3 },
+  { clave: "corrientes", regex: /rip current|beach hazards/i, nivel: 2, agua: true },
+  { clave: "oleajeAlto", regex: /high surf/i, nivel: 2, agua: true },
+  { clave: "inundacionCostera", regex: /coastal flood/i, nivel: 2 },
+  { clave: "calor", regex: /heat/i, nivel: 2 },
+  { clave: "inundacionRepentina", regex: /flash flood/i, nivel: 2 },
+  { clave: "embarcaciones", regex: /small craft|gale|special marine|marine weather/i, nivel: 1 },
+  { clave: "inundacion", regex: /flood/i, nivel: 1 },
+];
+
+// Zona oficial de pronóstico del NWS por municipio costero. El punto de la playa
+// suele caer en el agua (zona marina), así que sin esto se perderían avisos de
+// playa como el de corrientes peligrosas, que el NWS emite por zona de tierra.
+const ZONA_NWS = {
+  "San Juan": "PRZ001", "Carolina": "PRZ001", "Toa Baja": "PRZ001", "Cataño": "PRZ001",
+  "Loíza": "PRZ002", "Río Grande": "PRZ002", "Luquillo": "PRZ002", "Fajardo": "PRZ002",
+  "Ceiba": "PRZ002", "Naguabo": "PRZ002", "Humacao": "PRZ002",
+  "Yabucoa": "PRZ003", "Maunabo": "PRZ003", "Patillas": "PRZ003", "Arroyo": "PRZ003",
+  "Guayama": "PRZ003", "Salinas": "PRZ003",
+  "Dorado": "PRZ005", "Vega Alta": "PRZ005", "Vega Baja": "PRZ005", "Manatí": "PRZ005",
+  "Barceloneta": "PRZ005", "Arecibo": "PRZ005",
+  "Santa Isabel": "PRZ007", "Juana Díaz": "PRZ007", "Ponce": "PRZ007", "Peñuelas": "PRZ007",
+  "Guayanilla": "PRZ007", "Yauco": "PRZ007",
+  "Hatillo": "PRZ008", "Camuy": "PRZ008", "Quebradillas": "PRZ008", "Isabela": "PRZ008",
+  "Aguadilla": "PRZ008",
+  "Aguada": "PRZ010", "Rincón": "PRZ010", "Añasco": "PRZ010", "Mayagüez": "PRZ010",
+  "Cabo Rojo": "PRZ011", "Lajas": "PRZ011", "Guánica": "PRZ011",
+  "Culebra": "PRZ012", "Vieques": "PRZ013",
+};
+
+const COLORES = {
+  rojo: { fondo: "#fdecec", borde: "#dc2626", texto: "#991b1b" },
+  ambar: { fondo: "#fff6e8", borde: "#f59e0b", texto: "#92400e" },
+  verde: { fondo: "#ecf8ef", borde: "#22a052", texto: "#166534" },
+};
+
+let ultimo = null; // { contenedor, playa, datos } para repintar al cambiar idioma
+
+// ---------- utilidades ----------
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text != null) node.textContent = text;
+  return node;
+}
+
+function icono(clase, color) {
+  const i = el("i", `${clase} shrink-0`);
+  if (color) i.style.color = color;
+  i.setAttribute("aria-hidden", "true");
+  return i;
+}
+
+async function pedirJSON(url, opciones = {}, ms = 8000) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), ms);
+  try {
+    const r = await fetch(url, { ...opciones, signal: ctrl.signal });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    return await r.json();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+const usa12h = () => /^(es|en)/.test(getLang() || "es");
+
+function fechaDe(iso) {
+  if (!iso) return null;
+  // Open-Meteo da hora local sin zona; el NWS la da con zona.
+  const f = /[zZ]|[+-]\d\d:\d\d$/.test(iso) ? new Date(iso) : new Date(`${iso}:00-04:00`);
+  return Number.isNaN(f.getTime()) ? null : f;
+}
+
+function formatoHora(iso) {
+  const f = fechaDe(iso);
+  if (!f) return "";
+  try {
+    return new Intl.DateTimeFormat(getLang() || "es", { hour: "numeric", minute: "2-digit", hour12: usa12h(), timeZone: ZONA }).format(f);
+  } catch {
+    return f.toISOString().slice(11, 16);
+  }
+}
+
+function formatoDiaHora(iso) {
+  const f = fechaDe(iso);
+  if (!f) return "";
+  try {
+    return new Intl.DateTimeFormat(getLang() || "es", {
+      weekday: "long", hour: "numeric", minute: "2-digit", hour12: usa12h(), timeZone: ZONA,
+    }).format(f);
+  } catch {
+    return "";
+  }
+}
+
+// Código de tiempo de la OMM (Open-Meteo) → clave de texto + icono
+function cielo(code, deDia) {
+  const c = Number(code);
+  if (c >= 95) return { clave: "tormenta", icono: "fa-solid fa-cloud-bolt" };
+  if (c >= 80) return { clave: "aguaceros", icono: "fa-solid fa-cloud-showers-heavy" };
+  if (c >= 61) return { clave: "lluvia", icono: "fa-solid fa-cloud-rain" };
+  if (c >= 51) return { clave: "llovizna", icono: "fa-solid fa-cloud-rain" };
+  if (c >= 45) return { clave: "neblina", icono: "fa-solid fa-smog" };
+  if (c === 3) return { clave: "nublado", icono: "fa-solid fa-cloud" };
+  if (c >= 1) return { clave: "parcial", icono: deDia ? "fa-solid fa-cloud-sun" : "fa-solid fa-cloud-moon" };
+  return { clave: "despejado", icono: deDia ? "fa-solid fa-sun" : "fa-solid fa-moon" };
+}
+
+const esLluvia = (code) => Number(code) >= 51;
+const esTormenta = (code) => Number(code) >= 95;
+
+// ---------- fuentes de datos ----------
+async function obtenerMar(lat, lon) {
+  const url =
+    `https://marine-api.open-meteo.com/v1/marine?latitude=${lat}&longitude=${lon}` +
+    `&current=wave_height,wave_period,sea_surface_temperature` +
+    `&hourly=wave_height&forecast_hours=7&cell_selection=sea&timezone=${encodeURIComponent(ZONA)}`;
+  const j = await pedirJSON(url);
+  const c = j?.current || {};
+  const altura = Number(c.wave_height);
+  if (!Number.isFinite(altura)) return null;
+  const serie = (j?.hourly?.wave_height || []).filter(Number.isFinite);
+  const despues = serie.length ? serie[serie.length - 1] : null;
+  return {
+    hora: c.time,
+    pies: altura * 3.281,
+    periodo: Number.isFinite(Number(c.wave_period)) ? Number(c.wave_period) : null,
+    aguaF: Number.isFinite(Number(c.sea_surface_temperature)) ? Number(c.sea_surface_temperature) * 9 / 5 + 32 : null,
+    tendencia: despues == null ? null : despues - altura >= 0.3 ? "sube" : altura - despues >= 0.3 ? "baja" : null,
+  };
+}
+
+async function obtenerTiempo(lat, lon) {
+  const url =
+    `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +
+    `&current=temperature_2m,apparent_temperature,weather_code,is_day,precipitation,wind_speed_10m,wind_gusts_10m` +
+    `&hourly=precipitation_probability,weather_code&forecast_hours=12` +
+    `&daily=sunrise,sunset,uv_index_max,precipitation_probability_max,temperature_2m_max,temperature_2m_min&forecast_days=2` +
+    `&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=${encodeURIComponent(ZONA)}`;
+  const j = await pedirJSON(url);
+  const c = j?.current || {};
+  const d = j?.daily || {};
+  const h = j?.hourly || {};
+  const horas = (h.time || []).map((time, i) => ({
+    time,
+    prob: Number(h.precipitation_probability?.[i]),
+    code: Number(h.weather_code?.[i]),
+  }));
+  return {
+    hora: c.time,
+    temp: Number(c.temperature_2m),
+    sensacion: Number(c.apparent_temperature),
+    code: Number(c.weather_code),
+    deDia: c.is_day === 1,
+    lluviaAhora: Number(c.precipitation) > 0.05 || esLluvia(c.weather_code),
+    viento: Number(c.wind_speed_10m),
+    rafagas: Number(c.wind_gusts_10m),
+    uvMax: Number(d.uv_index_max?.[0]),
+    probLluviaHoy: Number(d.precipitation_probability_max?.[0]),
+    max: Number(d.temperature_2m_max?.[0]),
+    min: Number(d.temperature_2m_min?.[0]),
+    puestaSol: d.sunset?.[0] || null,
+    salidaSolManana: d.sunrise?.[1] || null,
+    horas,
+  };
+}
+
+async function obtenerAvisos(lat, lon, municipio) {
+  const cabeceras = { headers: { Accept: "application/geo+json" } };
+  const zona = ZONA_NWS[String(municipio || "").trim()];
+  const pedidos = [pedirJSON(`https://api.weather.gov/alerts/active?point=${lat},${lon}`, cabeceras)];
+  if (zona) pedidos.push(pedirJSON(`https://api.weather.gov/alerts/active/zone/${zona}`, cabeceras));
+  const respuestas = await Promise.allSettled(pedidos);
+  if (respuestas.every((r) => r.status === "rejected")) throw new Error("NWS no respondió");
+  const vistos = new Set();
+  const avisos = [];
+  for (const r of respuestas) {
+    if (r.status !== "fulfilled") continue;
+    for (const f of r.value?.features || []) {
+      const evento = f?.properties?.event || "";
+      const tipo = AVISOS.find((a) => a.regex.test(evento));
+      if (!tipo || vistos.has(tipo.clave)) continue;
+      vistos.add(tipo.clave);
+      avisos.push({ ...tipo, evento, hasta: f.properties.ends || f.properties.expires || null });
+    }
+  }
+  return avisos.sort((a, b) => b.nivel - a.nivel);
+}
+
+// ---------- reglas ----------
+// ¿La ficha dice que el agua es protegida/tranquila? El modelo de olas es mar afuera,
+// así que en bahías y piscinas naturales el agua llega mucho más calmada.
+function aguaProtegida(playa) {
+  const tipo = String(playa?.tipo_agua || "");
+  if (/movid|picad|fuerte|brava|olas/i.test(tipo)) return false;
+  return /tranquil|calm|pl[aá]cid|mans|quiet|protegid|piscina|bah[ií]a|laguna|llana/i.test(tipo);
+}
+
+function proximaLluvia(tiempo) {
+  if (!tiempo?.horas?.length) return null;
+  const ahora = fechaDe(tiempo.hora)?.getTime() || Date.now();
+  for (const h of tiempo.horas) {
+    const f = fechaDe(h.time);
+    if (!f || f.getTime() <= ahora) continue;
+    if (esTormenta(h.code)) return { hora: h.time, tormenta: true };
+    if (h.prob >= 50 || (esLluvia(h.code) && h.prob >= 30)) return { hora: h.time, tormenta: false };
+  }
+  return null;
+}
+
+// Veredicto por actividad: "buena" | "precaucion" | "no" + motivo (clave i18n)
+function evaluarActividades(playa, { mar, tiempo, avisos }) {
+  const lista = [];
+  if (playa?.nadar) lista.push("nadar");
+  if (playa?.surfear) lista.push("surfear");
+  if (playa?.snorkeling) lista.push("snorkel");
+  if (!lista.length) lista.push("nadar");
+
+  const grave = avisos.find((a) => a.nivel >= 3);
+  const avisoAgua = avisos.find((a) => a.agua);
+  const protegida = aguaProtegida(playa);
+  const olas = mar?.pies;
+  const olasCerca = Number.isFinite(olas) ? (protegida ? olas * 0.5 : olas) : null;
+  const tormenta = tiempo && esTormenta(tiempo.code);
+  const noche = tiempo && !tiempo.deDia;
+
+  return lista.map((act) => {
+    const r = (estado, motivo) => ({ act, estado, motivo });
+    if (grave) return r("no", "motivo.avisoGrave");
+    if (tormenta) return r("no", "motivo.tormenta");
+    if (noche) return r("no", "motivo.noche");
+
+    if (act === "nadar") {
+      if (avisoAgua) return r(protegida ? "precaucion" : "no", "motivo.corrientes");
+      if (olasCerca == null) return r("precaucion", "motivo.sinDatosMar");
+      if (olasCerca > 6) return r("no", "motivo.marFuerte");
+      if (olasCerca >= 3) return r("precaucion", "motivo.marMovido");
+      return r("buena", protegida ? "motivo.aguaProtegida" : "motivo.marTranquilo");
+    }
+    if (act === "surfear") {
+      if (olas == null) return r("precaucion", "motivo.sinDatosMar");
+      if (olas > 10 || avisos.some((a) => a.clave === "oleajeAlto")) return r("precaucion", "motivo.soloExpertos");
+      if (olas < 2) return r("no", "motivo.sinOlas");
+      if (olas < 3 || (mar.periodo && mar.periodo < 7)) return r("precaucion", "motivo.olasPequenas");
+      return r("buena", "motivo.buenasOlas");
+    }
+    // snorkel
+    if (avisoAgua && !protegida) return r("no", "motivo.corrientes");
+    if (olasCerca == null) return r("precaucion", "motivo.sinDatosMar");
+    if (olasCerca >= 3.5 || tiempo?.viento >= 18) return r("no", "motivo.pocaVisibilidad");
+    if (olasCerca >= 2 || tiempo?.viento >= 12 || tiempo?.lluviaAhora) return r("precaucion", "motivo.visibilidadRegular");
+    return r("buena", "motivo.aguaClara");
+  });
+}
+
+function frasesResumen(playa, { mar, tiempo }) {
+  const out = [];
+  if (tiempo) {
+    const lluvia = proximaLluvia(tiempo);
+    if (tiempo.lluviaAhora) {
+      out.push(t(esTormenta(tiempo.code) ? "estadoPlaya.frase.tormentaAhora" : "estadoPlaya.frase.lluviaAhora"));
+    } else if (lluvia) {
+      out.push(t(lluvia.tormenta ? "estadoPlaya.frase.tormentaLuego" : "estadoPlaya.frase.lluviaLuego", { hora: formatoHora(lluvia.hora) }));
+    } else {
+      out.push(t("estadoPlaya.frase.sinLluvia"));
+    }
+    if (tiempo.rafagas >= 25 || tiempo.viento >= 18) out.push(t("estadoPlaya.frase.vientoFuerte"));
+    if (tiempo.sensacion >= 100) out.push(t("estadoPlaya.frase.calor"));
+    if (tiempo.deDia && tiempo.uvMax >= 8) out.push(t("estadoPlaya.frase.sol"));
+  }
+  if (mar) {
+    const pies = Math.max(1, Math.round(mar.pies));
+    let f = t(aguaProtegida(playa) ? "estadoPlaya.frase.olasProtegida" : "estadoPlaya.frase.olas", { pies });
+    if (mar.tendencia) f += ` ${t(mar.tendencia === "sube" ? "estadoPlaya.frase.olasSuben" : "estadoPlaya.frase.olasBajan")}`;
+    out.push(f);
+  }
+  return out;
+}
+
+// ---------- pintar ----------
+function dato(clase, etiqueta, valor) {
+  const card = el("div", "flex flex-col items-center justify-center rounded-xl bg-[#f4f9fb] border border-[#d7edf3] px-1 py-2 text-center");
+  card.appendChild(icono(`${clase} text-base`, ACENTO));
+  card.appendChild(el("p", "text-[10px] uppercase tracking-wide font-semibold text-[#3ea6c4] leading-tight mt-1", etiqueta));
+  card.appendChild(el("p", "text-sm text-gray-800 font-medium leading-snug", valor));
+  return card;
+}
+
+const ACT_ICONO = { nadar: "fa-solid fa-person-swimming", surfear: "fa-solid fa-water", snorkel: "fa-solid fa-mask" };
+const EST_ESTILO = {
+  buena: { color: COLORES.verde, icono: "fa-solid fa-circle-check" },
+  precaucion: { color: COLORES.ambar, icono: "fa-solid fa-circle-exclamation" },
+  no: { color: COLORES.rojo, icono: "fa-solid fa-circle-xmark" },
+};
+
+function filaActividad({ act, estado, motivo }) {
+  const est = EST_ESTILO[estado];
+  const fila = el("div", "flex items-center gap-3 rounded-xl px-3 py-2 border");
+  fila.style.background = est.color.fondo;
+  fila.style.borderColor = `${est.color.borde}55`;
+  fila.appendChild(icono(`${ACT_ICONO[act]} text-xl w-6 text-center`, est.color.borde));
+  const textos = el("div", "min-w-0 flex-1");
+  const linea = el("p", "text-sm font-semibold leading-tight");
+  linea.style.color = est.color.texto;
+  linea.textContent = `${t(`estadoPlaya.act.${act}`)} · ${t(`estadoPlaya.est.${estado}`)}`;
+  textos.appendChild(linea);
+  textos.appendChild(el("p", "text-xs text-gray-700 leading-snug", t(`estadoPlaya.${motivo}`)));
+  fila.appendChild(textos);
+  fila.appendChild(icono(`${est.icono} text-lg`, est.color.borde));
+  return fila;
+}
+
+function pintarCargando(contenedor) {
+  contenedor.replaceChildren();
+  const fila = el("div", "flex items-center gap-2 text-sm text-gray-500 py-2");
+  fila.appendChild(icono("fa-solid fa-spinner fa-spin", ACENTO));
+  fila.appendChild(document.createTextNode(t("estadoPlaya.cargando")));
+  contenedor.appendChild(fila);
+  contenedor.classList.remove("hidden");
+}
+
+function pintar(contenedor, playa, datos) {
+  contenedor.replaceChildren();
+  const { mar, tiempo, avisos } = datos;
+  if (!mar && !tiempo && !avisos.length) {
+    contenedor.classList.add("hidden");
+    return;
+  }
+
+  // Encabezado
+  const cab = el("div", "flex items-center justify-between gap-2");
+  cab.appendChild(el("h2", "text-lg font-semibold text-gray-800 leading-tight", t("estadoPlaya.titulo")));
+  const enVivo = el("span", "inline-flex items-center gap-1 text-[11px] font-semibold text-[#22a052] whitespace-nowrap");
+  const punto = el("span", "inline-block w-2 h-2 rounded-full animate-pulse");
+  punto.style.background = "#22a052";
+  const hora = formatoHora(tiempo?.hora || mar?.hora);
+  enVivo.append(punto, document.createTextNode(hora ? `${t("estadoPlaya.enVivo")} · ${hora}` : t("estadoPlaya.enVivo")));
+  cab.appendChild(enVivo);
+  contenedor.appendChild(cab);
+
+  // Tiempo ahora: icono grande + temperatura + cielo
+  if (tiempo && Number.isFinite(tiempo.temp)) {
+    const ci = cielo(tiempo.code, tiempo.deDia);
+    const fila = el("div", "flex items-center gap-4");
+    fila.appendChild(icono(`${ci.icono} text-5xl`, tiempo.deDia ? "#f5b301" : "#64748b"));
+    const col = el("div", "min-w-0");
+    col.appendChild(el("p", "text-4xl font-light text-gray-900 leading-none", `${Math.round(tiempo.temp)}°F`));
+    col.appendChild(el("p", "text-sm font-semibold text-gray-700 mt-1", t(`estadoPlaya.cielo.${ci.clave}`)));
+    const extra = [];
+    if (Number.isFinite(tiempo.sensacion) && Math.round(tiempo.sensacion) - Math.round(tiempo.temp) >= 3) {
+      extra.push(t("estadoPlaya.sensacion", { temp: Math.round(tiempo.sensacion) }));
+    }
+    if (Number.isFinite(tiempo.min) && Number.isFinite(tiempo.max)) {
+      extra.push(t("estadoPlaya.minMax", { min: Math.round(tiempo.min), max: Math.round(tiempo.max) }));
+    }
+    if (extra.length) col.appendChild(el("p", "text-xs text-gray-500", extra.join(" · ")));
+    fila.appendChild(col);
+    contenedor.appendChild(fila);
+  }
+
+  // Avisos oficiales
+  for (const a of avisos) {
+    const c = a.nivel >= 2 ? COLORES.rojo : COLORES.ambar;
+    const caja = el("div", "flex gap-3 items-start rounded-xl px-3 py-2 border-l-4");
+    caja.style.background = c.fondo;
+    caja.style.borderLeftColor = c.borde;
+    caja.appendChild(icono("fa-solid fa-triangle-exclamation text-lg mt-0.5", c.borde));
+    const tx = el("div", "min-w-0");
+    const h = el("p", "text-sm font-semibold leading-tight", t(`estadoPlaya.aviso.${a.clave}`));
+    h.style.color = c.texto;
+    tx.appendChild(h);
+    const hasta = a.hasta ? formatoDiaHora(a.hasta) : "";
+    tx.appendChild(el("p", "text-xs text-gray-700 leading-snug mt-0.5",
+      hasta ? t("estadoPlaya.avisoFuenteHasta", { hasta }) : t("estadoPlaya.avisoFuente")));
+    caja.appendChild(tx);
+    contenedor.appendChild(caja);
+  }
+
+  // ¿Para qué está buena ahora?
+  const acts = evaluarActividades(playa, datos);
+  contenedor.appendChild(el("p", "text-xs uppercase tracking-wide font-semibold text-gray-500 pt-1", t("estadoPlaya.paraQue")));
+  const wrap = el("div", "space-y-2");
+  acts.forEach((a) => wrap.appendChild(filaActividad(a)));
+  contenedor.appendChild(wrap);
+
+  // Resumen en palabras
+  const frases = frasesResumen(playa, datos);
+  if (frases.length) contenedor.appendChild(el("p", "text-sm text-gray-800 leading-snug", frases.join(" ")));
+
+  // Datos rápidos
+  const grid = el("div", "grid grid-cols-3 gap-2");
+  if (mar) {
+    const olas = `${Math.max(1, Math.round(mar.pies))} ${t("estadoPlaya.pies")}`;
+    grid.appendChild(dato("fa-solid fa-water", t("estadoPlaya.olas"), mar.periodo ? `${olas} · ${Math.round(mar.periodo)}s` : olas));
+    if (mar.aguaF) grid.appendChild(dato("fa-solid fa-temperature-half", t("estadoPlaya.agua"), `${Math.round(mar.aguaF)}°F`));
+  }
+  if (tiempo) {
+    if (Number.isFinite(tiempo.viento)) {
+      const r = Number.isFinite(tiempo.rafagas) && tiempo.rafagas - tiempo.viento >= 8 ? `–${Math.round(tiempo.rafagas)}` : "";
+      grid.appendChild(dato("fa-solid fa-wind", t("estadoPlaya.viento"), `${Math.round(tiempo.viento)}${r} mph`));
+    }
+    if (Number.isFinite(tiempo.probLluviaHoy)) {
+      grid.appendChild(dato("fa-solid fa-umbrella", t("estadoPlaya.lluvia"), `${Math.round(tiempo.probLluviaHoy)}%`));
+    }
+    if (tiempo.deDia && Number.isFinite(tiempo.uvMax)) {
+      grid.appendChild(dato("fa-solid fa-sun", t("estadoPlaya.uv"), String(Math.round(tiempo.uvMax))));
+    }
+    const sol = tiempo.deDia ? tiempo.puestaSol : tiempo.salidaSolManana;
+    if (sol) {
+      grid.appendChild(dato(tiempo.deDia ? "fa-solid fa-cloud-sun" : "fa-solid fa-sun",
+        t(tiempo.deDia ? "estadoPlaya.puestaSol" : "estadoPlaya.salidaSol"), formatoHora(sol)));
+    }
+  }
+  if (grid.childElementCount) contenedor.appendChild(grid);
+
+  // Pie: fuentes y aclaración
+  const pie = el("div", "text-[11px] text-gray-500 leading-snug space-y-1 pt-2 border-t border-gray-100");
+  const fuentes = [];
+  if (datos.avisosOk) fuentes.push(t("estadoPlaya.fuenteNws"));
+  if (mar || tiempo) fuentes.push("Open-Meteo");
+  pie.appendChild(el("p", "", `${t("estadoPlaya.fuentes")}: ${fuentes.join(", ")}`));
+  pie.appendChild(el("p", "", t("estadoPlaya.aclaracion")));
+  contenedor.appendChild(pie);
+
+  contenedor.classList.remove("hidden");
+}
+
+/**
+ * Busca las condiciones del momento y pinta el resumen dentro de `contenedor`.
+ * Si no llega ningún dato, el resumen se esconde.
+ */
+export async function renderEstadoPlaya(contenedor, playa) {
+  if (!contenedor) return;
+  const lat = Number(playa?.latitud);
+  const lon = Number(playa?.longitud);
+  if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
+    contenedor.classList.add("hidden");
+    return;
+  }
+  pintarCargando(contenedor);
+  const latS = lat.toFixed(4);
+  const lonS = lon.toFixed(4);
+  const [mar, tiempo, avisos] = await Promise.allSettled([
+    obtenerMar(latS, lonS),
+    obtenerTiempo(latS, lonS),
+    obtenerAvisos(latS, lonS, playa?.municipio),
+  ]);
+  const datos = {
+    mar: mar.status === "fulfilled" ? mar.value : null,
+    tiempo: tiempo.status === "fulfilled" ? tiempo.value : null,
+    avisos: avisos.status === "fulfilled" ? avisos.value : [],
+    avisosOk: avisos.status === "fulfilled",
+  };
+  ultimo = { contenedor, playa, datos };
+  pintar(contenedor, playa, datos);
+  return datos;
+}
+
+window.addEventListener("lang:changed", () => {
+  if (ultimo) pintar(ultimo.contenedor, ultimo.playa, ultimo.datos);
+});

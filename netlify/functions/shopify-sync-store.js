@@ -337,7 +337,7 @@ async function fetchCommerceProductsByMenus(supabaseAdmin, menuIds = []) {
 }
 
 async function resolveUserAppRole(supabaseAdmin, user) {
-  const metaRole = toRoleText(user?.user_metadata?.rol_app || user?.app_metadata?.rol_app || user?.role);
+  const metaRole = toRoleText(user?.app_metadata?.rol_app || user?.role);
   if (metaRole && ALLOWED_APP_ADMIN_ROLES.has(metaRole)) return metaRole;
 
   const roleColumns = ['rol_app', 'rol', 'role'];

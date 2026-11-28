@@ -51,7 +51,8 @@ export async function mostrarCercanosPlaya(PLAYA_ID) {
   const { data: playas } = await supabase
     .from('playas')
     .select('id, nombre, municipio, imagen, latitud, longitud')
-    .neq('id', PLAYA_ID);
+    .neq('id', PLAYA_ID)
+    .or('activo.is.null,activo.eq.true');
 
   const playasCercanas = await procesarCercanos(origen, playas, 20);
   renderizarSlider('cercanosPlayasContainer', 'sliderPlayasCercanas', playasCercanas, cardPlayaSlide);

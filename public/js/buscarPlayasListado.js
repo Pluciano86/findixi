@@ -183,7 +183,7 @@ async function cargarPlayas() {
     console.log('Usuario no autenticado; marcando favoritos de playas en false.');
   }
 
-  const { data, error } = await supabase.from("playas").select("*");
+  const { data, error } = await supabase.from("playas").select("*").or('activo.is.null,activo.eq.true');
   if (error) throw error;
   todasLasPlayas = (data || []).map((playa) => ({
     ...playa,

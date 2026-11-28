@@ -1693,7 +1693,7 @@ async function ensureAccess() {
     return false;
   }
 
-  const metaRole = String(user?.user_metadata?.rol_app || user?.app_metadata?.rol_app || '').trim().toLowerCase();
+  const metaRole = String(user?.app_metadata?.rol_app || '').trim().toLowerCase();
   if (ALLOWED_ROLES.has(metaRole)) return true;
 
   const { data, error } = await supabase

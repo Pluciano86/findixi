@@ -14,3 +14,17 @@ export function selectPlaces(rows,intent){
  return rows.filter(p=>approvedPlace(p)&&(!intent.municipio||norm(p.municipio)===norm(intent.municipio))&&(!terms.length||terms.some(t=>norm(p.nombre+' '+p.descripcion).includes(norm(t))))).map(placeEvidence);
 }
 export function placeCard(p){return {tipo:'lugar',id:p.id,nombre:p.nombre,municipio:p.municipio,portada:p.imagen,telefono:p.telefono,latitud:p.latitud,longitud:p.longitud,perfil:`/perfilLugar.html?id=${p.id}`,horarios:[],logo:null};}
+
+// Server-owned wording for a broad place search when the model selection cannot be validated.
+export function catalogOnlyPlaceReply(rows,cards,{constraints,followup,compact,inferredLocation,weatherAlternative,terms,dated}){
+ if(followup||compact||inferredLocation||weatherAlternative||!cards.length||
+    constraints.presupuesto_max!=null||constraints.solo_gratis||constraints.presupuesto_preferencia==='economico'||
+    ['interior','exterior'].includes(constraints.ambiente)||constraints.hora_visita||constraints.abierto_ahora||
+    terms.some(t=>! /^(lugares?|turisticos?|lugares turisticos|turismo|visitar|atracciones?)$/.test(norm(t))))return null;
+ const grounded=cards.filter(card=>rows.some(row=>row.id===card.id&&approvedPlace(row))).slice(0,2);
+ if(!grounded.length)return null;
+ const plural=grounded.length>1, period=dated?' para esas fechas':'';
+ return {cards:grounded,message:plural
+  ? `Encontré estos lugares en Findixi. No tengo confirmados sus horarios${period}. ¿Quieres que revisemos el horario de alguno?`
+  : `Encontré este lugar en Findixi. No tengo confirmado su horario${period}. ¿Quieres que lo revisemos?`};
+}

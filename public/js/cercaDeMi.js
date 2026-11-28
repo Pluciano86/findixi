@@ -4,6 +4,7 @@ import { formatearTelefonoDisplay, formatearTelefonoHref } from '../shared/pkg/u
 // public/js/cercaDeMi.js
 import { supabase } from '../shared/supabaseClient.js';
 import { t, getLang } from './i18n.js';
+import { fotoPlaya, PLAYA_PLACEHOLDER } from './playaSinImagen.js';
 import { resolverPlanComercio } from '../shared/planes.js';
 import { fetchCercanosParaCoordenadas } from './buscarComerciosListado.js';
 import { mostrarPopupUbicacionDenegada, showPopupFavoritosVacios } from './popups.js';
@@ -283,12 +284,12 @@ let beachesError = false;
 async function loadBeaches() {
   try {
     const { data, error } = await supabase.from('playas')
-      .select('id,nombre,municipio,imagen,latitud,longitud,acceso').limit(1000);
+      .select('id,nombre,municipio,imagen,latitud,longitud,acceso').or('activo.is.null,activo.eq.true').limit(1000);
     if (error) throw error;
     beaches = (data || []).filter(p => p.latitud != null && p.longitud != null &&
       Number(p.latitud) >= 17 && Number(p.latitud) <= 19 &&
       Number(p.longitud) >= -68 && Number(p.longitud) <= -65)
-      .map(p => ({ ...p, isBeach: true, logo: p.imagen }));
+      .map(p => ({ ...p, isBeach: true, logo: fotoPlaya(p.imagen) || PLAYA_PLACEHOLDER }));
   } catch (error) { beachesError = true; console.warn('No se pudieron cargar las playas', error); }
   aplicarFiltros();
 }

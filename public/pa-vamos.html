@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>¿Pa' dónde vamos hoy? · Findixi</title>
+<meta name="description" content="Pregúntale a Findixi qué hacer hoy en Puerto Rico: playas con el mar de hoy, charcos, lugares, eventos y dónde comer.">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/pa-vamos.css">
+</head>
+<body>
+<div class="pv-shell">
+  <div id="headerContainer"></div>
+  <main class="pv-main">
+    <div class="pv-top">
+      <h1>¿Pa' dónde vamos hoy?</h1>
+      <button type="button" id="pv-reset" aria-label="Nueva conversación" title="Nueva conversación">+</button>
+    </div>
+    <div id="pv-scroll">
+      <section id="pv-intro" class="pv-intro">
+        <p>Dime qué tienes ganas de hacer y te busco opciones de hoy: playas con el estado del mar, charcos, lugares, eventos y dónde comer.</p>
+        <div class="pv-chips" id="pv-examples">
+          <button type="button">Playa tranquila pa' los nenes</button>
+          <button type="button">Algo gratis cerca de mí</button>
+          <button type="button">¿Qué hay este fin de semana?</button>
+          <button type="button">Arma mi día por el Sur</button>
+        </div>
+      </section>
+      <div id="pv-conversation" role="log" aria-live="polite" aria-label="Conversación"></div>
+    </div>
+    <form id="pv-form">
+      <label for="pv-question" class="sr-only">Escríbele a Findixi</label>
+      <textarea id="pv-question" rows="1" maxlength="1000" placeholder="Escríbele a Findixi…" required></textarea>
+      <button id="pv-send" aria-label="Enviar"><i class="fas fa-arrow-right" aria-hidden="true"></i></button>
+    </form>
+  </main>
+  <div id="footerContainer"></div>
+</div>
+<script type="module" src="/js/header.js"></script>
+<script type="module" src="/js/footer.js"></script>
+<script type="module" src="/js/paVamos.js"></script>
+</body>
+</html>

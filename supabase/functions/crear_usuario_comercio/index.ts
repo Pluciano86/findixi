@@ -16,9 +16,15 @@ type Payload = {
 const ALLOWED_ORIGINS = new Set([
   'http://127.0.0.1:5500',
   'http://localhost:5500',
+  'http://localhost:8888',
+  'https://administ.findixi.com',
+  'https://admin.findixi.com',
+  'https://test.findixi.com',
   'https://admin.enpe-erre.com',
   'https://comercio.enpe-erre.com'
 ]);
+
+const ADMIN_ROLES = new Set(['admin', 'superadmin', 'app_admin', 'app_superadmin', 'owner', 'app_owner']);
 
 function buildCors(req: Request) {
   const origin = req.headers.get('origin') ?? '';
@@ -55,29 +61,41 @@ Deno.serve(async (req) => {
     return jsonResponse({ ok: false, message: 'Método no permitido' }, 405, req);
   }
 
-  // Auth simple: se acepta cualquier Authorization presente (anon o service),
-  // o x-admin-key configurado en variable de entorno.
-  const authHeader = req.headers.get('authorization') || '';
-  const token = authHeader.toLowerCase().startsWith('bearer ')
-    ? authHeader.slice(7)
-    : authHeader;
-  const adminHeader = req.headers.get('x-admin-key') || '';
-  const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
-  const internalKey = Deno.env.get('ADMIN_INTERNAL_KEY') || '';
-
-  const hasAnyAuth = authHeader.trim().length > 0;
-
-  if (!hasAnyAuth && !(token && token === serviceKey) && !(adminHeader && adminHeader === internalKey)) {
-    return authFail(req);
-  }
-
+  // Seguridad: solo un administrador de Findixi (usuarios.rol_app) o una llamada
+  // interna con x-admin-key pueden crear usuarios y asignarles comercios.
+  // La anon key es pública, por lo que tener "algún" Authorization NO basta.
   const supabaseUrl = Deno.env.get('SUPABASE_URL');
-  const supabaseServiceKey = serviceKey;
+  const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
+  const internalKey = Deno.env.get('ADMIN_INTERNAL_KEY') || '';
   if (!supabaseUrl || !supabaseServiceKey) {
     return jsonResponse({ ok: false, message: 'Faltan variables de entorno' }, 500, req);
   }
 
-  const supabase = createClient(supabaseUrl, supabaseServiceKey);
+  const supabase = createClient(supabaseUrl, supabaseServiceKey, {
+    auth: { persistSession: false, autoRefreshToken: false }
+  });
+
+  const adminHeader = req.headers.get('x-admin-key') || '';
+  const isInternalCall = internalKey.length >= 32 && adminHeader === internalKey;
+
+  if (!isInternalCall) {
+    const authHeader = req.headers.get('authorization') || '';
+    const token = authHeader.toLowerCase().startsWith('bearer ') ? authHeader.slice(7).trim() : '';
+    if (!token) return authFail(req);
+
+    const { data: authUser, error: authUserError } = await supabase.auth.getUser(token);
+    if (authUserError || !authUser?.user) return authFail(req);
+
+    const { data: perfil, error: perfilRolError } = await supabase
+      .from('usuarios')
+      .select('rol_app')
+      .eq('id', authUser.user.id)
+      .maybeSingle();
+    const rol = String(perfil?.rol_app || '').trim().toLowerCase();
+    if (perfilRolError || !ADMIN_ROLES.has(rol)) {
+      return jsonResponse({ ok: false, message: 'Solo administradores pueden crear usuarios de comercio' }, 403, req);
+    }
+  }
 
   let payload: Payload;
   try {

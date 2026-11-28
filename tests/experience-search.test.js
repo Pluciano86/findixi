@@ -156,3 +156,21 @@ test('computed distances identify town center versus actual user origin',()=>{
  const gps=searchCandidates(rows,'lugar',c({}),{origin:{latitud:18.01,longitud:-66.61}}).rows.find(r=>r.id===1);
  assert.equal(gps.distancia_referencia,'tu ubicación');
 });
+
+test('normal FE location fallback shows no more than two catalog identities without asserting hours',async()=>{
+ const {catalogOnlyPlaceReply}=await import('../netlify/functions/_shared/experience-places.js');
+ const {describeRecommendations}=await import('../netlify/functions/_shared/experience-commentary.js');
+ const selected=[1,2,3,4].map(id=>({id,nombre:'Lugar '+id,municipio:'Ponce',activo:true,fuente_aprobada:id!==2,verification_status:'verificado_fuente_aprobada',descripcion:'Texto de catálogo que no debe copiarse.'}));
+ const cards=selected.map(({id,nombre})=>({id,nombre,tipo:'lugar'}));
+ const args={constraints:emptyConstraints(),followup:false,compact:false,inferredLocation:false,weatherAlternative:false,terms:[],dated:true};
+ const variant=catalogOnlyPlaceReply(selected,cards,args);
+ assert.deepEqual(variant.cards.map(x=>x.id),[1,3]);
+ assert.match(variant.message,/No tengo confirmados sus horarios para esas fechas/);
+ for(const patch of [{followup:true},{compact:true},{inferredLocation:true},{weatherAlternative:true},{terms:['Castillo']},{constraints:c({presupuesto_max:20})},{constraints:c({ambiente:'interior'})},{constraints:c({hora_visita:'17:00'})}])assert.equal(catalogOnlyPlaceReply(selected,cards,{...args,...patch}),null);
+ let calls=0;
+ const runner={apiKey:'fake',question:'¿Qué hacer el próximo weekend en Ponce?',selected,cards, fallback:'Sin datos',catalogFallback:()=>{calls++;return variant.message;}};
+ const invalid=await describeRecommendations({...runner,fetchImpl:async()=>Response.json({status:'completed',output:[]})});
+ assert.equal(invalid,variant.message); assert.equal(calls,1);
+ const valid=await describeRecommendations({...runner,fetchImpl:async()=>Response.json({status:'completed',output:[{content:[{type:'output_text',text:'{"opciones":[{"opcion":0,"hechos":[0]}]}'}]}]})});
+ assert.match(valid,/Lugar 1/);assert.equal(calls,1);
+});

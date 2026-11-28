@@ -1,1 +1,45 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"><title>Findixi Experience</title><script src="https://cdn.tailwindcss.com"></script><link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/experience.css"></head><body><div class="experience-shell"><div id="headerContainer"></div><main class="experience-main"><div class="chat-heading"><img src="https://zgjaxanqfkweslkxtayt.supabase.co/storage/v1/object/public/findixi/loader.png" alt="Findixi" class="chat-heading-avatar"><div><h1>Findixi Experience</h1><p>Tu guía para descubrir lo local</p></div><button type="button" id="memory-settings" aria-label="Historial y preferencias" title="Historial y preferencias">☷</button><button type="button" id="reset" aria-label="Nueva conversación" title="Nueva conversación">＋</button></div><div id="chat-scroll"><div id="experience-intro"><p class="welcome">¡Hola! 👋 Cuéntame qué te gustaría hacer y buscamos opciones para ti.</p></div><div id="conversation" role="log" aria-live="polite" aria-label="Conversación con Findixi"></div><p id="answer" role="status" aria-live="polite"></p><div id="cards"></div><section id="memory-panel" hidden aria-label="Historial y preferencias"></section></div><form id="question-form"><label for="question" class="sr-only">Mensaje para Findixi</label><textarea id="question" maxlength="1000" rows="1" required placeholder="Escríbele a Findixi…"></textarea><button id="send" aria-label="Enviar mensaje" title="Enviar mensaje">➤</button></form></main><div id="footerContainer"></div></div><script type="module" src="/js/header.js"></script><script type="module" src="/js/footer.js"></script><script type="module" src="/js/experience.js"></script></body></html>
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>¿Pa' dónde vamos hoy? · Findixi</title>
+<meta name="description" content="Pregúntale a Findixi qué hacer hoy en Puerto Rico: playas con el mar de hoy, charcos, lugares, eventos y dónde comer.">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/pa-vamos.css">
+</head>
+<body>
+<div class="pv-shell">
+  <div id="headerContainer"></div>
+  <main class="pv-main">
+    <div class="pv-top">
+      <h1>¿Pa' dónde vamos hoy?</h1>
+      <button type="button" id="pv-reset" aria-label="Nueva conversación" title="Nueva conversación">+</button>
+    </div>
+    <div id="pv-scroll">
+      <section id="pv-intro" class="pv-intro">
+        <p>Dime qué tienes ganas de hacer y te busco opciones de hoy: playas con el estado del mar, charcos, lugares, eventos y dónde comer.</p>
+        <div class="pv-chips" id="pv-examples">
+          <button type="button">Playa tranquila pa' los nenes</button>
+          <button type="button">Algo gratis cerca de mí</button>
+          <button type="button">¿Qué hay este fin de semana?</button>
+          <button type="button">Arma mi día por el Sur</button>
+        </div>
+      </section>
+      <div id="pv-conversation" role="log" aria-live="polite" aria-label="Conversación"></div>
+    </div>
+    <form id="pv-form">
+      <label for="pv-question" class="sr-only">Escríbele a Findixi</label>
+      <textarea id="pv-question" rows="1" maxlength="1000" placeholder="Escríbele a Findixi…" required></textarea>
+      <button id="pv-send" aria-label="Enviar"><i class="fas fa-arrow-right" aria-hidden="true"></i></button>
+    </form>
+  </main>
+  <div id="footerContainer"></div>
+</div>
+<script type="module" src="/js/header.js"></script>
+<script type="module" src="/js/footer.js"></script>
+<script type="module" src="/js/paVamos.js"></script>
+</body>
+</html>

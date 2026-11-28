@@ -1,11 +1,12 @@
 // public/js/perfilPlaya.js
 import { supabase } from "../shared/supabaseClient.js";
 import { requireAuth } from "./authGuard.js";
-import { obtenerClima } from "./obtenerClima.js";
 import { calcularTiemposParaLista } from "./calcularTiemposParaLista.js";
 import { formatTiempo } from "../shared/osrmClient.js";
 import { getLang, t } from "./i18n.js";
 import { getPlayaI18n } from "../shared/playaI18n.js";
+import { renderFichaPlaya } from "./fichaPlaya.js";
+import { renderEstadoPlaya } from "./estadoPlaya.js";
 
 let usuarioId = null;
 let playaFavorita = false;
@@ -68,24 +69,28 @@ function traducirCosta(costa) {
   return map[normalized] || costa;
 }
 
+// Descripción y cómo llegar viven dentro de la ficha; aquí solo se buscan traducidos si hace falta.
 async function renderDescripcionAcceso() {
   if (!playaActual) return;
   const lang = getLang();
-  const descripcionEl = document.getElementById("descripcionPlaya");
-  const accesoEl = document.getElementById("infoAcceso");
-  if (!descripcionEl || !accesoEl) return;
-
-  let descripcionTexto = playaActual.descripcion?.trim() || "";
-  let accesoTexto = playaActual.acceso?.trim() || "";
+  let descripcion = playaActual.descripcion?.trim() || "";
+  let acceso = playaActual.acceso?.trim() || "";
 
   if (lang && lang !== "es") {
     const traducido = await getPlayaI18n(playaActual.id, lang);
-    if (traducido?.descripcion) descripcionTexto = traducido.descripcion;
-    if (traducido?.acceso) accesoTexto = traducido.acceso;
+    if (traducido?.descripcion) descripcion = traducido.descripcion;
+    if (traducido?.acceso) acceso = traducido.acceso;
   }
 
-  descripcionEl.textContent = descripcionTexto || t("playa.descripcionNoDisponible");
-  accesoEl.textContent = accesoTexto || t("playa.accesoNoDisponible");
+  renderFichaPlaya(document.getElementById("fichaPlaya"), playaActual, { descripcion, acceso });
+}
+
+// La imagen "no disponible" trae el logo de Findixi abajo: se sube un poco
+// para que la tarjeta del nombre (que se monta sobre la foto) no lo tape.
+function ajustarImagenSinFoto(img, sinFoto) {
+  if (!img) return;
+  img.style.height = sinFoto ? "calc(100% - 2rem)" : "";
+  if (img.parentElement) img.parentElement.style.background = sinFoto ? "#fff" : "";
 }
 
 function ensureNoImageText(container, mostrar) {
@@ -199,28 +204,16 @@ document.addEventListener("DOMContentLoaded", async () => {
   try {
     const { data, error } = await supabase
       .from("playas")
-      .select(`
-        id,
-        nombre,
-        municipio,
-        direccion,
-        costa,
-        descripcion,
-        acceso,
-        estacionamiento,
-        imagen,
-        nadar,
-        surfear,
-        snorkeling,
-        latitud,
-        longitud
-      `)
+      .select("*")
       .eq("id", idPlaya)
       .single();
 
     if (error) throw error;
     if (!data) throw new Error("No se encontró la playa");
     playaActual = data;
+
+    // === Así está la playa ahora (resumen en vivo; no se espera para seguir cargando) ===
+    renderEstadoPlaya(document.getElementById("estadoPlaya"), data);
 
     // === Imagen principal ===
     const imagenPlayaEl = document.getElementById("imagenPlaya");
@@ -229,10 +222,13 @@ document.addEventListener("DOMContentLoaded", async () => {
       imagenPlayaEl.src = tieneImagen ? data.imagen.trim() : PLAYA_PLACEHOLDER;
       imagenPlayaEl.alt = `Imagen de ${data.nombre}`;
       ensureNoImageText(imagenPlayaEl.parentElement, !tieneImagen);
+      ajustarImagenSinFoto(imagenPlayaEl, !tieneImagen);
       imagenPlayaEl.onerror = () => {
+        ajustarImagenSinFoto(imagenPlayaEl, true);
         imagenPlayaEl.src = PLAYA_PLACEHOLDER;
         ensureNoImageText(imagenPlayaEl.parentElement, true);
       };
+      mostrarCreditoFoto(imagenPlayaEl.parentElement, tieneImagen ? data : null);
     }
 
     // === Nombre, municipio y costa ===
@@ -250,63 +246,14 @@ document.addEventListener("DOMContentLoaded", async () => {
     // === Dirección ===
 const direccionSpan = document.getElementById("direccionPlaya");
 if (direccionSpan) {
-  direccionSpan.textContent =
-    data.direccion?.trim() || "Dirección no disponible";
+  const direccion = data.direccion?.trim();
+  direccionSpan.textContent = direccion || "";
+  // Si no hay dirección, escondemos la línea en vez de mostrar "no disponible"
+  document.getElementById("direccionComercio")?.classList.toggle("hidden", !direccion);
 }
-
-    // === Aptitudes ===
-    const aptitudesContainer = document.getElementById("aptitudesContainer");
-    aptitudesContainer.innerHTML = "";
-    const aptitudes = [];
-    if (data.nadar) aptitudes.push({ emoji: "🏊", texto: t("playas.nadar") });
-    if (data.surfear) aptitudes.push({ emoji: "🏄", texto: t("playas.surfear") });
-    if (data.snorkeling) aptitudes.push({ emoji: "🤿", texto: t("playas.snorkel") });
-
-    if (aptitudes.length > 0) {
-      aptitudes.forEach((apt) => {
-        const item = document.createElement("div");
-        item.className = "flex flex-col items-center";
-        item.innerHTML = `
-          <div class="text-5xl">${apt.emoji}</div>
-          <div class="text-[#9c9c9c] font-medium mt-1">${apt.texto}</div>
-        `;
-        aptitudesContainer.appendChild(item);
-      });
-    }
 
     await renderDescripcionAcceso();
 
-    // === Clima ===
-    const clima = await obtenerClima(data.latitud, data.longitud);
-    if (clima) {
-      const climaSection = document.getElementById("climaSection");
-      climaSection.querySelector("#temperatura").textContent = clima.temperatura;
-      const rangoEl = climaSection.querySelector("#rangoTemperatura");
-      if (rangoEl) {
-        rangoEl.dataset.min = clima.min;
-        rangoEl.dataset.max = clima.max;
-        rangoEl.innerHTML = `
-          ${t("perfilPlaya.minLabel")}: ${clima.min}<br>
-          ${t("perfilPlaya.maxLabel")}: ${clima.max}
-        `;
-      }
-      climaSection.querySelector("#descripcionClima").textContent = clima.estado;
-      climaSection.querySelector("#viento").textContent = clima.viento;
-      climaSection.querySelector("#humedad").textContent = clima.humedad;
-
-      // Icono
-      const columnaEstado = climaSection.querySelector("#descripcionClima")?.parentElement;
-      if (columnaEstado) {
-        columnaEstado.querySelectorAll(".icono-clima").forEach((n) => n.remove());
-        if (clima.iconoURL) {
-          const iconoEl = document.createElement("img");
-          iconoEl.src = clima.iconoURL;
-          iconoEl.alt = clima.estado;
-          iconoEl.className = "icono-clima w-16 h-16 mb-2 drop-shadow-md";
-          columnaEstado.insertBefore(iconoEl, columnaEstado.firstChild);
-        }
-      }
-    }
 
     // === Distancia y tiempo en vehículo ===
     const coordsUsuario = await obtenerCoordenadasUsuario();
@@ -372,23 +319,6 @@ window.addEventListener("lang:changed", () => {
           : municipioText || costaText;
     }
 
-    const aptitudesContainer = document.getElementById("aptitudesContainer");
-    if (aptitudesContainer) {
-      aptitudesContainer.innerHTML = "";
-      const aptitudes = [];
-      if (playaActual.nadar) aptitudes.push({ emoji: "🏊", texto: t("playas.nadar") });
-      if (playaActual.surfear) aptitudes.push({ emoji: "🏄", texto: t("playas.surfear") });
-      if (playaActual.snorkeling) aptitudes.push({ emoji: "🤿", texto: t("playas.snorkel") });
-      aptitudes.forEach((apt) => {
-        const item = document.createElement("div");
-        item.className = "flex flex-col items-center";
-        item.innerHTML = `
-          <div class="text-5xl">${apt.emoji}</div>
-          <div class="text-[#9c9c9c] font-medium mt-1">${apt.texto}</div>
-        `;
-        aptitudesContainer.appendChild(item);
-      });
-    }
   }
 
   if (playaActual) {
@@ -402,18 +332,20 @@ window.addEventListener("lang:changed", () => {
     }
   }
 
-  const climaSection = document.getElementById("climaSection");
-  if (climaSection) {
-    const rangoEl = climaSection.querySelector("#rangoTemperatura");
-    const min = climaSection.querySelector("#rangoTemperatura")?.dataset?.min;
-    const max = climaSection.querySelector("#rangoTemperatura")?.dataset?.max;
-    if (rangoEl && min && max) {
-      rangoEl.innerHTML = `
-        ${t("perfilPlaya.minLabel")}: ${min}<br>
-        ${t("perfilPlaya.maxLabel")}: ${max}
-      `;
-    }
-  }
-
   renderDescripcionAcceso();
 });
+
+// Crédito de la foto (licencias Creative Commons piden mencionar al autor)
+function mostrarCreditoFoto(container, playa) {
+  if (!container) return;
+  container.querySelector('.foto-credito')?.remove();
+  const texto = playa?.imagen_credito?.trim();
+  if (!texto) return;
+  if (getComputedStyle(container).position === 'static') container.style.position = 'relative';
+  const el = document.createElement(/^https:\/\/(commons\.wikimedia\.org|www\.flickr\.com)\//.test(playa.imagen_fuente || '') ? 'a' : 'span');
+  el.className = 'foto-credito';
+  el.textContent = texto;
+  if (el.tagName === 'A') { el.href = playa.imagen_fuente; el.target = '_blank'; el.rel = 'noopener'; }
+  el.style.cssText = 'position:absolute;right:6px;bottom:40px;max-width:90%;padding:2px 6px;border-radius:4px;background:rgba(0,0,0,.45);color:#fff;font-size:10px;line-height:1.3;text-decoration:none;z-index:2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
+  container.appendChild(el);
+}

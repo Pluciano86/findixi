@@ -1,8 +1,8 @@
 // public/js/cardPlayaSlide.js
 import { t } from "./i18n.js";
+import { aplicarFotoPlaya, fotoPlaya, PLAYA_PLACEHOLDER } from "./playaSinImagen.js";
 
-const PLACEHOLDER_PLAYA =
-  "https://zgjaxanqfkweslkxtayt.supabase.co/storage/v1/object/public/imagenesapp/enpr/imgPlayaNoDisponible.jpg";
+const PLACEHOLDER_PLAYA = PLAYA_PLACEHOLDER;
 
 export function cardPlayaSlide(playa) {
   const { id, nombre, municipio, tiempoTexto = "", imagen, clima = {} } = playa;
@@ -15,10 +15,7 @@ export function cardPlayaSlide(playa) {
     "block w-40 shrink-0 rounded-xl overflow-hidden bg-white relative my-[1px] shadow-[0_2px_5px_rgba(15,23,42,0.13)] transition-transform hover:scale-[1.02] active:scale-[0.98]";
 
   // 🧩 Validar imagen
-  const imagenURL =
-    imagen && imagen.trim() !== ""
-      ? imagen.trim()
-      : PLACEHOLDER_PLAYA;
+  const imagenURL = fotoPlaya(imagen) || PLACEHOLDER_PLAYA;
 
   // 🧱 Estructura HTML
   card.innerHTML = `
@@ -37,7 +34,7 @@ export function cardPlayaSlide(playa) {
         alt="Imagen de ${nombre}" 
         class="w-full h-full object-cover" 
         loading="lazy"
-        onerror="this.src='${PLACEHOLDER_PLAYA}'"
+        data-playa-img
       />
     </div>
 
@@ -67,5 +64,6 @@ export function cardPlayaSlide(playa) {
     </div>
   `;
 
+  aplicarFotoPlaya(card.querySelector("img[data-playa-img]"), imagen, "sm");
   return card;
 }

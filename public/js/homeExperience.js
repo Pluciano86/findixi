@@ -30,7 +30,7 @@ form.addEventListener('submit',event=>{event.preventDefault();openExperience(inp
 
 async function personalize(user){
   const current=++revision;
-  title.textContent='Pregúntame qué hacer o a dónde ir.';
+  title.textContent='¿Pa\' dónde vamos hoy?';
   tags.replaceChildren();
   historyPanel.hidden=true;
   if(!user)return;
@@ -41,7 +41,7 @@ async function personalize(user){
     ]);
     if(current!==revision)return;
     const name=String(profile.data?.nombre||'').trim().split(/\s+/)[0];
-    if(name)title.textContent=name+', pregúntame qué hacer o a dónde ir.';
+    if(name)title.textContent=name+', ¿pa\' dónde vamos hoy?';
     if(memory.error||!memory.data?.consent)return;
     for(const item of frequentSearches(memory.data.messages)){
       const button=document.createElement('button');
@@ -58,7 +58,7 @@ async function personalize(user){
 // Defer database work outside the auth callback; clear previous account data immediately.
 supabase.auth.onAuthStateChange((_event,session)=>{
   revision++;
-  title.textContent='Pregúntame qué hacer o a dónde ir.';
+  title.textContent='¿Pa\' dónde vamos hoy?';
   tags.replaceChildren();
   historyPanel.hidden=true;
   const scheduled=revision;

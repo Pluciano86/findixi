@@ -9,6 +9,12 @@ export function createSyntheticDiagnostics({questions,write,secrets=[]}){
  };
  return event=>{
   if(!allowed.has(event.question)||event.history.some(h=>h.role==='user'&&!allowed.has(h.content)))return;
+  if(event.stage==='draft_review'){
+   const reviewCodes=new Set(['review_schema_invalid','review_not_accepted','review_incomplete_coverage','review_evidence_unchecked']);
+   write({version:1,mode:'SYNTHETIC_EVALUATOR_DIAGNOSTIC',questionIndex:questions.indexOf(event.question),stage:'draft_review',rejections:event.rejections.filter(x=>reviewCodes.has(x.code)).map(x=>({code:x.code,...(Number.isInteger(x.index)&&x.index>=0?{index:x.index}:{})}))});
+   return;
+  }
+  if(event.stage!=='draft_local')return;
   const realNames=event.records.filter(r=>!r.fixture).map(r=>r.name).filter(Boolean);
   const publicFragments=event.facts.filter(f=>event.records.some(r=>r.id===f.recordId&&!r.fixture)).flatMap(f=>[f.text,typeof f.value==='string'?f.value:null,...(event.draft.claims||[]).filter(c=>c.evidenceId===f.id).map(c=>c.text)]).filter(Boolean).sort((a,b)=>b.length-a.length);
   const text=value=>{let raw=String(value??'');publicFragments.forEach((fragment,i)=>{raw=raw.split(fragment).join('[PUBLIC_FACT_'+i+']');});let s=redact(raw);realNames.forEach((n,i)=>{s=s.split(n).join('[PUBLIC_RECORD_'+i+']');});return s;};

@@ -11,7 +11,7 @@ import { resolveSearchLocation, withinSearchLocation, explicitSearchAreas } from
 import { puertoRicoDate, validDate, currentWeekend, selectEvents, eventCard, eventAlternatives, rankEventOccurrences } from './_shared/experience-events.js';
 import { contextCatalog, contextSummary, resolveResultReference } from './_shared/experience-context.js';
 import { pendingExperienceReply, planChoiceReply, selectedPlanCategories, planCategoryIntent, planCategoryLabels, shouldAskPlan, gratitudeReply } from './_shared/experience-conversation.js';
-import { selectPlaces, placeCard, approvedPlace, approvedPlaceStatuses, placeEvidence } from './_shared/experience-places.js';
+import { selectPlaces, placeCard, approvedPlace, approvedPlaceStatuses, placeEvidence, catalogOnlyPlaceReply } from './_shared/experience-places.js';
 import { selectBeaches, beachCard } from './_shared/experience-beaches.js';
 import { resolveLandmark, coordinates, nearbyMerchants, nearestCatalogTown } from './_shared/experience-geography.js';
 import { describeRecommendations } from './_shared/experience-commentary.js';
@@ -248,8 +248,11 @@ export default async function(request, context) {
   const selected=recommendationChoices(matches,resultType,3).map(p=>({...p,amenidades:[],experience:{tipo:'lugar',horario:p.horario,precioEntrada:p.precioEntrada,gratis:p.gratis,cerradoTemporalmente:p.cerradoTemporalmente,abiertoSiempre:p.abiertoSiempre}}));
    const cards=selected.map(placeCard);
    const fallback=!cards.length&&constraints.ambiente==='interior'?'No tengo confirmado qué lugares cumplen el requisito de espacio interior o cubierto con los demás filtros. ¿Quieres ampliar la búsqueda o cambiar algún requisito?':inferredLocation&&cards.length?`Te muestro primero lugares en ${inferredTown.nombre}. ¿Estás buscando en ${inferredTown.nombre} o en otro municipio?`:cards.length?`Encontré ${matches.length} lugares turísticos. ${matches.length>12?'Te muestro los primeros 12.':''}`:'No encontré lugares turísticos con esa búsqueda. ¿Quieres probar otro nombre o municipio?';
-   const message=await narrate({apiKey,model:get('FE_OPENAI_MODEL')||DEFAULT_FE_MODEL,question:body.question.trim(),history,selected,cards,fallback,followup});
-   return reply(200,{message,cards,count:cards.length,tipo:'lugar'});
+   const catalogOnly=catalogOnlyPlaceReply(selected,cards,{constraints,followup,compact,inferredLocation,weatherAlternative,terms:intent.terminos,dated:Boolean(desde||hasta||constraints.fecha_visita)});
+   let visibleCards=cards;
+   const catalogFallback=catalogOnly?()=>{visibleCards=catalogOnly.cards;return catalogOnly.message;}:null;
+   const message=await narrate({apiKey,model:get('FE_OPENAI_MODEL')||DEFAULT_FE_MODEL,question:body.question.trim(),history,selected,cards,fallback,followup,catalogFallback});
+   return reply(200,{message,cards:visibleCards,count:visibleCards.length,tipo:'lugar'});
   }
   if(resultType==='playa'){
    if(!weatherSearch&&!marineSearch&&!followup&&intent.fuera_de_alcance)return reply(200,{message:intent.aclaracion||'Todavía no puedo confirmar esas condiciones actuales. ¿Qué playa o municipio te interesa?',cards:[],count:0,tipo:'playa'});

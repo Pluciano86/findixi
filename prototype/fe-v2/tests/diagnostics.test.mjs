@@ -19,3 +19,34 @@ test('diagnostics opt-in observes the rejection but never leaks it to ordinary o
  const engine=createEngine({provider,catalog:createCatalog(async()=>syntheticRecords),diagnose:e=>{seen=e;throw Error('private diagnostic error');}});
  const result=await engine.turn(initialState(),'Comida en Ponce');assert.equal(result.error,'draft_unverified');assert.ok(seen.rejections.some(x=>x.code==='card_not_returned'));assert.ok(!result.draft);assert.ok(!result.rejections);assert.doesNotMatch(JSON.stringify(result),/private diagnostic error/);assert.deepEqual(result.state,initialState());
 });
+test('final review distinguishes failures and records only codes in opted-in synthetic diagnostics',async()=>{
+ const question='Comida en Ponce';
+ const ok={accepted:true,allAssertionsCovered:true,checkedEvidenceIds:['f'],reason:'SECRET REVIEW TEXT'};
+ const draft=()=>({message:'Opción de prueba.',claims:[{evidenceId:'f',text:'Opción de prueba.',stance:'assert'}],cardIds:[]});
+ for(const [review,expected] of [
+  [null,['review_schema_invalid']],
+  [{...ok,accepted:false},['review_not_accepted']],
+  [{...ok,allAssertionsCovered:false},['review_incomplete_coverage']],
+  [{...ok,checkedEvidenceIds:['invented']},['review_evidence_unchecked']],
+  [{...ok,accepted:false,allAssertionsCovered:false,checkedEvidenceIds:[]},['review_not_accepted','review_incomplete_coverage','review_evidence_unchecked']],
+  [ok,[]]
+ ]){
+  const provider=createFixtureProvider(),out=[];
+  provider.compose=async()=>({value:draft(),usage:null});
+  provider.review=async()=>({value:review,usage:null});
+  const diagnose=createSyntheticDiagnostics({questions:[question],write:e=>out.push(e)});
+  const engine=createEngine({provider,catalog:{execute:async()=>({records,facts,notFound:false})},diagnose:e=>{diagnose(e);if(e.stage==='draft_review')throw Error('PRIVATE TRACE ERROR');}});
+  const previous=initialState(),result=await engine.turn(previous,question);
+  assert.deepEqual(out.map(x=>x.stage),['draft_local','draft_review']);
+  assert.deepEqual(out[1].rejections.map(x=>x.code),expected);
+  assert.deepEqual(Object.keys(out[1]),['version','mode','questionIndex','stage','rejections']);
+  assert.doesNotMatch(JSON.stringify([out[1],result]),/SECRET REVIEW TEXT|PRIVATE TRACE ERROR/);
+  assert.equal(result.verified,!expected.length);
+  if(expected.length){
+   assert.equal(result.error,'draft_unverified');
+   assert.deepEqual(result.state,previous);
+   assert.deepEqual(result.cards,[]);assert.deepEqual(result.sources,[]);
+   assert.doesNotMatch(JSON.stringify(result),/review_evidence_unchecked|Opción de prueba/);
+  }
+ }
+});

@@ -146,7 +146,7 @@ function parseProjectionPathSegments(event) {
 }
 
 async function resolveUserRole(supabaseAdmin, user) {
-  const metaRole = toRoleText(user?.user_metadata?.rol_app || user?.app_metadata?.rol_app || user?.role);
+  const metaRole = toRoleText(user?.app_metadata?.rol_app || user?.role);
   if (metaRole && ALLOWED_ROLES.has(metaRole)) return metaRole;
 
   const roleColumns = ['rol_app', 'rol', 'role'];
