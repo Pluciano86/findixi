@@ -12,8 +12,7 @@ const inputBuscar = document.getElementById("inputBuscar");
 const chipsCosta = document.getElementById("chipsCosta");
 const chipsActividades = document.getElementById("chipsActividades");
 const btnBuenasAhora = document.getElementById("btnBuenasAhora");
-const btnMasFiltros = document.getElementById("btnMasFiltros");
-const panelMasFiltros = document.getElementById("panelMasFiltros");
+const checkCercania = document.getElementById("checkCercania");
 const selectMunicipio = document.getElementById("selectMunicipio");
 const contenedor = document.getElementById("contenedorPlayas");
 
@@ -258,6 +257,10 @@ async function inicializarPlayas({ lat, lon } = {}) {
       usuarioLat = lat;
       usuarioLon = lon;
     }
+    // Sin ubicación, el interruptor de cercanía empieza apagado (orden alfabético)
+    if (checkCercania && (typeof usuarioLat !== 'number' || typeof usuarioLon !== 'number')) {
+      checkCercania.checked = false;
+    }
 
     await cargarPlayas();
     await renderizarPlayas();
@@ -403,10 +406,30 @@ btnBuenasAhora?.addEventListener("click", () => {
   resetVisibleCount();
   renderizarPlayas();
 });
-btnMasFiltros?.addEventListener("click", () => {
-  const abierto = panelMasFiltros?.classList.toggle("hidden") === false;
-  panelMasFiltros?.classList.toggle("flex", abierto);
-  btnMasFiltros.setAttribute("aria-expanded", abierto ? "true" : "false");
+// Ordenar por cercanía: si todavía no hay ubicación, se pide al encenderlo
+checkCercania?.addEventListener("change", () => {
+  resetVisibleCount();
+  if (!checkCercania.checked || (typeof usuarioLat === "number" && typeof usuarioLon === "number")) {
+    renderizarPlayas();
+    return;
+  }
+  if (!("geolocation" in navigator)) {
+    checkCercania.checked = false;
+    renderizarPlayas();
+    return;
+  }
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      usuarioLat = pos.coords.latitude;
+      usuarioLon = pos.coords.longitude;
+      renderizarPlayas();
+    },
+    () => {
+      checkCercania.checked = false;
+      renderizarPlayas();
+    },
+    { enableHighAccuracy: false, timeout: 10000 }
+  );
 });
 pintarBotonBuenas();
 
@@ -462,7 +485,8 @@ async function renderizarPlayas() {
       return;
     }
 
-    if (typeof usuarioLat === "number" && typeof usuarioLon === "number") {
+    const ordenarPorCercania = checkCercania ? checkCercania.checked : true;
+    if (ordenarPorCercania && typeof usuarioLat === "number" && typeof usuarioLon === "number") {
       const conCoords = filtradas
         .filter((p) => Number.isFinite(Number(p.latitud)) && Number.isFinite(Number(p.longitud)))
         .map((p) => {
@@ -485,7 +509,11 @@ async function renderizarPlayas() {
         filtradas = filtradas.concat(sinCoords.slice(0, visibleCount - filtradas.length));
       }
     } else {
-      if (puntajes) filtradas = filtradas.slice().sort((a, b) => (puntajes.get(b.id) || 0) - (puntajes.get(a.id) || 0));
+      // Sin cercanía: orden alfabético (con "Buenas ahora", las mejores primero)
+      filtradas = filtradas.slice().sort((a, b) =>
+        (puntajes ? (puntajes.get(b.id) || 0) - (puntajes.get(a.id) || 0) : 0) ||
+        String(a.nombre || "").localeCompare(String(b.nombre || ""), "es", { sensitivity: "base" })
+      );
       filtradas = filtradas.slice(0, visibleCount);
     }
 
