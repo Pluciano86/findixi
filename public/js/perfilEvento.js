@@ -31,21 +31,21 @@ const loader = document.getElementById('loader');
 const nombreEventoEl = document.getElementById('nombreEvento');
 const categoriaEventoEl = document.getElementById('categoriaEvento');
 const eventoImagenFrameEl = document.getElementById('eventoImagenFrame');
-const proximaFechaLabelEl = document.getElementById('proximaFechaLabel');
-const fechaPrincipalDiaEl = document.getElementById('fechaPrincipalDia');
-const fechaPrincipalRestoEl = document.getElementById('fechaPrincipalResto');
-const lugarPrincipalEl = document.getElementById('lugarPrincipal');
-const horaPrincipalEl = document.getElementById('horaPrincipal');
-const municipioPrincipalEl = document.getElementById('municipioPrincipal');
-const otrasFechasHintEl = document.getElementById('otrasFechasHint');
-const otrosMunicipiosHintEl = document.getElementById('otrosMunicipiosHint');
+const cuandoTileEl = document.getElementById('cuandoTile');
+const cuandoEtiquetaEl = document.getElementById('cuandoEtiqueta');
+const cuandoFechaEl = document.getElementById('cuandoFecha');
+const cuandoHoraEl = document.getElementById('cuandoHora');
+const cuandoMasEl = document.getElementById('cuandoMas');
+const precioTextoEl = document.getElementById('precioTexto');
+const btnComprarBoletosEl = document.getElementById('btnComprarBoletos');
+const btnComprarTextoEl = document.getElementById('btnComprarTexto');
+const btnCalendarioEventoEl = document.getElementById('btnCalendarioEvento');
+const descripcionDestacadaEl = document.getElementById('descripcionDestacada');
 const proximasFechasSectionEl = document.getElementById('proximasFechasSection');
 const descripcionSectionEl = document.getElementById('descripcionSection');
 const descripcionEventoEl = document.getElementById('descripcionEvento');
 const toggleDescripcionEventoEl = document.getElementById('toggleDescripcionEvento');
 const listaFechasEventoEl = document.getElementById('listaFechasEvento');
-const boletosResumenEl = document.getElementById('boletosResumen');
-const boletosPrecioEl = document.getElementById('boletosPrecio');
 const boletosLinksEl = document.getElementById('boletosLinks');
 const eventoImagenEl = document.getElementById('eventoImagen');
 const eventoImagenBgEl = document.getElementById('eventoImagenBg');
@@ -113,6 +113,71 @@ function formatearTiempoVehiculoEvento(minutosCrudos = null) {
   const horasTexto = `${horas} hora${horas === 1 ? '' : 's'}`;
   if (!minutosRestantes) return `a ${horasTexto}`;
   return `a ${horasTexto} y ${minutosRestantes} minuto${minutosRestantes === 1 ? '' : 's'}`;
+}
+
+// "a 6 min aprox" (español) como en el resto de la app
+function tiempoAproxEvento(minutos) {
+  const total = Math.max(1, Math.round(Number(minutos)));
+  const lang = (getLang?.() || localStorage.getItem('lang') || 'es').toLowerCase().split('-')[0];
+  if (lang !== 'es') return formatearTiempoVehiculoEvento(total);
+  if (total < 60) return `a ${total} min aprox`;
+  const h = Math.floor(total / 60);
+  const m = total % 60;
+  return m ? `a ${h} h ${m} min aprox` : `a ${h} h aprox`;
+}
+
+// Fecha corta: "Sáb 28 nov"
+const DIAS_CORTOS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+const MESES_CORTOS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+function fechaLocal(fechaISO = '') {
+  const [y, mo, d] = String(fechaISO || '').slice(0, 10).split('-').map(Number);
+  if (!y || !mo || !d) return null;
+  return new Date(y, mo - 1, d);
+}
+function fechaCorta(fechaISO = '') {
+  const f = fechaLocal(fechaISO);
+  return f ? `${DIAS_CORTOS[f.getDay()]} ${f.getDate()} ${MESES_CORTOS[f.getMonth()]}` : '';
+}
+function horaCorta(horaStr = '') {
+  const txt = formatearHora(horaStr);
+  return txt ? String(txt).replace(/\s*a\.?\s*m\.?$/i, ' AM').replace(/\s*p\.?\s*m\.?$/i, ' PM') : '';
+}
+function etiquetaDia(fechaISO = '') {
+  const f = fechaLocal(fechaISO);
+  if (!f) return '';
+  const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+  const diff = Math.round((f - hoy) / 86400000);
+  if (diff === 0) return '<span class="rounded-full bg-green-600 px-2 py-0.5 text-[11px] font-bold uppercase text-white">Hoy</span>';
+  if (diff === 1) return '<span class="rounded-full bg-[#3ea6c4] px-2 py-0.5 text-[11px] font-bold uppercase text-white">Mañana</span>';
+  return '';
+}
+
+// Archivo .ics para "Añadir a mi calendario" (duración estimada de 2 horas)
+function descargarCalendario({ nombre = 'Evento', fecha = '', hora = '', lugar = '', url = '' }) {
+  const f = fechaLocal(fecha);
+  if (!f) return;
+  const [hh, mm] = String(hora || '20:00').split(':').map((n) => Number(n) || 0);
+  const inicio = new Date(f.getFullYear(), f.getMonth(), f.getDate(), hh, mm);
+  const fin = new Date(inicio.getTime() + 2 * 3600 * 1000);
+  const fmt = (d) => `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}T${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}00`;
+  const esc = (s) => String(s || '').replace(/[\\,;]/g, (c) => `\\${c}`).replace(/\n/g, ' ');
+  const ics = [
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Findixi//Eventos//ES', 'BEGIN:VEVENT',
+    `UID:findixi-${Date.now()}@findixi.com`,
+    `DTSTART;TZID=America/Puerto_Rico:${fmt(inicio)}`,
+    `DTEND;TZID=America/Puerto_Rico:${fmt(fin)}`,
+    `SUMMARY:${esc(nombre)}`,
+    `LOCATION:${esc(lugar)}`,
+    `DESCRIPTION:${esc(url ? `Boletos: ${url}` : 'Visto en Findixi')}`,
+    'END:VEVENT', 'END:VCALENDAR',
+  ].join('\r\n');
+  const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `${String(nombre).replace(/[^\w\s-]/g, '').trim().slice(0, 40) || 'evento'}.ics`;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
 }
 
 function mostrarLoader() {
@@ -384,11 +449,11 @@ async function calcularTiempoVehiculoEvento(destinoLat, destinoLon) {
     return;
   }
 
-  setTiempoVehiculoEvento(t('common.cargando'));
   const origen = await obtenerCoordenadasUsuario();
   if (requestId !== tiempoVehiculoRequestId) return;
+  // Sin ubicación de la persona no se muestra la línea del tiempo
   if (!origen || !Number.isFinite(origen.lat) || !Number.isFinite(origen.lon)) {
-    setTiempoVehiculoEvento(t('area.noDisponible'));
+    setTiempoVehiculoEvento('', false);
     return;
   }
 
@@ -409,7 +474,11 @@ async function calcularTiempoVehiculoEvento(destinoLat, destinoLon) {
   }
 
   if (requestId !== tiempoVehiculoRequestId) return;
-  setTiempoVehiculoEvento(formatearTiempoVehiculoEvento(minutosEstimados));
+  if (!Number.isFinite(Number(minutosEstimados)) || Number(minutosEstimados) <= 0) {
+    setTiempoVehiculoEvento('', false);
+    return;
+  }
+  setTiempoVehiculoEvento(tiempoAproxEvento(minutosEstimados));
 }
 
 async function cargarEvento() {
@@ -420,8 +489,6 @@ async function cargarEvento() {
   }
 
   mostrarLoader();
-  makeHintClickable(otrasFechasHintEl);
-  makeHintClickable(otrosMunicipiosHintEl);
 
   try {
     const selectBase = `
@@ -581,7 +648,9 @@ async function cargarEvento() {
     nombreEventoEl.textContent = evento.nombre || 'Evento';
 
     const iconoCategoria = evento.categoriaIcono ? `<i class="fas ${evento.categoriaIcono}"></i>` : '';
-    categoriaEventoEl.innerHTML = `${iconoCategoria}<span>${evento.categoriaNombre || ''}</span>`;
+    categoriaEventoEl.innerHTML = evento.categoriaNombre
+      ? `<span class="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[14px] font-semibold" style="background:#f4f9fb;border-color:#d7edf3;color:#1e6f86">${iconoCategoria}${evento.categoriaNombre}</span>`
+      : '';
 
     const imagenEvento = withVersion(
       toHorizontalEventImage(evento.imagen) || 'https://placehold.co/1280x720?text=Evento',
@@ -607,7 +676,8 @@ async function cargarEvento() {
       lugarEventoSectionEl.classList.remove('hidden');
       const lugarTexto = limpiarLugarMostrado(fechaItem.lugar, fechaItem.municipioNombre, fechaItem.direccion) || t('area.noDisponible');
       const direccionTexto = limpiarDireccionMostrada(fechaItem.direccion, fechaItem.municipioNombre, lugarTexto);
-      lugarEventoTextoEl.textContent = lugarTexto;
+      lugarEventoTextoEl.textContent = [lugarTexto, fechaItem.municipioNombre && fechaItem.municipioNombre !== lugarTexto ? fechaItem.municipioNombre : '']
+        .filter(Boolean).join(' · ');
       direccionEventoTextoEl.textContent = '';
       direccionEventoTextoEl.classList.add('hidden');
 
@@ -625,50 +695,74 @@ async function cargarEvento() {
       }
     };
 
+    let fechaSeleccionada = proxima;
     const actualizarBloquePrincipal = async (fechaItem) => {
+      fechaSeleccionada = fechaItem;
       if (!fechaItem) {
-        fechaPrincipalDiaEl.textContent = t('area.sinFecha');
-        fechaPrincipalRestoEl.textContent = '';
-        lugarPrincipalEl.textContent = '';
-        horaPrincipalEl.textContent = t('area.noDisponible');
-        municipioPrincipalEl.textContent = t('area.noDisponible');
+        cuandoFechaEl.textContent = t('area.sinFecha');
+        cuandoHoraEl.textContent = '';
+        cuandoEtiquetaEl.classList.add('hidden');
+        btnCalendarioEventoEl?.classList.add('hidden');
         lugarEventoSectionEl.classList.add('hidden');
         return;
       }
-
-      const fechaDetalle = obtenerPartesFecha(fechaItem.fecha);
-      const lugarTexto = limpiarLugarMostrado(fechaItem.lugar, fechaItem.municipioNombre, fechaItem.direccion) || t('area.noDisponible');
-      fechaPrincipalDiaEl.textContent = fechaDetalle?.weekday || t('area.sinFecha');
-      fechaPrincipalRestoEl.textContent = fechaDetalle?.resto || '';
-      lugarPrincipalEl.textContent = lugarTexto;
-      horaPrincipalEl.textContent = formatearHora(fechaItem.horainicio) || t('area.noDisponible');
-      municipioPrincipalEl.textContent = fechaItem.municipioNombre || evento.municipioNombre || t('evento.variosMunicipios');
+      const etiqueta = etiquetaDia(fechaItem.fecha);
+      cuandoEtiquetaEl.innerHTML = etiqueta;
+      cuandoEtiquetaEl.classList.toggle('hidden', !etiqueta);
+      cuandoEtiquetaEl.classList.toggle('flex', !!etiqueta);
+      cuandoFechaEl.textContent = fechaCorta(fechaItem.fecha) || t('area.sinFecha');
+      cuandoHoraEl.textContent = horaCorta(fechaItem.horainicio);
+      btnCalendarioEventoEl?.classList.remove('hidden');
+      btnCalendarioEventoEl?.classList.add('flex');
       await actualizarLugarGpsDesdeFecha(fechaItem);
     };
 
-    const municipiosUnicos = Array.from(new Set(fechas.map((item) => item.municipioNombre).filter(Boolean)));
+    // Varias funciones: "+N fechas" en el cuadro de Cuándo, que baja a la lista
     if (fechas.length > 1) {
-      otrasFechasHintEl.textContent = t('evento.otrasFechasDisponibles');
-      otrasFechasHintEl.classList.remove('hidden');
-    }
-    if (municipiosUnicos.length > 1) {
-      otrosMunicipiosHintEl.textContent = t('evento.otrosMunicipiosDisponibles');
-      otrosMunicipiosHintEl.classList.remove('hidden');
+      cuandoMasEl.textContent = `+${fechas.length - 1} ${fechas.length - 1 === 1 ? 'fecha' : 'fechas'}`;
+      cuandoMasEl.classList.remove('hidden');
+      proximasFechasSectionEl.classList.remove('hidden');
+      cuandoTileEl?.addEventListener('click', scrollToProximasFechas);
+    } else {
+      proximasFechasSectionEl.classList.add('hidden');
     }
 
-    const descripcion = String(evento.descripcion || '').trim();
+    // ---- Sobre el evento: primera oración resaltada, el resto más suave ----
+    const limpiarDescripcion = (txt) => String(txt || '')
+      .replace(/[￼�​‌‍﻿]/g, '')
+      .split(/(?<=[.!?])\s+/)
+      .filter((f) => !/accesibilidad \(ada\)|event rules|reglas del evento|ada\/wh/i.test(f))
+      .join(' ')
+      .replace(/[ \t]{2,}/g, ' ')
+      .trim();
+    const descripcion = limpiarDescripcion(evento.descripcion);
     if (!descripcion) {
       descripcionSectionEl.classList.add('hidden');
     } else {
       descripcionSectionEl.classList.remove('hidden');
-      descripcionEventoEl.textContent = descripcion;
+      let oraciones = descripcion.split(/(?<=[.!?])\s+/);
+      // Frases de logística ("Este evento se llevará a cabo en la Sala…") van al final, no resaltadas
+      const esLogistica = (f) => /se llevar[aá]n? a cabo|evento (solo )?para mayores|mayores de \d+|^evento para/i.test(f);
+      const logistica = oraciones.filter(esLogistica);
+      oraciones = oraciones.filter((f) => !esLogistica(f)).concat(logistica);
+      const primera = oraciones[0] || descripcion;
+      const resto = oraciones.slice(1).join(' ').trim();
+      descripcionDestacadaEl.textContent = primera;
+      descripcionEventoEl.textContent = resto;
+      descripcionEventoEl.classList.toggle('hidden', !resto);
       let descripcionExpandida = false;
+      const textoBoton = () => descripcionExpandida
+        ? 'Leer menos <i class="fas fa-chevron-up text-[11px]"></i>'
+        : 'Leer más <i class="fas fa-chevron-down text-[11px]"></i>';
+      toggleDescripcionEventoEl.innerHTML = textoBoton();
+      requestAnimationFrame(() => {
+        const desborda = resto && descripcionEventoEl.scrollHeight > descripcionEventoEl.clientHeight + 2;
+        toggleDescripcionEventoEl.classList.toggle('hidden', !desborda);
+      });
       toggleDescripcionEventoEl.addEventListener('click', () => {
         descripcionExpandida = !descripcionExpandida;
-        descripcionEventoEl.classList.toggle('line-clamp-6', !descripcionExpandida);
-        toggleDescripcionEventoEl.textContent = descripcionExpandida
-          ? 'Ocultar información'
-          : 'Ver toda la información';
+        descripcionEventoEl.classList.toggle('line-clamp-3', !descripcionExpandida);
+        toggleDescripcionEventoEl.innerHTML = textoBoton();
       });
     }
 
@@ -682,35 +776,19 @@ async function cargarEvento() {
         .map((item, idx) => {
           const key = fechaKey(item, idx);
           const isActive = key === selectedFechaKey;
-          const fechaDetalle = obtenerPartesFecha(item.fecha);
-          const horaTxt = formatearHora(item.horainicio) || t('area.noDisponible');
-          const municipioTxt = item.municipioNombre || t('area.noDisponible');
-          const lugarTxt = limpiarLugarMostrado(item.lugar, item.municipioNombre, item.direccion) || t('area.noDisponible');
+          const lugarTxt = limpiarLugarMostrado(item.lugar, item.municipioNombre, item.direccion) || '';
+          const lugarLinea = [lugarTxt, item.municipioNombre && item.municipioNombre !== lugarTxt ? item.municipioNombre : ''].filter(Boolean).join(' · ');
           return `
             <li>
-              <button
-                type="button"
-                data-fecha-key="${key}"
-                class="w-full rounded-xl border px-3 py-3 text-sm transition ${
-                  isActive
-                    ? 'border-[#23B4E9] bg-sky-50 shadow-sm'
-                    : 'border-slate-200 bg-slate-50 hover:bg-slate-100'
-                }">
-                <div class="text-center">
-                  <div class="text-red-700 font-semibold leading-tight text-lg">${fechaDetalle?.weekday || t('area.sinFecha')}</div>
-                  <div class="text-red-600 font-semibold leading-tight text-xl">${fechaDetalle?.resto || ''}</div>
+              <button type="button" data-fecha-key="${key}"
+                class="w-full rounded-xl border px-3 py-2.5 text-left transition ${isActive ? 'border-[#3ea6c4] bg-[#f4f9fb]' : 'border-gray-100 bg-white'}">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="inline-flex items-center gap-2 text-[16px] font-semibold text-gray-900">${etiquetaDia(item.fecha)}${fechaCorta(item.fecha) || t('area.sinFecha')}</span>
+                  <span class="text-[15px] font-semibold text-gray-700">${horaCorta(item.horainicio)}</span>
                 </div>
-                <div class="mt-2 rounded-lg border border-sky-100 bg-sky-50/70 px-2 py-2 text-center">
-                  <div class="text-slate-700 font-semibold text-base leading-tight">${lugarTxt}</div>
-                  <div class="text-slate-700 font-semibold text-base leading-tight">${horaTxt}</div>
-                  <div class="mt-1 flex items-center justify-center gap-1 font-medium" style="color:#23B4E9;">
-                    <i class="fa-solid fa-map-pin"></i>
-                    <span>${municipioTxt}</span>
-                  </div>
-                </div>
+                ${lugarLinea ? `<div class="mt-0.5 text-[13px] text-[#3ea6c4] truncate"><i class="fa-solid fa-map-pin mr-1"></i>${lugarLinea}</div>` : ''}
               </button>
-            </li>
-          `;
+            </li>`;
         })
         .join('');
 
@@ -722,10 +800,6 @@ async function cargarEvento() {
           const index = fechas.findIndex((item, idx) => fechaKey(item, idx) === key);
           const fechaSeleccionada = index >= 0 ? fechas[index] : null;
           await actualizarBloquePrincipal(fechaSeleccionada);
-          if (proximaFechaLabelEl) {
-            proximaFechaLabelEl.textContent = '';
-            proximaFechaLabelEl.classList.add('hidden');
-          }
           scrollToImagenEvento();
           renderSelectorFechas();
         });
@@ -736,14 +810,17 @@ async function cargarEvento() {
     renderSelectorFechas();
 
     const precioBoletos = costoParaVista(evento);
-    if (precioBoletos) {
-      boletosPrecioEl.textContent = `Boletos ${precioBoletos}`;
-      boletosPrecioEl.classList.remove('hidden');
+    const esGratis = evento.gratis === true || /gratis/i.test(String(precioBoletos || ''));
+    if (esGratis) {
+      precioTextoEl.textContent = 'Gratis';
+      precioTextoEl.className = 'mt-1 text-[18px] font-bold leading-tight text-green-700';
+    } else if (precioBoletos) {
+      precioTextoEl.textContent = precioBoletos;
+      precioTextoEl.className = 'mt-1 text-[18px] font-bold leading-tight text-gray-900';
     } else {
-      boletosPrecioEl.textContent = '';
-      boletosPrecioEl.classList.add('hidden');
+      precioTextoEl.textContent = 'No confirmado';
+      precioTextoEl.className = 'mt-1 text-[18px] font-bold leading-tight text-gray-400';
     }
-    boletosResumenEl.textContent = 'disponibles en';
 
     const boleterias = (evento.boleterias || []).filter((item) => item.url_evento);
     if (!boleterias.length && evento.enlaceboletos) {
@@ -756,34 +833,63 @@ async function cargarEvento() {
     }
 
     if (!boleterias.length) {
-      boletosLinksEl.innerHTML = '<p class="text-slate-500 text-sm">No hay enlaces de boletos disponibles.</p>';
+      btnComprarBoletosEl.classList.add('hidden');
+      boletosLinksEl.innerHTML = '';
     } else {
-      boletosLinksEl.innerHTML = boleterias
+      btnComprarBoletosEl.href = boleterias[0].url_evento;
+      btnComprarTextoEl.textContent = esGratis
+        ? 'Reservar entrada'
+        : (precioBoletos ? `Comprar boletos · ${precioBoletos}` : 'Comprar boletos');
+      btnComprarBoletosEl.classList.remove('hidden');
+      btnComprarBoletosEl.classList.add('flex');
+      boletosLinksEl.innerHTML = `<span>en</span>` + boleterias
         .map((item) => {
           const key = normalizarBoleteriaKey(item.logo_key || item.source || '');
           const brand = BOLETERIA_BRAND[key];
           const label = item.source_display || brand?.label || item.source || 'Boletería';
           const logo = brand?.logo
-            ? `<img src="${brand.logo}" alt="${label}" class="h-6 w-auto object-contain" loading="lazy" />`
-            : `<i class="fa-solid fa-ticket text-slate-600 text-lg" aria-hidden="true"></i>`;
-
-          return `
-            <a href="${item.url_evento}" target="_blank" rel="noopener noreferrer"
-               class="inline-flex items-center justify-center rounded-full border border-slate-200 bg-white p-2 hover:bg-slate-50 transition"
-               aria-label="${label}">
-              ${logo}
-            </a>
-          `;
+            ? `<img src="${brand.logo}" alt="${label}" class="h-4 w-auto object-contain" loading="lazy" />`
+            : `<span class="font-semibold text-gray-600">${label}</span>`;
+          return `<a href="${item.url_evento}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center" aria-label="${label}">${logo}</a>`;
         })
-        .join('');
+        .join('<span class="text-gray-300">·</span>');
     }
+
+    btnCalendarioEventoEl?.addEventListener('click', () => {
+      const f = fechaSeleccionada || proxima;
+      if (!f) return;
+      descargarCalendario({
+        nombre: evento.nombre,
+        fecha: f.fecha,
+        hora: String(f.horainicio || '').slice(0, 5),
+        lugar: [limpiarLugarMostrado(f.lugar, f.municipioNombre, f.direccion), f.municipioNombre, 'Puerto Rico'].filter(Boolean).join(', '),
+        url: boleterias[0]?.url_evento || '',
+      });
+    });
+
+    // Para comer cerca del lugar del evento
+    (async () => {
+      const f = proxima;
+      if (!f) return;
+      const coords = await resolverCoordenadasEvento(
+        f.municipio_id,
+        limpiarLugarMostrado(f.lugar, f.municipioNombre, f.direccion),
+        f.direccion
+      );
+      if (!coords) return;
+      try {
+        const { mostrarCercanosComida } = await import('./cercanosComida.js');
+        await mostrarCercanosComida({ id: -1, latitud: coords.lat, longitud: coords.lon, nombre: evento.nombre });
+      } catch (err) {
+        console.warn('No se pudieron cargar restaurantes cercanos:', err);
+      }
+    })();
   } catch (error) {
     console.error('Error cargando perfil de evento:', error);
     nombreEventoEl.textContent = 'No pudimos cargar este evento';
     descripcionEventoEl.textContent = 'Intenta nuevamente en unos segundos.';
     listaFechasEventoEl.innerHTML = '';
     boletosLinksEl.innerHTML = '';
-    boletosResumenEl.textContent = '';
   } finally {
     ocultarLoader();
   }

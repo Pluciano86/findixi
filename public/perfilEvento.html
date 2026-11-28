@@ -7,6 +7,8 @@
   <title>Perfil de Evento</title>
   <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@200;300;400;600;700&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
   <style>
     html,
@@ -38,51 +40,49 @@
       </div>
     </section>
 
-    <section class="px-5 pt-5 pb-2 text-center">
-      <h1 id="nombreEvento" class="text-3xl font-semibold text-[#232f43] leading-tight">Evento</h1>
-      <p id="categoriaEvento" class="mt-2 text-lg text-orange-500 flex items-center justify-center gap-2"></p>
+    <section class="px-5 pt-5 pb-1 text-center">
+      <h1 id="nombreEvento" class="text-[26px] font-bold text-[#232f43] leading-tight">Evento</h1>
+      <div id="categoriaEvento" class="mt-2 flex justify-center"></div>
     </section>
 
-    <section id="encabezadoFechaSection" class="px-4 mt-2">
-      <div class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-3">
-        <div class="text-center">
-          <div id="proximaFechaLabel" class="text-[11px] uppercase tracking-wide text-slate-500 font-semibold mb-1">Próxima fecha</div>
-          <div id="fechaPrincipalDia" class="text-red-700 font-semibold text-2xl leading-tight"></div>
-          <div id="fechaPrincipalResto" class="text-red-600 text-3xl font-semibold leading-tight"></div>
-          <div id="otrasFechasHint" class="hidden text-[10px] leading-none text-gray-400 mt-1"></div>
-        </div>
-        <div class="mt-3 rounded-lg border border-sky-100 bg-sky-50/70 px-2 py-2">
-          <div id="lugarPrincipal" class="text-slate-700 font-semibold text-xl leading-tight text-center"></div>
-          <div id="horaPrincipal" class="text-slate-700 font-semibold text-xl leading-tight text-center"></div>
-          <div class="mt-1 flex items-center justify-center gap-1 font-medium text-lg" style="color:#23B4E9;">
-            <i class="fa-solid fa-map-pin"></i>
-            <span id="municipioPrincipal"></span>
-          </div>
-          <div id="otrosMunicipiosHint" class="hidden text-[10px] leading-none text-gray-400 mt-1 text-center"></div>
+    <!-- Cuándo / Precio + comprar -->
+    <section id="encabezadoFechaSection" class="px-4 mt-4">
+      <div class="grid grid-cols-2 gap-3">
+        <button type="button" id="cuandoTile" class="rounded-2xl border border-[#d7edf3] bg-[#f4f9fb] px-3 py-3 text-center">
+          <div class="text-[11px] font-bold uppercase tracking-wide text-[#3ea6c4]">Cuándo</div>
+          <div id="cuandoEtiqueta" class="mt-1 hidden justify-center"></div>
+          <div id="cuandoFecha" class="mt-1 text-[18px] font-bold text-gray-900 leading-tight"></div>
+          <div id="cuandoHora" class="text-[16px] font-semibold text-gray-700"></div>
+          <div id="cuandoMas" class="hidden mt-1 text-[12px] font-semibold text-[#3ea6c4]"></div>
+        </button>
+        <div class="rounded-2xl border border-[#d7edf3] bg-[#f4f9fb] px-3 py-3 text-center flex flex-col justify-center">
+          <div class="text-[11px] font-bold uppercase tracking-wide text-[#3ea6c4]">Precio</div>
+          <div id="precioTexto" class="mt-1 text-[18px] font-bold leading-tight text-gray-400">No confirmado</div>
         </div>
       </div>
+
+      <a id="btnComprarBoletos" href="#" target="_blank" rel="noopener noreferrer"
+         class="hidden mt-3 w-full h-12 rounded-full bg-[#3ea6c4] text-white text-[17px] font-bold items-center justify-center gap-2 shadow-[0px_9px_12px_-7px_rgba(0,_0,_0,_0.3)]">
+        <i class="fas fa-ticket"></i> <span id="btnComprarTexto">Comprar boletos</span>
+      </a>
+      <div id="boletosLinks" class="mt-2 flex items-center justify-center gap-2 text-[13px] text-gray-500"></div>
+
+      <button type="button" id="btnCalendarioEvento"
+        class="hidden mt-3 w-full h-11 rounded-full border border-[#d7edf3] bg-white text-[#1e6f86] text-[15px] font-semibold items-center justify-center gap-2">
+        <i class="far fa-calendar-plus"></i> Añadir a mi calendario
+      </button>
     </section>
 
-    <section class="px-4 mt-4">
-      <div class="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
-        <h2 class="text-center text-lg font-semibold text-[#232f43]">Boletos</h2>
-        <p id="boletosPrecio" class="text-center text-xl font-semibold text-green-600 mt-1"></p>
-        <p id="boletosResumen" class="text-center text-sm text-slate-700 mt-1">disponibles en</p>
-        <div id="boletosLinks" class="mt-3 flex flex-wrap justify-center gap-2"></div>
-      </div>
-    </section>
-
-    <section id="lugarEventoSection" class="px-4 mt-3">
-      <div class="rounded-xl border border-slate-200 bg-white px-4 py-3">
-        <div class="flex items-center justify-center gap-2 text-[#23B4E9] font-semibold text-lg leading-tight text-center">
+    <!-- Dónde -->
+    <section id="lugarEventoSection" class="px-4 mt-5">
+      <h2 class="text-[20px] font-semibold text-[#424242] text-center mb-3">Dónde</h2>
+      <div class="rounded-2xl border border-gray-100 bg-white shadow-sm px-4 py-4 text-center">
+        <div class="flex items-center justify-center gap-2 text-[17px] font-semibold text-[#3ea6c4] leading-tight">
           <i class="fa-solid fa-location-dot"></i>
           <span id="lugarEventoTexto"></span>
         </div>
         <p id="direccionEventoTexto" class="hidden text-center text-sm text-slate-500 mt-1"></p>
-        <p id="tiempoVehiculoEvento" class="hidden text-center text-[#9c9c9c] text-lg font-medium mt-2">
-          <i class="fas fa-car"></i>
-          <span>Cargando distancia...</span>
-        </p>
+        <p id="tiempoVehiculoEvento" class="hidden text-center text-[#9c9c9c] text-[16px] font-medium mt-1.5"></p>
         <div class="flex justify-center gap-4 mt-3">
           <a id="btnEventoGoogleMaps" href="#" target="_blank" rel="noopener noreferrer">
             <img src="https://zgjaxanqfkweslkxtayt.supabase.co/storage/v1/object/public/galeriacomercios/google%20map.jpg"
@@ -96,19 +96,31 @@
       </div>
     </section>
 
-    <section id="descripcionSection" class="px-6 mt-4">
-      <div class="bg-white rounded-lg shadow-sm p-5">
-        <p id="descripcionEvento" class="text-sm text-justify whitespace-pre-line overflow-hidden line-clamp-6 transition-all duration-500 ease-in-out"></p>
-        <div class="text-center mt-3">
-          <button id="toggleDescripcionEvento" class="text-lg text-gray-500 font-medium underline">Ver toda la información</button>
-        </div>
+    <!-- Sobre el evento -->
+    <section id="descripcionSection" class="px-4 mt-5">
+      <div class="bg-white rounded-2xl shadow-sm border border-gray-100 px-5 py-5 text-left">
+        <h2 class="text-[20px] font-semibold text-[#424242] mb-3 text-center">Sobre el evento</h2>
+        <p id="descripcionDestacada" class="text-[19px] leading-snug text-[#1e6f86] italic" style="border-left:4px solid #3ea6c4;padding-left:12px;font-family:Georgia,'Times New Roman',serif"></p>
+        <p id="descripcionEvento" class="mt-3 text-[15px] leading-relaxed text-gray-600 whitespace-pre-line line-clamp-3"></p>
+        <button type="button" id="toggleDescripcionEvento" class="hidden mt-2 inline-flex items-center gap-1 text-[15px] font-semibold text-[#3ea6c4]"></button>
       </div>
     </section>
 
-    <section id="proximasFechasSection" class="px-4 mt-4">
-      <div class="rounded-xl border border-slate-200 bg-white px-4 py-3">
-        <h2 class="text-center text-lg font-semibold text-[#232f43]">Próximas fechas</h2>
-        <ul id="listaFechasEvento" class="mt-3 space-y-2 text-sm text-slate-700"></ul>
+    <!-- Otras fechas (solo si hay más de una) -->
+    <section id="proximasFechasSection" class="hidden px-4 mt-5 scroll-mt-24">
+      <div class="rounded-2xl border border-gray-100 bg-white shadow-sm px-4 py-4">
+        <h2 class="text-center text-[20px] font-semibold text-[#424242]">Fechas</h2>
+        <ul id="listaFechasEvento" class="mt-3 space-y-2"></ul>
+      </div>
+    </section>
+
+    <!-- Para comer cerca -->
+    <section id="cercanosComidaContainer" class="hidden mt-6 w-full">
+      <h2 class="text-[20px] font-semibold text-[#424242] text-center px-4">Para comer cerca</h2>
+      <p class="text-center text-sm text-gray-500 mt-1 mb-2">Restaurantes a pocos minutos del lugar</p>
+      <span id="nombreCercanosComida" class="hidden"></span>
+      <div id="sliderCercanosComida" class="swiper cercanosSwiper w-full">
+        <div class="swiper-wrapper"></div>
       </div>
     </section>
 
