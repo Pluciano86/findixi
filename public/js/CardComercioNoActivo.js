@@ -82,6 +82,8 @@ export function cardComercioNoActivo(comercio) {
     textoTiempoEstimado = minutos < 60 ? `a ${minutos} minutos` : `a ${texto}`;
   }
   if (/^n\/?d$/i.test(String(textoTiempoEstimado).trim())) textoTiempoEstimado = '';
+  // Corto para que quepa con el pueblo en una línea
+  textoTiempoEstimado = String(textoTiempoEstimado).replace(/^a\s+/i, '').replace(/\s*minutos?/i, ' min').replace(/\s*horas?/i, ' h').replace(/\s+y\s+/i, ' ').trim();
 
   const logoUrl =
     'https://zgjaxanqfkweslkxtayt.supabase.co/storage/v1/object/public/findixi/logoNoActivo.png';
@@ -100,7 +102,7 @@ export function cardComercioNoActivo(comercio) {
       <div class="relative w-full flex flex-col items-center pt-11">
         <img src="${logoUrl}" alt=""
           class="w-20 h-20 rounded-full absolute left-1/2 -top-10 transform -translate-x-1/2
-                 bg-white object-contain shadow border-4 border-white z-20" />
+                 bg-white object-contain shadow-[0px_-17px_11px_-5px_rgba(0,_0,_0,_0.3)] border-4 border-white z-20" />
         <div class="relative h-12 w-full px-2 flex items-center justify-center">
           <h3 class="text-lg font-semibold text-gray-700 leading-tight text-center"
               style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">
@@ -111,8 +113,8 @@ export function cardComercioNoActivo(comercio) {
 
       <div class="px-3 pb-3 flex flex-col items-center gap-1.5 flex-1">
         <p class="h-5 mt-1 flex items-center justify-center gap-1 text-sm font-medium whitespace-nowrap max-w-full">
-          <span class="inline-flex items-center gap-1 text-[#3ea6c4] truncate"><i class="fas fa-map-pin"></i>${puebloSeguro}</span>
-          <span data-tiempo class="${textoTiempoEstimado ? '' : 'hidden'} inline-flex items-center gap-1 text-[#9c9c9c]">· <i class="fas fa-car text-[12px]"></i><span data-tiempo-texto>${escapeTexto(textoTiempoEstimado)}</span></span>
+          <span class="min-w-0 inline-flex items-center gap-1 text-[#3ea6c4]"><i class="fas fa-map-pin shrink-0"></i><span class="truncate">${puebloSeguro}</span></span>
+          <span data-tiempo class="shrink-0 ${textoTiempoEstimado ? '' : 'hidden'} inline-flex items-center gap-1 text-[#9c9c9c]">· <i class="fas fa-car text-[12px]"></i><span data-tiempo-texto>${escapeTexto(textoTiempoEstimado)}</span></span>
         </p>
 
         <a href="${reclamarPerfilUrl}" class="h-5 text-[12px] font-semibold text-[#1e6f86] underline leading-5">
@@ -122,10 +124,10 @@ export function cardComercioNoActivo(comercio) {
         ${
           tieneTelefono
             ? `<a href="${formatearTelefonoHref(comercio.telefono)}"
-                 class="mt-auto w-full inline-flex items-center justify-center gap-1.5 rounded-full border border-[#d7edf3] bg-white px-2 py-1.5 text-[13px] font-semibold text-[#1e6f86] whitespace-nowrap">
-                 <i class="fa-solid fa-phone text-[12px]"></i> ${formatearTelefonoDisplay(comercio.telefono)}
+                 class="mt-auto w-full inline-flex items-center justify-center gap-1.5 rounded-full border border-[#d7edf3] bg-white px-2 py-1.5 text-[15px] font-semibold text-[#1e6f86] whitespace-nowrap">
+                 <i class="fa-solid fa-phone text-[13px]"></i> ${formatearTelefonoDisplay(comercio.telefono)}
                </a>`
-            : '<span class="mt-auto h-[34px]"></span>'
+            : '<span class="mt-auto h-[38px]"></span>'
         }
       </div>
     </div>

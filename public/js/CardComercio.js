@@ -56,6 +56,20 @@ async function fetchPlanInfo(idComercio) {
   }
 }
 
+// Tiempo corto ("12 min", "1 h 10 min") para que quepa en la misma línea que el pueblo
+function tiempoCortoComercio(minutos, textoLargo = '') {
+  if (Number.isFinite(minutos) && minutos > 0) {
+    const m = Math.round(minutos);
+    if (m < 60) return `${m} min`;
+    const h = Math.floor(m / 60);
+    const r = m % 60;
+    return r ? `${h} h ${r} min` : `${h} h`;
+  }
+  const t = String(textoLargo || '').trim();
+  if (!t || /^n\/?d$/i.test(t)) return '';
+  return t.replace(/^a\s+/i, '').replace(/\s*minutos?/i, ' min').replace(/\s*horas?/i, ' h').replace(/\s+y\s+/i, ' ');
+}
+
 function escapeTexto(value) {
   return String(value ?? '')
     .replace(/&/g, '&amp;')
@@ -107,7 +121,7 @@ export function cardComercio(comercio) {
       const m = Math.max(0, Math.round(minutosEstimados % 60));
       textoTiempoEstimado = interpolate(t('card.horasMinAway'), { h, m });
     }
-  } else if (typeof comercio.tiempoTexto === 'string' && comercio.tiempoTexto.trim() !== '') {
+  } else if (typeof comercio.tiempoTexto === 'string' && comercio.tiempoTexto.trim() !== '' && !/^n\/?d$/i.test(comercio.tiempoTexto.trim())) {
     textoTiempoEstimado = comercio.tiempoTexto;
   } else {
     // Sin ubicación no se pone "N/D": solo se muestra el pueblo
@@ -132,6 +146,8 @@ export function cardComercio(comercio) {
   const puebloSeguro = escapeTexto(comercio.pueblo || '');
   const sucursalSegura = escapeTexto(nombreSucursal);
 
+  const tiempoCorto = tiempoCortoComercio(minutosEstimados, textoTiempoEstimado);
+
   // ✅ Render (mismo estilo que las tarjetas de lugares y playas)
   div.innerHTML = `
   <div class="relative flex flex-col flex-1">
@@ -153,7 +169,7 @@ export function cardComercio(comercio) {
         src="${logoUrl}"
         alt="Logo de ${nombreSeguro}"
         class="w-20 h-20 rounded-full absolute left-1/2 -top-10 transform -translate-x-1/2
-               bg-white object-contain shadow border-4 border-white z-20"
+               bg-white object-contain shadow-[0px_-17px_11px_-5px_rgba(0,_0,_0,_0.3)] border-4 border-white z-20"
         loading="lazy"
       />
 
@@ -175,23 +191,23 @@ export function cardComercio(comercio) {
     }
 
     <div class="px-3 pb-3 flex flex-col items-center gap-1.5 flex-1">
-      <p class="h-5 mt-1 inline-flex items-center gap-1 text-[13px] font-semibold ${abiertoAhora ? 'text-green-700' : 'text-red-600'}">
+      <p class="h-6 mt-1 inline-flex items-center gap-1.5 text-[15px] font-semibold ${abiertoAhora ? 'text-green-700' : 'text-red-600'}">
         <i class="far fa-clock"></i>
         ${abiertoAhora ? t('card.abiertoAhora') : t('card.cerradoAhora')}
       </p>
 
       <p class="h-5 flex items-center justify-center gap-1 text-sm font-medium whitespace-nowrap max-w-full">
-        <span class="inline-flex items-center gap-1 text-[#3ea6c4] truncate"><i class="fas fa-map-pin"></i>${puebloSeguro}</span>
-        <span data-tiempo class="${textoTiempoEstimado ? '' : 'hidden'} inline-flex items-center gap-1 text-[#9c9c9c]">· <i class="fas fa-car text-[12px]"></i><span data-tiempo-texto>${escapeTexto(textoTiempoEstimado)}</span></span>
+        <span class="min-w-0 inline-flex items-center gap-1 text-[#3ea6c4]"><i class="fas fa-map-pin shrink-0"></i><span class="truncate">${puebloSeguro}</span></span>
+        <span data-tiempo class="shrink-0 ${tiempoCorto ? '' : 'hidden'} inline-flex items-center gap-1 text-[#9c9c9c]">· <i class="fas fa-car text-[12px]"></i><span data-tiempo-texto>${escapeTexto(tiempoCorto)}</span></span>
       </p>
 
       ${
         comercio.telefono && comercio.telefono.trim() !== ''
           ? `<a href="${formatearTelefonoHref(comercio.telefono)}"
-               class="mt-auto w-full inline-flex items-center justify-center gap-1.5 rounded-full border border-[#d7edf3] bg-white px-2 py-1.5 text-[13px] font-semibold text-[#1e6f86] whitespace-nowrap hover:bg-[#f4f9fb]">
-               <i class="fa-solid fa-phone text-[12px]"></i> ${formatearTelefonoDisplay(comercio.telefono)}
+               class="mt-auto w-full inline-flex items-center justify-center gap-1.5 rounded-full border border-[#d7edf3] bg-white px-2 py-1.5 text-[15px] font-semibold text-[#1e6f86] whitespace-nowrap hover:bg-[#f4f9fb]">
+               <i class="fa-solid fa-phone text-[13px]"></i> ${formatearTelefonoDisplay(comercio.telefono)}
              </a>`
-          : '<span class="mt-auto h-[34px]"></span>'
+          : '<span class="mt-auto h-[38px]"></span>'
       }
     </div>
   </div>

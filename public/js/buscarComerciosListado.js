@@ -2216,7 +2216,8 @@ function actualizarTarjetaDOM(id, { tiempoTexto }) {
   const tiempoNuevo = card.querySelector('[data-tiempo]');
   if (tiempoNuevo) {
     const valido = tiempoTexto && !/^n\/?d$/i.test(String(tiempoTexto).trim());
-    tiempoNuevo.querySelector('[data-tiempo-texto]').textContent = valido ? tiempoTexto : '';
+    const corto = String(tiempoTexto || '').replace(/^a\s+/i, '').replace(/\s*minutos?/i, ' min').replace(/\s*horas?/i, ' h').replace(/\s+y\s+/i, ' ').trim();
+    tiempoNuevo.querySelector('[data-tiempo-texto]').textContent = valido ? corto : '';
     tiempoNuevo.classList.toggle('hidden', !valido);
     return;
   }
