@@ -69,6 +69,13 @@ function el(tag, className, text) {
 }
 
 function icono(clase, color) {
+  // "emoji:🛶" pinta un emoji en vez de un icono (para kayak y paddle, que no tienen icono propio)
+  if (clase.startsWith("emoji:")) {
+    const [emoji, ...resto] = clase.slice(6).split(" ");
+    const span = el("span", `${resto.join(" ")} shrink-0 leading-none`, emoji);
+    span.setAttribute("aria-hidden", "true");
+    return span;
+  }
   const i = el("i", `${clase} shrink-0`);
   if (color) i.style.color = color;
   i.setAttribute("aria-hidden", "true");
@@ -233,49 +240,68 @@ function proximaLluvia(tiempo) {
   return null;
 }
 
-// Veredicto por actividad: "buena" | "precaucion" | "no" + motivo (clave i18n)
-export function evaluarActividades(playa, { mar, tiempo, avisos }) {
-  const lista = [];
-  if (playa?.nadar) lista.push("nadar");
-  if (playa?.surfear) lista.push("surfear");
-  if (playa?.snorkeling) lista.push("snorkel");
-  if (!lista.length) lista.push("nadar");
+// Veredicto por actividad: "buena" | "precaucion" | "no" + motivo (clave i18n).
+// Actividades con veredicto en vivo: nadar, surfear, snorkel, kayak, paddle.
+export const ACTIVIDADES_EN_VIVO = ["nadar", "surfear", "snorkel", "kayak", "paddle"];
 
+export function evaluarActividad(playa, act, { mar, tiempo, avisos = [] }) {
+  const r = (estado, motivo) => ({ act, estado, motivo });
   const grave = avisos.find((a) => a.nivel >= 3);
   const avisoAgua = avisos.find((a) => a.agua);
   const protegida = aguaProtegida(playa);
   const olas = mar?.pies;
   const olasCerca = Number.isFinite(olas) ? (protegida ? olas * 0.5 : olas) : null;
-  const tormenta = tiempo && esTormenta(tiempo.code);
-  const noche = tiempo && !tiempo.deDia;
 
-  return lista.map((act) => {
-    const r = (estado, motivo) => ({ act, estado, motivo });
-    if (grave) return r("no", "motivo.avisoGrave");
-    if (tormenta) return r("no", "motivo.tormenta");
-    if (noche) return r("no", "motivo.noche");
+  if (grave) return r("no", "motivo.avisoGrave");
+  if (tiempo && esTormenta(tiempo.code)) return r("no", "motivo.tormenta");
+  if (tiempo && !tiempo.deDia) return r("no", "motivo.noche");
 
-    if (act === "nadar") {
-      if (avisoAgua) return r(protegida ? "precaucion" : "no", "motivo.corrientes");
-      if (olasCerca == null) return r("precaucion", "motivo.sinDatosMar");
-      if (olasCerca > 6) return r("no", "motivo.marFuerte");
-      if (olasCerca >= 3) return r("precaucion", "motivo.marMovido");
-      return r("buena", protegida ? "motivo.aguaProtegida" : "motivo.marTranquilo");
-    }
-    if (act === "surfear") {
-      if (olas == null) return r("precaucion", "motivo.sinDatosMar");
-      if (olas > 10 || avisos.some((a) => a.clave === "oleajeAlto")) return r("precaucion", "motivo.soloExpertos");
-      if (olas < 2) return r("no", "motivo.sinOlas");
-      if (olas < 3 || (mar.periodo && mar.periodo < 7)) return r("precaucion", "motivo.olasPequenas");
-      return r("buena", "motivo.buenasOlas");
-    }
-    // snorkel
+  if (act === "nadar") {
+    if (avisoAgua) return r(protegida ? "precaucion" : "no", "motivo.corrientes");
+    if (olasCerca == null) return r("precaucion", "motivo.sinDatosMar");
+    if (olasCerca > 6) return r("no", "motivo.marFuerte");
+    if (olasCerca >= 3) return r("precaucion", "motivo.marMovido");
+    return r("buena", protegida ? "motivo.aguaProtegida" : "motivo.marTranquilo");
+  }
+  if (act === "surfear") {
+    if (olas == null) return r("precaucion", "motivo.sinDatosMar");
+    if (olas > 10 || avisos.some((a) => a.clave === "oleajeAlto")) return r("precaucion", "motivo.soloExpertos");
+    if (olas < 2) return r("no", "motivo.sinOlas");
+    if (olas < 3 || (mar.periodo && mar.periodo < 7)) return r("precaucion", "motivo.olasPequenas");
+    return r("buena", "motivo.buenasOlas");
+  }
+  if (act === "kayak" || act === "paddle") {
+    // Kayak y paddle piden agua llana y poco viento (el paddle aún menos viento)
+    const vientoMax = act === "paddle" ? 12 : 15;
     if (avisoAgua && !protegida) return r("no", "motivo.corrientes");
     if (olasCerca == null) return r("precaucion", "motivo.sinDatosMar");
-    if (olasCerca >= 3.5 || tiempo?.viento >= 18) return r("no", "motivo.pocaVisibilidad");
-    if (olasCerca >= 2 || tiempo?.viento >= 12 || tiempo?.lluviaAhora) return r("precaucion", "motivo.visibilidadRegular");
-    return r("buena", "motivo.aguaClara");
-  });
+    if (olasCerca >= 3.5 || tiempo?.viento >= vientoMax + 6) return r("no", "motivo.marMovidoRemar");
+    if (olasCerca >= 2 || tiempo?.viento >= vientoMax) return r("precaucion", "motivo.vientoRemar");
+    return r("buena", "motivo.aguaLlana");
+  }
+  // snorkel
+  if (avisoAgua && !protegida) return r("no", "motivo.corrientes");
+  if (olasCerca == null) return r("precaucion", "motivo.sinDatosMar");
+  if (olasCerca >= 3.5 || tiempo?.viento >= 18) return r("no", "motivo.pocaVisibilidad");
+  if (olasCerca >= 2 || tiempo?.viento >= 12 || tiempo?.lluviaAhora) return r("precaucion", "motivo.visibilidadRegular");
+  return r("buena", "motivo.aguaClara");
+}
+
+// Actividades con veredicto en vivo que tiene esta playa (columna actividades o, si no, nadar/surfear/snorkeling)
+export function actividadesEnVivo(playa) {
+  const lista = Array.isArray(playa?.actividades) ? playa.actividades : [];
+  const desdeColumna = lista.map((a) => (a === "surf" ? "surfear" : a)).filter((a) => ACTIVIDADES_EN_VIVO.includes(a));
+  if (desdeColumna.length) return [...new Set(desdeColumna)];
+  const out = [];
+  if (playa?.nadar) out.push("nadar");
+  if (playa?.surfear) out.push("surfear");
+  if ((playa?.snorkeling ?? playa?.snorkel) === true) out.push("snorkel");
+  return out.length ? out : ["nadar"];
+}
+
+export function evaluarActividades(playa, datos) {
+  // En el perfil se muestran nadar/surfear/snorkel (las de siempre) más kayak/paddle si la ficha los tiene
+  return actividadesEnVivo(playa).map((act) => evaluarActividad(playa, act, datos));
 }
 
 function frasesResumen(playa, { mar, tiempo }) {
@@ -311,7 +337,7 @@ function dato(clase, etiqueta, valor) {
   return card;
 }
 
-const ACT_ICONO = { nadar: "fa-solid fa-person-swimming", surfear: "fa-solid fa-water", snorkel: "fa-solid fa-mask" };
+const ACT_ICONO = { nadar: "fa-solid fa-person-swimming", surfear: "fa-solid fa-water", snorkel: "fa-solid fa-mask", kayak: "emoji:🛶", paddle: "emoji:🏄‍♂️" };
 const EST_ESTILO = {
   buena: { color: COLORES.verde, icono: "fa-solid fa-circle-check" },
   precaucion: { color: COLORES.ambar, icono: "fa-solid fa-circle-exclamation" },

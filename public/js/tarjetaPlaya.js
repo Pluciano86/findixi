@@ -5,14 +5,16 @@
 // de estadoPlaya.resumirPlayas(). Todo el texto se pone con textContent.
 import { t as traducir } from "./i18n.js";
 import { aplicarFotoPlaya, fotoPlaya } from "./playaSinImagen.js";
-import { cielo, evaluarActividades, aguaProtegida } from "./estadoPlaya.js";
+import { cielo, evaluarActividad, actividadesEnVivo, aguaProtegida } from "./estadoPlaya.js";
 
 const t = (clave, vars) => String(traducir(clave, vars));
 
 const ACT = {
-  nadar: { icono: "fa-solid fa-person-swimming", etiqueta: "playas.nadar" },
-  surfear: { icono: "fa-solid fa-water", etiqueta: "playas.surfear" },
-  snorkel: { icono: "fa-solid fa-mask", etiqueta: "playas.snorkel" },
+  nadar: { icono: "fa-solid fa-person-swimming", etiqueta: "playas.act.nadar" },
+  surfear: { icono: "fa-solid fa-water", etiqueta: "playas.act.surf" },
+  snorkel: { icono: "fa-solid fa-mask", etiqueta: "playas.act.snorkel" },
+  kayak: { icono: "emoji:🛶", etiqueta: "playas.act.kayak" },
+  paddle: { icono: "emoji:🏄‍♂️", etiqueta: "playas.act.paddle" },
 };
 
 const ESTILO = {
@@ -38,18 +40,16 @@ function el(tag, className, text) {
 }
 
 function icono(clase, color) {
+  if (clase.startsWith("emoji:")) {
+    const [emoji, ...resto] = clase.slice(6).split(" ");
+    const span = el("span", `${resto.join(" ")} leading-none`, emoji);
+    span.setAttribute("aria-hidden", "true");
+    return span;
+  }
   const i = el("i", clase);
   if (color) i.style.color = color;
   i.setAttribute("aria-hidden", "true");
   return i;
-}
-
-function actividadesDe(playa) {
-  const lista = [];
-  if (playa?.nadar) lista.push("nadar");
-  if (playa?.surfear) lista.push("surfear");
-  if ((playa?.snorkeling ?? playa?.snorkel) === true) lista.push("snorkel");
-  return lista;
 }
 
 function chip(act, estado = "neutro", motivo = "") {
@@ -171,12 +171,9 @@ export function pintarEstadoTarjeta(card, playa, datos) {
   // Actividades: solo las que se pueden recomendar ahora (buena o con precaución)
   const wrap = card.querySelector(".actividades");
   if (wrap && (mar || tiempo || avisos.length)) {
-    const veredictos = evaluarActividades(playa, { mar, tiempo, avisos });
-    // Si la playa no tiene actividades marcadas, se evalúa nadar (igual que en el perfil)
-    const propias = actividadesDe(playa);
-    const permitidas = new Set(propias.length ? propias : ["nadar"]);
-    const recomendables = veredictos
-      .filter((v) => permitidas.has(v.act) && v.estado !== "no")
+    const recomendables = actividadesEnVivo(playa)
+      .map((act) => evaluarActividad(playa, act, { mar, tiempo, avisos }))
+      .filter((v) => v.estado !== "no")
       .sort((x, y) => (x.estado === "buena" ? 0 : 1) - (y.estado === "buena" ? 0 : 1));
     if (recomendables.length) {
       wrap.replaceChildren(...recomendables.map((v) => chip(v.act, v.estado, t(`estadoPlaya.${v.motivo}`))));

@@ -1,7 +1,7 @@
 import { experienceListing, filterExperienceRows, filterExperienceDates } from '../shared/experienceListingFilter.js';
 // listadoPlayas.js
 import { crearTarjetaPlaya, pintarEstadoTarjeta } from "./tarjetaPlaya.js";
-import { resumirPlayas } from "./estadoPlaya.js";
+import { resumirPlayas, evaluarActividad, actividadesEnVivo } from "./estadoPlaya.js";
 import { supabase } from '../shared/supabaseClient.js';
 import { calcularTiemposParaLugares, calcularDistancia } from './distanciaLugar.js';
 import { mostrarMensajeVacio, mostrarError, mostrarCargando } from './mensajesUI.js';
@@ -9,13 +9,136 @@ import { createGlobalBannerElement, destroyCarousel } from './bannerCarousel.js'
 import { t } from './i18n.js';
 
 const inputBuscar = document.getElementById("inputBuscar");
-const selectCosta = document.getElementById("selectCosta");
+const chipsCosta = document.getElementById("chipsCosta");
+const chipsActividades = document.getElementById("chipsActividades");
+const btnBuenasAhora = document.getElementById("btnBuenasAhora");
+const btnMasFiltros = document.getElementById("btnMasFiltros");
+const panelMasFiltros = document.getElementById("panelMasFiltros");
 const selectMunicipio = document.getElementById("selectMunicipio");
 const contenedor = document.getElementById("contenedorPlayas");
 
-const checkNadar = document.getElementById("filtro-nadar");
-const checkSurfear = document.getElementById("filtro-surfear");
-const checkSnorkel = document.getElementById("filtro-snorkel");
+// ---------- Estado de los filtros ----------
+let costaSel = "";
+const actsSel = new Set();
+let buenasAhora = false;
+
+const ORDEN_COSTAS = ["norte", "sur", "este", "oeste", "metro", "islas municipio", "islas"];
+// Filtros de actividad (valores de la columna playas.actividades)
+const ACTIVIDADES_FILTRO = [
+  { clave: "nadar", emoji: "🏊" },
+  { clave: "surf", emoji: "🏄" },
+  { clave: "snorkel", emoji: "🤿" },
+  { clave: "kayak", emoji: "🛶" },
+  { clave: "paddle", emoji: "🏄‍♂️" },
+  { clave: "ninos", emoji: "👨‍👩‍👧" },
+  { clave: "tranquila", emoji: "😌" },
+  { clave: "caminar", emoji: "🥾" },
+  { clave: "atardecer", emoji: "🌅" },
+  { clave: "acampar", emoji: "⛺" },
+];
+// Actividad del filtro → actividad con veredicto en vivo
+const EN_VIVO = { nadar: "nadar", surf: "surfear", snorkel: "snorkel", kayak: "kayak", paddle: "paddle" };
+
+const quitarAcentos = (v) => String(v || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
+
+function actividadesDePlaya(p) {
+  if (Array.isArray(p?.actividades) && p.actividades.length) return p.actividades;
+  const out = [];
+  if (p?.nadar) out.push("nadar");
+  if (p?.surfear) out.push("surf");
+  if ((p?.snorkeling ?? p?.snorkel) === true) out.push("snorkel");
+  return out;
+}
+
+// Estado del mar y del tiempo por playa, guardado 10 minutos para no repetir consultas
+const ESTADO_TTL = 10 * 60 * 1000;
+const estadoCache = new Map();
+async function obtenerEstados(playas) {
+  const ahora = Date.now();
+  const faltan = playas.filter((p) => {
+    const c = estadoCache.get(p.id);
+    return !c || ahora - c.t > ESTADO_TTL;
+  });
+  if (faltan.length) {
+    const nuevos = await resumirPlayas(faltan);
+    for (const [id, datos] of nuevos) estadoCache.set(id, { t: ahora, datos });
+  }
+  return new Map(playas.map((p) => [p.id, estadoCache.get(p.id)?.datos]).filter(([, d]) => d));
+}
+
+// Para "Buenas ahora": cuántas actividades están buenas (de noche se mira el mar como si fuera de día)
+function puntajeAhora(p, datos) {
+  if (!datos) return -1;
+  const dia = datos.tiempo ? { ...datos, tiempo: { ...datos.tiempo, deDia: true } } : datos;
+  const elegidas = [...actsSel].map((a) => EN_VIVO[a]).filter(Boolean);
+  const evaluar = elegidas.length ? elegidas : actividadesEnVivo(p);
+  const veredictos = evaluar.map((act) => evaluarActividad(p, act, dia));
+  if (elegidas.length && veredictos.some((v) => v.estado !== "buena")) return -1;
+  const buenas = veredictos.filter((v) => v.estado === "buena").length;
+  return buenas > 0 ? buenas : -1;
+}
+
+// ---------- Pastillas ----------
+function estiloPastilla(boton, activo) {
+  boton.setAttribute("aria-pressed", activo ? "true" : "false");
+  boton.style.background = activo ? "#3ea6c4" : "#fff";
+  boton.style.color = activo ? "#fff" : "#1e6f86";
+  boton.style.borderColor = activo ? "#3ea6c4" : "#d7edf3";
+}
+
+function crearPastilla(texto, activo, alTocar) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "shrink-0 inline-flex items-center gap-1 rounded-full border px-3 py-1.5 text-[15px] font-medium whitespace-nowrap transition";
+  b.textContent = texto;
+  estiloPastilla(b, activo);
+  b.addEventListener("click", alTocar);
+  return b;
+}
+
+function pintarBotonBuenas() {
+  if (!btnBuenasAhora) return;
+  btnBuenasAhora.setAttribute("aria-pressed", buenasAhora ? "true" : "false");
+  btnBuenasAhora.style.background = buenasAhora ? "#22a052" : "#ecf8ef";
+  btnBuenasAhora.style.color = buenasAhora ? "#fff" : "#166534";
+  btnBuenasAhora.style.borderColor = buenasAhora ? "#22a052" : "#22a05266";
+}
+
+function renderChipsCosta() {
+  if (!chipsCosta) return;
+  const costas = [...new Set(todasLasPlayas.map((p) => p.costa).filter(Boolean))]
+    .sort((a, b) => ORDEN_COSTAS.indexOf(quitarAcentos(a)) - ORDEN_COSTAS.indexOf(quitarAcentos(b)));
+  // Nombres cortos para las pastillas ("Todas", "Islas")
+  const etiqueta = (c) => (quitarAcentos(c).startsWith("islas") ? t("playas.costaIslasCorto") : traducirCosta(c));
+  chipsCosta.replaceChildren(
+    crearPastilla(t("playas.costaTodasCorto"), !costaSel, () => elegirCosta("")),
+    ...costas.map((c) => crearPastilla(etiqueta(c), quitarAcentos(costaSel) === quitarAcentos(c), () => elegirCosta(c)))
+  );
+}
+
+function renderChipsActividades() {
+  if (!chipsActividades) return;
+  chipsActividades.replaceChildren(
+    ...ACTIVIDADES_FILTRO.map(({ clave, emoji }) =>
+      crearPastilla(`${emoji} ${t(`playas.act.${clave}`)}`, actsSel.has(clave), () => {
+        if (actsSel.has(clave)) actsSel.delete(clave);
+        else actsSel.add(clave);
+        renderChipsActividades();
+        resetVisibleCount();
+        renderizarPlayas();
+      })
+    )
+  );
+}
+
+function elegirCosta(costa) {
+  costaSel = costa;
+  if (selectMunicipio) selectMunicipio.value = "";
+  renderChipsCosta();
+  cargarMunicipios();
+  resetVisibleCount();
+  renderizarPlayas();
+}
 
 let todasLasPlayas = [];
 let usuarioLat = null;
@@ -270,21 +393,22 @@ inputBuscar.addEventListener("input", () => {
   resetVisibleCount();
   renderizarPlayas();
 });
-selectCosta.addEventListener("change", () => {
-  resetVisibleCount();
-  renderizarPlayas();
-  cargarMunicipios();
-});
 selectMunicipio.addEventListener("change", () => {
   resetVisibleCount();
   renderizarPlayas();
 });
-[checkNadar, checkSurfear, checkSnorkel].forEach(el =>
-  el.addEventListener("change", () => {
-    resetVisibleCount();
-    renderizarPlayas();
-  })
-);
+btnBuenasAhora?.addEventListener("click", () => {
+  buenasAhora = !buenasAhora;
+  pintarBotonBuenas();
+  resetVisibleCount();
+  renderizarPlayas();
+});
+btnMasFiltros?.addEventListener("click", () => {
+  const abierto = panelMasFiltros?.classList.toggle("hidden") === false;
+  panelMasFiltros?.classList.toggle("flex", abierto);
+  btnMasFiltros.setAttribute("aria-expanded", abierto ? "true" : "false");
+});
+pintarBotonBuenas();
 
 
 async function renderizarPlayas() {
@@ -297,40 +421,27 @@ async function renderizarPlayas() {
     cleanupCarousels(contenedor);
     contenedor.innerHTML = "";
 
-    const texto = inputBuscar.value.toLowerCase();
-    const costa = selectCosta.value;
+    const texto = quitarAcentos(inputBuscar.value);
+    const costa = costaSel;
     const municipio = selectMunicipio.value;
-    const filtrarNadar = checkNadar.checked;
-    const filtrarSurfear = checkSurfear.checked;
-    const filtrarSnorkel = checkSnorkel.checked;
-
 
     let filtradas = filterExperienceRows(todasLasPlayas).filter((p) => {
-      const coincideNombre = p.nombre.toLowerCase().includes(texto);
-      const costaNormalizada = (costa || '')
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .trim()
-        .toLowerCase();
-      const playaCostaNormalizada = (p.costa || '')
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .trim()
-        .toLowerCase();
-      const coincideCosta = !costaNormalizada || playaCostaNormalizada === costaNormalizada;
+      const coincideTexto = !texto || quitarAcentos(p.nombre).includes(texto) || quitarAcentos(p.municipio).includes(texto);
+      const coincideCosta = !costa || quitarAcentos(p.costa) === quitarAcentos(costa);
       const coincideMunicipio = municipio ? p.municipio === municipio : true;
-      const pasaFiltroNadar = !filtrarNadar || Boolean(p.nadar);
-      const pasaFiltroSurfear = !filtrarSurfear || Boolean(p.surfear);
-      const pasaFiltroSnorkel = !filtrarSnorkel || Boolean(p.snorkel);
-      return (
-        coincideNombre &&
-        coincideCosta &&
-        coincideMunicipio &&
-        pasaFiltroNadar &&
-        pasaFiltroSurfear &&
-        pasaFiltroSnorkel
-      );
+      const acts = actividadesDePlaya(p);
+      const coincideActividades = [...actsSel].every((a) => acts.includes(a));
+      return coincideTexto && coincideCosta && coincideMunicipio && coincideActividades;
     });
+
+    // "Buenas ahora": solo las playas donde algo está bueno en este momento, las mejores primero
+    let puntajes = null;
+    if (buenasAhora && filtradas.length) {
+      const estados = await obtenerEstados(filtradas);
+      if (currentID !== renderID) return;
+      puntajes = new Map(filtradas.map((p) => [p.id, puntajeAhora(p, estados.get(p.id))]));
+      filtradas = filtradas.filter((p) => puntajes.get(p.id) > 0);
+    }
 
     const totalFiltradas = filtradas.length;
     if (totalFiltradas === 0) {
@@ -338,9 +449,8 @@ async function renderizarPlayas() {
       if (texto) filtrosActivos.push(t('playas.filtroNombre', { valor: texto }));
       if (costa) filtrosActivos.push(t('playas.filtroCosta', { valor: traducirCosta(costa) }));
       if (municipio) filtrosActivos.push(t('playas.filtroMunicipio', { valor: municipio }));
-      if (filtrarNadar) filtrosActivos.push(t('playas.filtroNadar'));
-      if (filtrarSurfear) filtrosActivos.push(t('playas.filtroSurfear'));
-      if (filtrarSnorkel) filtrosActivos.push(t('playas.filtroSnorkel'));
+      actsSel.forEach((a) => filtrosActivos.push(t(`playas.act.${a}`)));
+      if (buenasAhora) filtrosActivos.push(t('playas.filtroBuenasAhora'));
 
       const mensaje =
         filtrosActivos.length > 0
@@ -362,7 +472,9 @@ async function renderizarPlayas() {
             : calcularDistancia(usuarioLat, usuarioLon, p.latitud, p.longitud);
           return { ...p, _distancia: d };
         })
-        .sort((a, b) => a._distancia - b._distancia);
+        .sort((a, b) =>
+          (puntajes ? (puntajes.get(b.id) || 0) - (puntajes.get(a.id) || 0) : 0) || a._distancia - b._distancia
+        );
 
       const sinCoords = filtradas.filter(
         (p) => !Number.isFinite(Number(p.latitud)) || !Number.isFinite(Number(p.longitud))
@@ -373,6 +485,7 @@ async function renderizarPlayas() {
         filtradas = filtradas.concat(sinCoords.slice(0, visibleCount - filtradas.length));
       }
     } else {
+      if (puntajes) filtradas = filtradas.slice().sort((a, b) => (puntajes.get(b.id) || 0) - (puntajes.get(a.id) || 0));
       filtradas = filtradas.slice(0, visibleCount);
     }
 
@@ -421,7 +534,7 @@ async function renderizarPlayas() {
 
     // Estado en vivo de todas las tarjetas visibles con 3 consultas en total
     const visibles = filtradas.slice();
-    resumirPlayas(visibles)
+    obtenerEstados(visibles)
       .then((estados) => {
         if (currentID !== renderID) return;
         for (const playa of visibles) {
@@ -447,15 +560,8 @@ async function renderizarPlayas() {
 }
 
 async function cargarFiltros() {
-  const costasUnicas = [...new Set(todasLasPlayas.map(p => p.costa).filter(Boolean))].sort();
-  selectCosta.innerHTML = `<option value="">${t('playas.todasCostas')}</option>`;
-  costasUnicas.forEach(c => {
-    const option = document.createElement("option");
-    option.value = c;
-    option.textContent = traducirCosta(c);
-    selectCosta.appendChild(option);
-  });
-
+  renderChipsCosta();
+  renderChipsActividades();
   cargarMunicipios();
 }
 
@@ -474,7 +580,7 @@ function traducirCosta(costa) {
 }
 
 function cargarMunicipios() {
-  const costaSeleccionada = selectCosta.value;
+  const costaSeleccionada = costaSel;
   const municipiosUnicos = [...new Set(
     todasLasPlayas
       .filter(p => !costaSeleccionada || p.costa?.trim().toLowerCase() === costaSeleccionada.trim().toLowerCase())
@@ -491,11 +597,8 @@ function cargarMunicipios() {
 }
 
 window.addEventListener('lang:changed', () => {
-  selectCosta.querySelectorAll('option').forEach((opt) => {
-    if (opt.value) opt.textContent = traducirCosta(opt.value);
-  });
-  const todosCostas = selectCosta.querySelector('option[value=""]');
-  if (todosCostas) todosCostas.textContent = t('playas.todasCostas');
+  renderChipsCosta();
+  renderChipsActividades();
   const todosMunicipios = selectMunicipio.querySelector('option[value=""]');
   if (todosMunicipios) todosMunicipios.textContent = t('playas.todosMunicipios');
   const verMasBtn = document.querySelector('#verMasResultados button');
