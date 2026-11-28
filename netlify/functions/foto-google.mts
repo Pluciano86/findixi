@@ -20,6 +20,16 @@ const API = 'https://places.googleapis.com/v1';
 const responder = (status: number, body: unknown, cache = 'no-store') =>
   Response.json(body, { status, headers: { 'Cache-Control': cache } });
 
+// Error de Google en palabras simples (sin la clave) para poder diagnosticar.
+async function errorGoogle(paso: string, r: Response) {
+  const texto = await r.text();
+  console.error('foto-google', paso, r.status, texto.slice(0, 300));
+  let detalle = '';
+  try { const e = JSON.parse(texto).error || {}; detalle = `${e.status || r.status}: ${String(e.message || '').slice(0, 200)}`; }
+  catch { detalle = String(r.status); }
+  return responder(502, { ok: false, motivo: 'google', paso, detalle });
+}
+
 function distanciaMetros(a: { lat: number; lon: number }, b: { lat: number; lon: number }) {
   const R = 6371000, rad = Math.PI / 180;
   const dLat = (b.lat - a.lat) * rad, dLon = (b.lon - a.lon) * rad;
@@ -62,7 +72,7 @@ export default async function handler(request: Request) {
       headers: { 'Content-Type': 'application/json', 'X-Goog-Api-Key': clave, 'X-Goog-FieldMask': 'places.id,places.location' },
       body: JSON.stringify(cuerpo),
     });
-    if (!r.ok) { console.error('foto-google buscar', r.status, (await r.text()).slice(0, 300)); return responder(502, { ok: false, motivo: 'google' }); }
+    if (!r.ok) return errorGoogle('buscar', r);
     const lugares: any[] = (await r.json()).places || [];
     // Solo aceptamos un resultado que esté cerca de nuestro punto (evita fotos de otro sitio).
     const cerca = Number.isFinite(lat) && Number.isFinite(lon)
@@ -78,16 +88,15 @@ export default async function handler(request: Request) {
     headers: { 'X-Goog-Api-Key': clave, 'X-Goog-FieldMask': 'photos' },
   });
   if (!d.ok) {
-    console.error('foto-google detalles', d.status, (await d.text()).slice(0, 300));
     if (d.status === 404) await db.from(tipo.tabla).update({ google_place_id: null, google_buscado_en: null }).eq('id', id);
-    return responder(502, { ok: false, motivo: 'google' });
+    return errorGoogle('detalles', d);
   }
   const foto = ((await d.json()).photos || [])[0];
   if (!foto?.name) return responder(200, { ok: false, motivo: 'sin_foto' }, 'public, max-age=86400');
 
   // 3) Enlace temporal de la foto (no se guarda).
   const m = await fetch(`${API}/${foto.name}/media?maxWidthPx=${ancho}&skipHttpRedirect=true`, { headers: { 'X-Goog-Api-Key': clave } });
-  if (!m.ok) { console.error('foto-google media', m.status, (await m.text()).slice(0, 300)); return responder(502, { ok: false, motivo: 'google' }); }
+  if (!m.ok) return errorGoogle('foto', m);
   const { photoUri } = await m.json();
   const autor = foto.authorAttributions?.[0] || {};
   return responder(200, { ok: true, url: photoUri, autor: autor.displayName || '', autorUrl: autor.uri || '' }, 'private, max-age=300');
