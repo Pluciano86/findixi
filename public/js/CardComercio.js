@@ -163,18 +163,18 @@ export function cardComercio(comercio) {
 
     <a href="${permitePerfil ? `${resolveAppBase()}perfilComercio.html?id=${comercio.id}` : '#'}"
        data-plan-bloqueado="${permitePerfil ? 'false' : 'true'}"
-       class="relative w-full flex flex-col items-center pt-11 no-underline ${permitePerfil ? '' : 'cursor-default'}">
+       class="relative w-full flex flex-col items-center pt-10 no-underline ${permitePerfil ? '' : 'cursor-default'}">
 
       <img
         src="${logoUrl}"
         alt="Logo de ${nombreSeguro}"
-        class="w-20 h-20 rounded-full absolute left-1/2 -top-10 transform -translate-x-1/2
+        class="w-24 h-24 rounded-full absolute left-1/2 -top-12 transform -translate-x-1/2
                bg-white object-contain shadow-[0px_-17px_11px_-5px_rgba(0,_0,_0,_0.3)] border-4 border-white z-20"
         loading="lazy"
       />
 
-      <div class="relative h-12 w-full px-2 flex flex-col items-center justify-center">
-        <h3 class="text-lg font-semibold text-gray-900 leading-tight text-center"
+      <div class="relative h-12 w-full px-2 flex flex-col items-center justify-start">
+        <h3 class="relative z-30 text-lg font-semibold text-gray-900 leading-tight text-center"
             style="display:-webkit-box;-webkit-line-clamp:${mostrarSucursal ? 1 : 2};-webkit-box-orient:vertical;overflow:hidden">
           ${nombreSeguro}
         </h3>
@@ -196,10 +196,10 @@ export function cardComercio(comercio) {
         ${abiertoAhora ? t('card.abiertoAhora') : t('card.cerradoAhora')}
       </p>
 
-      <p class="h-5 flex items-center justify-center gap-1 text-sm font-medium whitespace-nowrap max-w-full">
-        <span class="min-w-0 inline-flex items-center gap-1 text-[#3ea6c4]"><i class="fas fa-map-pin shrink-0"></i><span class="truncate">${puebloSeguro}</span></span>
-        <span data-tiempo class="shrink-0 ${tiempoCorto ? '' : 'hidden'} inline-flex items-center gap-1 text-[#9c9c9c]">· <i class="fas fa-car text-[12px]"></i><span data-tiempo-texto>${escapeTexto(tiempoCorto)}</span></span>
-      </p>
+      <div class="flex flex-col items-center gap-1 text-sm font-medium max-w-full">
+        <span class="h-5 max-w-full inline-flex items-center gap-1 text-[#3ea6c4]"><i class="fas fa-map-pin shrink-0"></i><span class="truncate">${puebloSeguro}</span></span>
+        <span data-tiempo class="h-5 ${tiempoCorto ? '' : 'hidden'} inline-flex items-center gap-1 text-[#9c9c9c] whitespace-nowrap"><i class="fas fa-car text-[12px]"></i><span data-tiempo-texto>${escapeTexto(tiempoCorto)}</span></span>
+      </div>
 
       ${
         comercio.telefono && comercio.telefono.trim() !== ''

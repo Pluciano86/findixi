@@ -99,12 +99,12 @@ export function cardComercioNoActivo(comercio) {
         <i class="fa-regular fa-circle-question text-[10px]"></i> Sin verificar
       </span>
 
-      <div class="relative w-full flex flex-col items-center pt-11">
+      <div class="relative w-full flex flex-col items-center pt-10">
         <img src="${logoUrl}" alt=""
-          class="w-20 h-20 rounded-full absolute left-1/2 -top-10 transform -translate-x-1/2
+          class="w-24 h-24 rounded-full absolute left-1/2 -top-12 transform -translate-x-1/2
                  bg-white object-contain shadow-[0px_-17px_11px_-5px_rgba(0,_0,_0,_0.3)] border-4 border-white z-20" />
-        <div class="relative h-12 w-full px-2 flex items-center justify-center">
-          <h3 class="text-lg font-semibold text-gray-700 leading-tight text-center"
+        <div class="relative h-12 w-full px-2 flex items-start justify-center">
+          <h3 class="relative z-30 text-lg font-semibold text-gray-700 leading-tight text-center"
               style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">
             ${nombreSeguro}
           </h3>
@@ -113,9 +113,9 @@ export function cardComercioNoActivo(comercio) {
 
       <div class="px-3 pb-3 flex flex-col items-center gap-1.5 flex-1">
         <p class="h-5 mt-1 flex items-center justify-center gap-1 text-sm font-medium whitespace-nowrap max-w-full">
-          <span class="min-w-0 inline-flex items-center gap-1 text-[#3ea6c4]"><i class="fas fa-map-pin shrink-0"></i><span class="truncate">${puebloSeguro}</span></span>
-          <span data-tiempo class="shrink-0 ${textoTiempoEstimado ? '' : 'hidden'} inline-flex items-center gap-1 text-[#9c9c9c]">· <i class="fas fa-car text-[12px]"></i><span data-tiempo-texto>${escapeTexto(textoTiempoEstimado)}</span></span>
-        </p>
+          <span class="h-5 max-w-full inline-flex items-center gap-1 text-[#3ea6c4]"><i class="fas fa-map-pin shrink-0"></i><span class="truncate">${puebloSeguro}</span></span>
+          <span data-tiempo class="h-5 ${textoTiempoEstimado ? '' : 'hidden'} inline-flex items-center gap-1 text-[#9c9c9c] whitespace-nowrap"><i class="fas fa-car text-[12px]"></i><span data-tiempo-texto>${escapeTexto(textoTiempoEstimado)}</span></span>
+        </div>
 
         <a href="${reclamarPerfilUrl}" class="h-5 text-[12px] font-semibold text-[#1e6f86] underline leading-5">
           ¿Es tuyo? Reclámalo
