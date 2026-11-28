@@ -429,7 +429,8 @@
    "concierto",
    "concerts",
    "music",
-   "musica"
+   "musica",
+   "concert"
   ],
   "10": [
    "comedia",
@@ -477,6 +478,12 @@
   "2": [
    "festivales",
    "festival"
+  ],
+  "13": [
+   "conferencias",
+   "conferencia",
+   "talks",
+   "seminar"
   ]
  },
  "overrides_nota": "Reglas para clasificar eventos. Título pesa más que descripción; la categoría de la boletería se usa como pista fuerte."

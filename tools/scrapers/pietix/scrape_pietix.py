@@ -481,6 +481,23 @@ def extract_description(page_html: str) -> str:
     return sanitize_description(html_to_text(m.group(1)))
 
 
+def extract_breadcrumb_category(page_html: str) -> str:
+    """Categoría que PieTix le da al evento (BreadcrumbList: Home > Party > Evento)."""
+    blocks = re.findall(r'<script type="application/ld\+json">\s*(\[.*?\]|\{.*?\})\s*</script>', page_html, flags=re.S)
+    for block in blocks:
+        try:
+            data = json.loads(block)
+        except Exception:
+            continue
+        items = data if isinstance(data, list) else [data]
+        for item in items:
+            if isinstance(item, dict) and str(item.get("@type", "")).lower() == "breadcrumblist":
+                elementos = item.get("itemListElement") or []
+                if len(elementos) >= 3 and isinstance(elementos[1], dict):
+                    return clean_spaces(str(elementos[1].get("name", "")))
+    return ""
+
+
 def extract_ld_events(page_html: str) -> List[dict]:
     blocks = re.findall(r'<script type="application/ld\+json">\s*(\[.*?\]|\{.*?\})\s*</script>', page_html, flags=re.S)
     events: List[dict] = []
@@ -714,6 +731,7 @@ def main() -> int:
             new_categories=categories_new,
             next_category_id=next_new_category_id,
             lugar_evento=(occurrences[0].get("lugar") if occurrences else "") or "",
+            categoria_origen=extract_breadcrumb_category(page_html),
         )
 
         image_orientation = detect_image_orientation(image_url)
