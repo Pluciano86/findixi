@@ -13,8 +13,8 @@ const ACT = {
   nadar: { icono: "fa-solid fa-person-swimming", etiqueta: "playas.act.nadar" },
   surfear: { icono: "fa-solid fa-water", etiqueta: "playas.act.surf" },
   snorkel: { icono: "fa-solid fa-mask", etiqueta: "playas.act.snorkel" },
-  kayak: { icono: "emoji:🛶", etiqueta: "playas.act.kayak" },
-  paddle: { icono: "emoji:🏄‍♂️", etiqueta: "playas.act.paddle" },
+  kayak: { icono: "fa-solid fa-sailboat", etiqueta: "playas.act.kayak" },
+  paddle: { icono: "fa-solid fa-person-snowboarding", etiqueta: "playas.act.paddle" },
 };
 
 const ESTILO = {

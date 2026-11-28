@@ -317,18 +317,18 @@ function etiquetaLugar(texto, icono, estilo = 'neutro') {
   return c;
 }
 
-// Etiqueta sobre la foto: solo cuando el estado es seguro
+// Estado del horario cuando es seguro (se muestra debajo del precio)
 function pillEstadoLugar(lugar) {
   const estadoOperativo = normalizarTexto(lugar?.estado_operativo || '');
   if (lugar?.cerradoTemporalmente || estadoOperativo === 'temporarily_closed') {
     return { texto: 'Cerrado temporalmente', color: '#dc2626', icono: 'fa-solid fa-triangle-exclamation' };
   }
   if (lugar?.estado === 'siempre abierto' || lugar?.abiertoSiempre) {
-    return { texto: 'Abierto siempre', color: '#3ea6c4', icono: 'fa-solid fa-infinity' };
+    return { texto: 'Abierto siempre', color: '#1e6f86', icono: 'fa-solid fa-infinity' };
   }
   if (lugar?.estadoHorarioNivel === 'confirmado') {
     return lugar.abiertoAhora
-      ? { texto: 'Abierto ahora', color: '#22a052', icono: 'fa-regular fa-clock' }
+      ? { texto: 'Abierto ahora', color: '#16803c', icono: 'fa-regular fa-clock' }
       : { texto: 'Cerrado ahora', color: '#dc2626', icono: 'fa-regular fa-clock' };
   }
   return null;
@@ -378,13 +378,6 @@ function crearCardLugar(lugar) {
   foto.appendChild(sombra);
 
   const estado = pillEstadoLugar(lugar);
-  if (estado) {
-    const pill = nodo('span', 'absolute left-2 top-2 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold text-white shadow');
-    pill.style.zIndex = '3';
-    pill.style.background = estado.color;
-    pill.append(iconoNodo(`${estado.icono} text-xs`), document.createTextNode(estado.texto));
-    foto.appendChild(pill);
-  }
 
   if (lugar.favorito) {
     const fav = nodo('div', 'absolute top-2 right-2 w-8 h-8 bg-white rounded-full shadow flex items-center justify-center');
@@ -431,18 +424,23 @@ function crearCardLugar(lugar) {
   filaPrecio.appendChild(etiquetaPrecioLugar(lugar));
   cuerpo.appendChild(filaPrecio);
 
-  // Si el horario no es seguro, se dice. Si es seguro, ya está en la foto: la fila queda reservada.
+  // Estado del horario debajo del precio: en color si es seguro; si no, se dice que no está confirmado
   const filaHorario = nodo('div', 'h-5 w-full flex justify-center items-center');
-  if (!estado) {
+  const nota = nodo('span', 'inline-flex items-center gap-1 text-[13px] font-semibold whitespace-nowrap');
+  if (estado) {
+    nota.style.color = estado.color;
+    nota.append(iconoNodo(`${estado.icono} text-[13px]`), document.createTextNode(estado.texto));
+  } else {
     const nivel = lugar?.estadoHorarioNivel;
     const msg = String(lugar?.fe_mensaje_horario || '').trim();
     let texto = 'Horario no confirmado';
     if (/sin horario establecido/i.test(msg)) texto = 'Sin horario fijo';
     else if (nivel === 'tentativo') texto = lugar.abiertoAhora ? 'Quizás abierto · Confirma' : 'Quizás cerrado · Confirma';
-    const nota = nodo('span', 'inline-flex items-center gap-1 text-[13px] font-medium text-gray-500 whitespace-nowrap');
+    nota.classList.add('text-gray-500');
+    nota.classList.replace('font-semibold', 'font-medium');
     nota.append(iconoNodo('fa-regular fa-clock text-[13px]'), document.createTextNode(texto));
-    filaHorario.appendChild(nota);
   }
+  filaHorario.appendChild(nota);
   cuerpo.appendChild(filaHorario);
 
   const transporte = nodo('div', 'mt-auto pt-1 text-sm text-[#9c9c9c] flex justify-center items-center gap-1');

@@ -25,16 +25,16 @@ let buenasAhora = false;
 const ORDEN_COSTAS = ["norte", "sur", "este", "oeste", "metro", "islas municipio", "islas"];
 // Filtros de actividad (valores de la columna playas.actividades)
 const ACTIVIDADES_FILTRO = [
-  { clave: "nadar", emoji: "🏊" },
-  { clave: "surf", emoji: "🏄" },
-  { clave: "snorkel", emoji: "🤿" },
-  { clave: "kayak", emoji: "🛶" },
-  { clave: "paddle", emoji: "🏄‍♂️" },
-  { clave: "ninos", emoji: "👨‍👩‍👧" },
-  { clave: "tranquila", emoji: "😌" },
-  { clave: "caminar", emoji: "🥾" },
-  { clave: "atardecer", emoji: "🌅" },
-  { clave: "acampar", emoji: "⛺" },
+  { clave: "nadar", icono: "fa-solid fa-person-swimming" },
+  { clave: "surf", icono: "fa-solid fa-water" },
+  { clave: "snorkel", icono: "fa-solid fa-mask" },
+  { clave: "kayak", icono: "fa-solid fa-sailboat" },
+  { clave: "paddle", icono: "fa-solid fa-person-snowboarding" },
+  { clave: "ninos", icono: "fa-solid fa-children" },
+  { clave: "tranquila", icono: "fa-solid fa-spa" },
+  { clave: "caminar", icono: "fa-solid fa-person-hiking" },
+  { clave: "atardecer", icono: "fa-solid fa-sun" },
+  { clave: "acampar", icono: "fa-solid fa-campground" },
 ];
 // Actividad del filtro → actividad con veredicto en vivo
 const EN_VIVO = { nadar: "nadar", surf: "surfear", snorkel: "snorkel", kayak: "kayak", paddle: "paddle" };
@@ -104,32 +104,193 @@ function pintarBotonBuenas() {
   btnBuenasAhora.style.borderColor = buenasAhora ? "#22a052" : "#22a05266";
 }
 
+// ---------- Una sola fila + "Ver más" (igual que en el listado de lugares) ----------
+function textoT(clave, porDefecto) {
+  const v = String(t(clave) || '');
+  return v && v !== clave ? v : porDefecto;
+}
+
+function conIcono(boton, icono) {
+  if (!icono) return boton;
+  const i = document.createElement('i');
+  i.className = `${icono} text-[13px]`;
+  i.setAttribute('aria-hidden', 'true');
+  boton.prepend(i);
+  return boton;
+}
+
+function botonVerMas(alTocar) {
+  const b = crearPastilla(textoT('playas.verMas', 'Ver más'), false, alTocar);
+  const d = document.createElement('i');
+  d.className = 'fa-solid fa-chevron-down text-[11px]';
+  d.setAttribute('aria-hidden', 'true');
+  b.prepend(d);
+  return b;
+}
+
+// fijos: botones que siempre se ven (ej. "Todas"). opciones: [{ boton, activo, texto }]
+function llenarFila(cont, fijos, opciones, verMas, etiquetaEscondidas) {
+  cont.replaceChildren(...fijos, verMas);
+  const cabe = () => cont.scrollWidth <= cont.clientWidth + 1;
+  const visibles = [];
+  for (const o of opciones) {
+    cont.insertBefore(o.boton, verMas);
+    if (cabe()) visibles.push(o);
+    else o.boton.remove();
+  }
+  const escondidasActivas = opciones.filter((o) => o.activo && !visibles.includes(o));
+  if (escondidasActivas.length) {
+    verMas.lastChild.textContent = etiquetaEscondidas(escondidasActivas);
+    estiloPastilla(verMas, true);
+    while (visibles.length && !cabe()) visibles.pop().boton.remove();
+  } else if (visibles.length === opciones.length) {
+    verMas.remove();
+  }
+}
+
+// Lista que sube desde abajo. items() se vuelve a leer al tocar (para elegir varias)
+function abrirHojaOpciones({ titulo, items, multi, alTocar }) {
+  document.getElementById('hojaOpciones')?.remove();
+  const fondo = document.createElement('div');
+  fondo.id = 'hojaOpciones';
+  fondo.className = 'fixed inset-0 z-[100] flex items-end justify-center';
+  fondo.style.background = 'rgba(0,0,0,.45)';
+  const hoja = document.createElement('div');
+  hoja.className = 'w-full max-w-md bg-white rounded-t-3xl shadow-xl p-4 pb-6 max-h-[75vh] overflow-y-auto';
+  hoja.setAttribute('role', 'dialog');
+  hoja.setAttribute('aria-modal', 'true');
+
+  const cabeza = document.createElement('div');
+  cabeza.className = 'flex items-center justify-between mb-2';
+  const h = document.createElement('h2');
+  h.className = 'text-lg font-semibold text-gray-900';
+  h.textContent = titulo;
+  const cerrar = document.createElement('button');
+  cerrar.type = 'button';
+  cerrar.className = 'w-9 h-9 rounded-full bg-gray-100 text-gray-600 flex items-center justify-center';
+  cerrar.setAttribute('aria-label', 'Cerrar');
+  cerrar.innerHTML = '<i class="fa-solid fa-xmark" aria-hidden="true"></i>';
+  cabeza.append(h, cerrar);
+  const lista = document.createElement('div');
+  hoja.append(cabeza, lista);
+
+  const cerrarHoja = () => fondo.remove();
+  const pintar = () => {
+    lista.replaceChildren(...items().map((it) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'w-full flex items-center gap-3 px-3 py-3 rounded-xl text-left text-[16px] font-medium';
+      b.style.background = it.activo ? '#f4f9fb' : 'transparent';
+      b.style.color = it.activo ? '#1e6f86' : '#374151';
+      const ic = document.createElement('span');
+      ic.className = 'w-9 h-9 rounded-full flex items-center justify-center shrink-0';
+      ic.style.background = '#f4f9fb';
+      ic.style.color = '#1e6f86';
+      if (it.icono) {
+        const i = document.createElement('i');
+        i.className = it.icono;
+        i.setAttribute('aria-hidden', 'true');
+        ic.appendChild(i);
+      }
+      const nombre = document.createElement('span');
+      nombre.className = 'flex-1';
+      nombre.textContent = it.texto;
+      b.append(ic, nombre);
+      if (it.activo) {
+        const ok = document.createElement('i');
+        ok.className = 'fa-solid fa-check text-[#3ea6c4]';
+        ok.setAttribute('aria-hidden', 'true');
+        b.appendChild(ok);
+      }
+      b.addEventListener('click', () => {
+        alTocar(it.valor);
+        if (multi) pintar();
+        else cerrarHoja();
+      });
+      return b;
+    }));
+  };
+  pintar();
+
+  if (multi) {
+    const listo = document.createElement('button');
+    listo.type = 'button';
+    listo.className = 'mt-3 w-full rounded-full py-3 text-[16px] font-semibold text-white';
+    listo.style.background = '#3ea6c4';
+    listo.textContent = textoT('playas.listo', 'Listo');
+    listo.addEventListener('click', cerrarHoja);
+    hoja.appendChild(listo);
+  }
+
+  fondo.appendChild(hoja);
+  fondo.addEventListener('click', (e) => { if (e.target === fondo) cerrarHoja(); });
+  cerrar.addEventListener('click', cerrarHoja);
+  document.body.appendChild(fondo);
+}
+
+const ICONO_COSTA = { norte: 'fa-solid fa-water', sur: 'fa-solid fa-sun', este: 'fa-solid fa-cloud-sun', oeste: 'fa-solid fa-umbrella-beach', metro: 'fa-solid fa-city', 'islas municipio': 'fa-solid fa-ferry', islas: 'fa-solid fa-ferry' };
+
+function costasOrdenadas() {
+  return [...new Set(todasLasPlayas.map((p) => p.costa).filter(Boolean))]
+    .sort((a, b) => ORDEN_COSTAS.indexOf(quitarAcentos(a)) - ORDEN_COSTAS.indexOf(quitarAcentos(b)));
+}
+
+// Nombres cortos para las pastillas ("Todas", "Islas")
+function etiquetaCosta(c) {
+  return quitarAcentos(c).startsWith("islas") ? t("playas.costaIslasCorto") : traducirCosta(c);
+}
+
 function renderChipsCosta() {
   if (!chipsCosta) return;
-  const costas = [...new Set(todasLasPlayas.map((p) => p.costa).filter(Boolean))]
-    .sort((a, b) => ORDEN_COSTAS.indexOf(quitarAcentos(a)) - ORDEN_COSTAS.indexOf(quitarAcentos(b)));
-  // Nombres cortos para las pastillas ("Todas", "Islas")
-  const etiqueta = (c) => (quitarAcentos(c).startsWith("islas") ? t("playas.costaIslasCorto") : traducirCosta(c));
-  chipsCosta.replaceChildren(
-    crearPastilla(t("playas.costaTodasCorto"), !costaSel, () => elegirCosta("")),
-    ...costas.map((c) => crearPastilla(etiqueta(c), quitarAcentos(costaSel) === quitarAcentos(c), () => elegirCosta(c)))
-  );
+  const costas = costasOrdenadas();
+  const todas = crearPastilla(t("playas.costaTodasCorto"), !costaSel, () => elegirCosta(""));
+  const opciones = costas.map((c) => {
+    const activo = quitarAcentos(costaSel) === quitarAcentos(c);
+    return { activo, texto: etiquetaCosta(c), boton: crearPastilla(etiquetaCosta(c), activo, () => elegirCosta(activo ? "" : c)) };
+  });
+  const verMas = botonVerMas(() => abrirHojaOpciones({
+    titulo: textoT('playas.costa', 'Costa'),
+    items: () => [
+      { valor: "", texto: t("playas.costaTodasCorto"), icono: 'fa-solid fa-border-all', activo: !costaSel },
+      ...costasOrdenadas().map((c) => ({ valor: c, texto: traducirCosta(c), icono: ICONO_COSTA[quitarAcentos(c)] || 'fa-solid fa-location-dot', activo: quitarAcentos(costaSel) === quitarAcentos(c) })),
+    ],
+    alTocar: (c) => elegirCosta(c),
+  }));
+  llenarFila(chipsCosta, [todas], opciones, verMas, (esc) => esc[0].texto);
+}
+
+function alternarActividad(clave) {
+  if (actsSel.has(clave)) actsSel.delete(clave);
+  else actsSel.add(clave);
+  renderChipsActividades();
+  resetVisibleCount();
+  renderizarPlayas();
 }
 
 function renderChipsActividades() {
   if (!chipsActividades) return;
-  chipsActividades.replaceChildren(
-    ...ACTIVIDADES_FILTRO.map(({ clave, emoji }) =>
-      crearPastilla(`${emoji} ${t(`playas.act.${clave}`)}`, actsSel.has(clave), () => {
-        if (actsSel.has(clave)) actsSel.delete(clave);
-        else actsSel.add(clave);
-        renderChipsActividades();
-        resetVisibleCount();
-        renderizarPlayas();
-      })
-    )
-  );
+  const opciones = ACTIVIDADES_FILTRO.map(({ clave, icono }) => {
+    const texto = t(`playas.act.${clave}`);
+    return { activo: actsSel.has(clave), texto, boton: conIcono(crearPastilla(texto, actsSel.has(clave), () => alternarActividad(clave)), icono) };
+  });
+  const verMas = botonVerMas(() => abrirHojaOpciones({
+    titulo: textoT('playas.actividades', 'Actividades'),
+    multi: true,
+    items: () => ACTIVIDADES_FILTRO.map(({ clave, icono }) => ({ valor: clave, texto: t(`playas.act.${clave}`), icono, activo: actsSel.has(clave) })),
+    alTocar: (clave) => alternarActividad(clave),
+  }));
+  llenarFila(chipsActividades, [], opciones, verMas, (esc) => (esc.length === 1 ? esc[0].texto : `${textoT('playas.verMas', 'Ver más')} (${esc.length})`));
 }
+
+// Al cambiar el ancho de la pantalla, volver a ver cuántas caben
+let resizeFilas = null;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeFilas);
+  resizeFilas = setTimeout(() => {
+    renderChipsCosta();
+    renderChipsActividades();
+  }, 200);
+});
 
 function elegirCosta(costa) {
   costaSel = costa;
