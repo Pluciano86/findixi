@@ -39,11 +39,27 @@ async function traducir(apiKey: string, model: string, lang: string, origen: Rec
         `Translate the values of this JSON from Puerto Rican Spanish into ${NOMBRE_IDIOMA[lang]} for travelers reading a beach guide. ` +
         'Keep the same keys. Keep place names, brand names and prices exactly as written (for example "$5", "DRNA", "La Paseadora"). ' +
         'Keep it short, natural and faithful; do not add information. Return only the JSON object.',
-      input: JSON.stringify(origen),
-      text: { format: { type: 'json_object' } },
+      input: `JSON to translate:\n${JSON.stringify(origen)}`,
+      // Formato estricto: los mismos campos que se enviaron, todos como texto
+      text: {
+        format: {
+          type: 'json_schema',
+          name: 'ficha_traducida',
+          strict: true,
+          schema: {
+            type: 'object',
+            additionalProperties: false,
+            required: Object.keys(origen),
+            properties: Object.fromEntries(Object.keys(origen).map((k) => [k, { type: 'string' }])),
+          },
+        },
+      },
     }),
   });
-  if (!respuesta.ok) throw new Error(`openai_${respuesta.status}`);
+  if (!respuesta.ok) {
+    const detalle = await respuesta.text().catch(() => '');
+    throw new Error(`openai_${respuesta.status} ${detalle.slice(0, 300)}`);
+  }
   const datos = JSON.parse(textoDeRespuesta(await respuesta.json()) || '{}');
   const limpio: Record<string, string | null> = {};
   for (const campo of Object.keys(origen)) {
