@@ -69,20 +69,19 @@ function traducirCosta(costa) {
   return map[normalized] || costa;
 }
 
-// Descripción y cómo llegar viven dentro de la ficha; aquí solo se buscan traducidos si hace falta.
+// La ficha (con descripción y cómo llegar) se pinta en español y, si el idioma es otro,
+// se vuelve a pintar con la traducción en cuanto llega.
 async function renderDescripcionAcceso() {
   if (!playaActual) return;
+  const contenedor = document.getElementById("fichaPlaya");
+  renderFichaPlaya(contenedor, playaActual);
   const lang = getLang();
-  let descripcion = playaActual.descripcion?.trim() || "";
-  let acceso = playaActual.acceso?.trim() || "";
-
-  if (lang && lang !== "es") {
-    const traducido = await getPlayaI18n(playaActual.id, lang);
-    if (traducido?.descripcion) descripcion = traducido.descripcion;
-    if (traducido?.acceso) acceso = traducido.acceso;
+  if (!lang || lang === "es") return;
+  const playa = playaActual;
+  const traducido = await getPlayaI18n(playa.id, lang);
+  if (traducido && playaActual === playa && getLang() === lang) {
+    renderFichaPlaya(contenedor, playa, traducido);
   }
-
-  renderFichaPlaya(document.getElementById("fichaPlaya"), playaActual, { descripcion, acceso });
 }
 
 // La imagen "no disponible" trae el logo de Findixi abajo: se sube un poco

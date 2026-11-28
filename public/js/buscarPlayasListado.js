@@ -1,7 +1,7 @@
 import { experienceListing, filterExperienceRows, filterExperienceDates } from '../shared/experienceListingFilter.js';
 // listadoPlayas.js
-import { crearTarjetaPlaya, pintarEstadoTarjeta } from "./tarjetaPlaya.js";
-import { resumirPlayas, evaluarActividad, actividadesEnVivo } from "./estadoPlaya.js";
+import { crearTarjetaPlaya, pintarEstadoTarjeta, pintarReportesTarjeta } from "./tarjetaPlaya.js";
+import { resumirPlayas, evaluarActividad, actividadesEnVivo, obtenerReportes } from "./estadoPlaya.js";
 import { supabase } from '../shared/supabaseClient.js';
 import { calcularTiemposParaLugares, calcularDistancia } from './distanciaLugar.js';
 import { mostrarMensajeVacio, mostrarError, mostrarCargando } from './mensajesUI.js';
@@ -579,6 +579,15 @@ async function renderizarPlayas() {
         }
       })
       .catch(() => {});
+
+    // Lo que reportó la gente (sargazo / aguas vivas) en las últimas horas: una sola consulta
+    obtenerReportes(visibles.map((p) => p.id)).then((reportes) => {
+      if (currentID !== renderID) return;
+      for (const playa of visibles) {
+        const card = contenedor.querySelector(`[data-playa-id="${playa.id}"]`);
+        if (card && reportes[playa.id]) pintarReportesTarjeta(card, reportes[playa.id]);
+      }
+    });
 
     renderVerMasButton(totalFiltradas > visibleCount);
 

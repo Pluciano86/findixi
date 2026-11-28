@@ -188,3 +188,28 @@ export function pintarEstadoTarjeta(card, playa, datos) {
     }
   }
 }
+
+/**
+ * Etiquetas de lo que reportó la gente (sargazo / aguas vivas) sobre la foto.
+ * rep = { sargazo: {cantidad, ultimo}, aguas_vivas: {...} }
+ */
+export function pintarReportesTarjeta(card, rep) {
+  const foto = card?.querySelector(".imagen")?.parentElement;
+  if (!foto) return;
+  foto.querySelector(".reportes-foto")?.remove();
+  const etiquetas = [
+    { tipo: "sargazo", emoji: "🌿", clave: "estadoPlaya.pill.sargazo" },
+    { tipo: "aguas_vivas", emoji: "🪼", clave: "estadoPlaya.pill.aguasVivas" },
+  ].filter((e) => rep?.[e.tipo]?.cantidad > 0);
+  if (!etiquetas.length) return;
+  const wrap = el("div", "reportes-foto absolute right-2 bottom-1.5 flex flex-col items-end gap-1");
+  wrap.style.zIndex = "3";
+  for (const e of etiquetas) {
+    const p = el("span", "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold shadow");
+    p.style.background = "#fff6e8";
+    p.style.color = "#92400e";
+    p.append(el("span", "leading-none", e.emoji), document.createTextNode(t(e.clave)));
+    wrap.appendChild(p);
+  }
+  foto.appendChild(wrap);
+}

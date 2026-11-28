@@ -77,22 +77,21 @@ export function renderFichaPlaya(container, playa, textos = {}) {
     return;
   }
 
-  // Descripción y cómo llegar (ya traducidos si el usuario cambió de idioma)
-  const descripcion = limpio(textos.descripcion ?? playa.descripcion);
-  const acceso = limpio(textos.acceso ?? playa.acceso);
+  // Textos traducidos si el usuario usa otro idioma; si falta alguno, se usa el español
+  const texto = (campo) => limpio(textos?.[campo] ?? playa[campo]) || limpio(playa[campo]);
 
   const datos = [
-    { clase: "fa-solid fa-umbrella-beach", etiqueta: t("perfilPlaya.descripcion"), valor: descripcion, ancho: true },
-    { clase: "fa-solid fa-route", etiqueta: t("perfilPlaya.acceso"), valor: acceso, ancho: true },
-    { clase: "fa-solid fa-heart", etiqueta: t("perfilPlaya.fichaIdealPara"), valor: limpio(playa.ideal_para) },
-    { clase: "fa-solid fa-water", etiqueta: t("perfilPlaya.fichaTipoAgua"), valor: limpio(playa.tipo_agua) },
-    { clase: "fa-solid fa-ticket", etiqueta: t("perfilPlaya.fichaCosto"), valor: limpio(playa.costo) },
-    { clase: "fa-regular fa-clock", etiqueta: t("perfilPlaya.fichaMejorMomento"), valor: limpio(playa.mejor_momento) },
-    { clase: "fa-solid fa-restroom", etiqueta: t("perfilPlaya.fichaServicios"), valor: limpio(playa.servicios), ancho: true },
+    { clase: "fa-solid fa-umbrella-beach", etiqueta: t("perfilPlaya.descripcion"), valor: texto("descripcion"), ancho: true },
+    { clase: "fa-solid fa-route", etiqueta: t("perfilPlaya.acceso"), valor: texto("acceso"), ancho: true },
+    { clase: "fa-solid fa-heart", etiqueta: t("perfilPlaya.fichaIdealPara"), valor: texto("ideal_para") },
+    { clase: "fa-solid fa-water", etiqueta: t("perfilPlaya.fichaTipoAgua"), valor: texto("tipo_agua") },
+    { clase: "fa-solid fa-ticket", etiqueta: t("perfilPlaya.fichaCosto"), valor: texto("costo") },
+    { clase: "fa-regular fa-clock", etiqueta: t("perfilPlaya.fichaMejorMomento"), valor: texto("mejor_momento") },
+    { clase: "fa-solid fa-restroom", etiqueta: t("perfilPlaya.fichaServicios"), valor: texto("servicios"), ancho: true },
   ].filter((d) => d.valor);
 
-  const consejo = limpio(playa.consejo_local);
-  const ojo = limpio(playa.advertencias);
+  const consejo = texto("consejo_local");
+  const ojo = texto("advertencias");
   const fuentes = limpio(playa.fuentes);
   const fecha = formatearFecha(playa.verificado_en);
 

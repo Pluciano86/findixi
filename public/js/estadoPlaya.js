@@ -219,6 +219,65 @@ async function obtenerAvisos(lat, lon, municipio) {
   return avisos.sort((a, b) => b.nivel - a.nivel);
 }
 
+// ---------- reportes de la gente (sargazo / aguas vivas) ----------
+const REPORTES_URL = "/.netlify/functions/playa-reportes";
+export const TIPOS_REPORTE = [
+  { tipo: "sargazo", emoji: "🌿", clave: "sargazo", boton: "btnSargazo" },
+  { tipo: "aguas_vivas", emoji: "🪼", clave: "aguasVivas", boton: "btnAguasVivas" },
+];
+
+// Devuelve { [idplaya]: { sargazo: {cantidad, ultimo}, aguas_vivas: {...} } } de las últimas horas
+export async function obtenerReportes(ids) {
+  const lista = [...new Set((ids || []).filter((id) => id != null))].slice(0, 100);
+  if (!lista.length) return {};
+  try {
+    const j = await pedirJSON(`${REPORTES_URL}?ids=${lista.join(",")}`, {}, 6000);
+    return j?.data || {};
+  } catch {
+    return {};
+  }
+}
+
+async function enviarReporte(id, tipo) {
+  const r = await fetch(REPORTES_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ id, tipo }),
+  });
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  return r.json();
+}
+
+// Recuerda en este navegador que ya avisó (para no repetir el botón por 3 horas)
+const CLAVE_AVISO = (id, tipo) => `findixi:reporte:${id}:${tipo}`;
+function yaAviso(id, tipo) {
+  try {
+    const t0 = Number(localStorage.getItem(CLAVE_AVISO(id, tipo)));
+    return Number.isFinite(t0) && Date.now() - t0 < 3 * 3600 * 1000;
+  } catch {
+    return false;
+  }
+}
+function marcarAviso(id, tipo) {
+  try {
+    localStorage.setItem(CLAVE_AVISO(id, tipo), String(Date.now()));
+  } catch {
+    /* sin almacenamiento: no pasa nada */
+  }
+}
+
+export function haceCuanto(iso) {
+  const f = fechaDe(iso);
+  if (!f) return "";
+  const minutos = Math.round((f.getTime() - Date.now()) / 60000);
+  try {
+    const rtf = new Intl.RelativeTimeFormat(getLang() || "es", { numeric: "auto" });
+    return Math.abs(minutos) < 60 ? rtf.format(minutos, "minute") : rtf.format(Math.round(minutos / 60), "hour");
+  } catch {
+    return "";
+  }
+}
+
 // ---------- reglas ----------
 // ¿La ficha dice que el agua es protegida/tranquila? El modelo de olas es mar afuera,
 // así que en bahías y piscinas naturales el agua llega mucho más calmada.
@@ -361,6 +420,67 @@ function filaActividad({ act, estado, motivo }) {
   return fila;
 }
 
+function seccionReportes(contenedor, playa, datos) {
+  const caja = el("div", "space-y-2");
+  const reportes = datos.reportes || {};
+  const hay = TIPOS_REPORTE.filter((r) => reportes[r.tipo]?.cantidad > 0);
+  if (hay.length) {
+    caja.appendChild(el("p", "text-xs uppercase tracking-wide font-semibold text-gray-500", t("estadoPlaya.reportes.titulo", { horas: 6 })));
+    for (const r of hay) {
+      const info = reportes[r.tipo];
+      const fila = el("div", "flex gap-3 items-center rounded-xl px-3 py-2 border-l-4");
+      fila.style.background = COLORES.ambar.fondo;
+      fila.style.borderLeftColor = COLORES.ambar.borde;
+      fila.appendChild(el("span", "text-xl leading-none", r.emoji));
+      const tx = el("div", "min-w-0");
+      const h = el("p", "text-sm font-semibold leading-tight", t(`estadoPlaya.reportes.${r.clave}`));
+      h.style.color = COLORES.ambar.texto;
+      tx.appendChild(h);
+      const detalle = t(info.cantidad === 1 ? "estadoPlaya.reportes.uno" : "estadoPlaya.reportes.varios", { n: info.cantidad, hace: haceCuanto(info.ultimo) });
+      tx.appendChild(el("p", "text-xs text-gray-700 leading-snug mt-0.5", detalle));
+      fila.appendChild(tx);
+      caja.appendChild(fila);
+    }
+  }
+
+  const avisar = el("div", "rounded-xl bg-[#f4f9fb] border border-[#d7edf3] px-3 py-2 space-y-2");
+  avisar.appendChild(el("p", "text-sm font-medium text-gray-700", t("estadoPlaya.reportes.pregunta")));
+  const botones = el("div", "flex flex-wrap gap-2");
+  for (const r of TIPOS_REPORTE) {
+    const b = el("button", "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-semibold transition");
+    b.type = "button";
+    const pintarBoton = (hecho) => {
+      b.replaceChildren(el("span", "leading-none", hecho ? "✓" : r.emoji), document.createTextNode(t(hecho ? "estadoPlaya.reportes.gracias" : `estadoPlaya.reportes.${r.boton}`)));
+      b.disabled = hecho;
+      b.style.background = hecho ? "#ecf8ef" : "#fff";
+      b.style.color = hecho ? "#166534" : "#1e6f86";
+      b.style.borderColor = hecho ? "#22a05266" : "#d7edf3";
+    };
+    pintarBoton(yaAviso(playa?.id, r.tipo));
+    b.addEventListener("click", async () => {
+      if (b.disabled || playa?.id == null) return;
+      b.disabled = true;
+      try {
+        await enviarReporte(playa.id, r.tipo);
+        marcarAviso(playa.id, r.tipo);
+        // Vuelve a leer los reportes para mostrar el aviso enseguida
+        const nuevos = await obtenerReportes([playa.id]);
+        datos.reportes = nuevos[playa.id] || datos.reportes;
+        pintar(contenedor, playa, datos);
+      } catch {
+        b.disabled = false;
+        b.title = t("estadoPlaya.reportes.error");
+        b.style.borderColor = COLORES.rojo.borde;
+      }
+    });
+    botones.appendChild(b);
+  }
+  avisar.appendChild(botones);
+  avisar.appendChild(el("p", "text-[11px] text-gray-500", t("estadoPlaya.reportes.nota")));
+  caja.appendChild(avisar);
+  return caja;
+}
+
 function pintarCargando(contenedor) {
   contenedor.replaceChildren();
   const fila = el("div", "flex items-center gap-2 text-sm text-gray-500 py-2");
@@ -434,6 +554,9 @@ function pintar(contenedor, playa, datos) {
   acts.forEach((a) => wrap.appendChild(filaActividad(a)));
   contenedor.appendChild(wrap);
 
+  // Lo que reporta la gente + botones para avisar
+  contenedor.appendChild(seccionReportes(contenedor, playa, datos));
+
   // Resumen en palabras
   const frases = frasesResumen(playa, datos);
   if (frases.length) contenedor.appendChild(el("p", "text-sm text-gray-800 leading-snug", frases.join(" ")));
@@ -491,16 +614,18 @@ export async function renderEstadoPlaya(contenedor, playa) {
   pintarCargando(contenedor);
   const latS = lat.toFixed(4);
   const lonS = lon.toFixed(4);
-  const [mar, tiempo, avisos] = await Promise.allSettled([
+  const [mar, tiempo, avisos, reportes] = await Promise.allSettled([
     obtenerMar(latS, lonS),
     obtenerTiempo(latS, lonS),
     obtenerAvisos(latS, lonS, playa?.municipio),
+    obtenerReportes([playa?.id]),
   ]);
   const datos = {
     mar: mar.status === "fulfilled" ? mar.value : null,
     tiempo: tiempo.status === "fulfilled" ? tiempo.value : null,
     avisos: avisos.status === "fulfilled" ? avisos.value : [],
     avisosOk: avisos.status === "fulfilled",
+    reportes: reportes.status === "fulfilled" ? reportes.value?.[playa?.id] || {} : {},
   };
   ultimo = { contenedor, playa, datos };
   pintar(contenedor, playa, datos);
