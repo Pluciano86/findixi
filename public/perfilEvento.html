@@ -48,16 +48,21 @@
     <!-- Cuándo / Precio + comprar -->
     <section id="encabezadoFechaSection" class="px-4 mt-4">
       <div class="grid grid-cols-2 gap-3">
-        <button type="button" id="cuandoTile" class="rounded-2xl border border-[#d7edf3] bg-[#f4f9fb] px-3 py-3 text-center">
-          <div class="text-[11px] font-bold uppercase tracking-wide text-[#3ea6c4]">Cuándo</div>
-          <div id="cuandoEtiqueta" class="mt-1 hidden justify-center"></div>
-          <div id="cuandoFecha" class="mt-1 text-[18px] font-bold text-gray-900 leading-tight"></div>
-          <div id="cuandoHora" class="text-[16px] font-semibold text-gray-700"></div>
-          <div id="cuandoMas" class="hidden mt-1 text-[12px] font-semibold text-[#3ea6c4]"></div>
+        <button type="button" id="cuandoTile" class="relative rounded-2xl border border-[#d7edf3] bg-[#f4f9fb] px-3 pt-3 pb-3 text-center flex flex-col items-center">
+          <div class="w-full flex items-center justify-center gap-1.5 text-[12px] font-bold uppercase tracking-wider text-gray-500 pb-2 mb-2 border-b border-[#d7edf3]"><i class="far fa-calendar text-[#3ea6c4]"></i>Fecha</div>
+          <span id="cuandoEtiqueta" class="hidden absolute top-[44px] right-2"></span>
+          <div id="cuandoDiaSemana" class="text-[13px] font-bold uppercase tracking-wide text-[#3ea6c4]"></div>
+          <div id="cuandoDiaNum" class="text-[44px] font-extrabold leading-none text-gray-900 mt-0.5"></div>
+          <div id="cuandoMes" class="text-[15px] font-semibold text-gray-600"></div>
+          <div id="cuandoHora" class="hidden mt-2 h-8 items-center gap-1.5 rounded-full bg-white border border-[#d7edf3] px-3 text-[15px] font-bold text-[#1e6f86]"></div>
+          <div id="cuandoMas" class="hidden mt-1.5 text-[12px] font-semibold text-[#3ea6c4]"></div>
         </button>
-        <div class="rounded-2xl border border-[#d7edf3] bg-[#f4f9fb] px-3 py-3 text-center flex flex-col justify-center">
-          <div class="text-[11px] font-bold uppercase tracking-wide text-[#3ea6c4]">Precio</div>
-          <div id="precioTexto" class="mt-1 text-[18px] font-bold leading-tight text-gray-400">No confirmado</div>
+        <div id="precioTile" class="rounded-2xl border border-[#d7edf3] bg-[#f4f9fb] px-3 pt-3 pb-3 text-center flex flex-col items-center">
+          <div class="w-full flex items-center justify-center gap-1.5 text-[12px] font-bold uppercase tracking-wider text-gray-500 pb-2 mb-2 border-b border-[#d7edf3]"><i class="fas fa-ticket text-[#3ea6c4]"></i>Boletos</div>
+          <div id="precioDesde" class="text-[13px] font-bold uppercase tracking-wide text-[#3ea6c4]">Precio</div>
+          <div id="precioTexto" class="text-[44px] font-extrabold leading-none text-gray-900 mt-0.5"></div>
+          <div id="precioNota" class="text-[15px] font-semibold text-gray-600"></div>
+          <div id="precioBoleteria" class="hidden mt-2 h-8 items-center gap-2 rounded-full bg-white border border-[#d7edf3] px-3"></div>
         </div>
       </div>
 
@@ -65,7 +70,7 @@
          class="hidden mt-3 w-full h-12 rounded-full bg-[#3ea6c4] text-white text-[17px] font-bold items-center justify-center gap-2 shadow-[0px_9px_12px_-7px_rgba(0,_0,_0,_0.3)]">
         <i class="fas fa-ticket"></i> <span id="btnComprarTexto">Comprar boletos</span>
       </a>
-      <div id="boletosLinks" class="mt-2 flex items-center justify-center gap-2 text-[13px] text-gray-500"></div>
+      <div id="boletosLinks" class="hidden"></div>
 
       <button type="button" id="btnCalendarioEvento"
         class="hidden mt-3 w-full h-11 rounded-full border border-[#d7edf3] bg-white text-[#1e6f86] text-[15px] font-semibold items-center justify-center gap-2">

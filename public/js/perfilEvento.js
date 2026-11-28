@@ -33,7 +33,12 @@ const categoriaEventoEl = document.getElementById('categoriaEvento');
 const eventoImagenFrameEl = document.getElementById('eventoImagenFrame');
 const cuandoTileEl = document.getElementById('cuandoTile');
 const cuandoEtiquetaEl = document.getElementById('cuandoEtiqueta');
-const cuandoFechaEl = document.getElementById('cuandoFecha');
+const cuandoDiaSemanaEl = document.getElementById('cuandoDiaSemana');
+const cuandoDiaNumEl = document.getElementById('cuandoDiaNum');
+const cuandoMesEl = document.getElementById('cuandoMes');
+const precioDesdeEl = document.getElementById('precioDesde');
+const precioNotaEl = document.getElementById('precioNota');
+const precioBoleteriaEl = document.getElementById('precioBoleteria');
 const cuandoHoraEl = document.getElementById('cuandoHora');
 const cuandoMasEl = document.getElementById('cuandoMas');
 const precioTextoEl = document.getElementById('precioTexto');
@@ -147,8 +152,8 @@ function etiquetaDia(fechaISO = '') {
   if (!f) return '';
   const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
   const diff = Math.round((f - hoy) / 86400000);
-  if (diff === 0) return '<span class="rounded-full bg-green-600 px-2 py-0.5 text-[11px] font-bold uppercase text-white">Hoy</span>';
-  if (diff === 1) return '<span class="rounded-full bg-[#3ea6c4] px-2 py-0.5 text-[11px] font-bold uppercase text-white">Mañana</span>';
+  if (diff === 0) return '<span class="rounded-full bg-green-600 px-2 py-0.5 text-[10px] font-bold uppercase text-white">Hoy</span>';
+  if (diff === 1) return '<span class="rounded-full bg-[#3ea6c4] px-2 py-0.5 text-[10px] font-bold uppercase text-white">Mañana</span>';
   return '';
 }
 
@@ -699,8 +704,10 @@ async function cargarEvento() {
     const actualizarBloquePrincipal = async (fechaItem) => {
       fechaSeleccionada = fechaItem;
       if (!fechaItem) {
-        cuandoFechaEl.textContent = t('area.sinFecha');
-        cuandoHoraEl.textContent = '';
+        cuandoDiaSemanaEl.textContent = '';
+        cuandoDiaNumEl.textContent = '';
+        cuandoMesEl.textContent = t('area.sinFecha');
+        cuandoHoraEl.classList.add('hidden');
         cuandoEtiquetaEl.classList.add('hidden');
         btnCalendarioEventoEl?.classList.add('hidden');
         lugarEventoSectionEl.classList.add('hidden');
@@ -709,9 +716,16 @@ async function cargarEvento() {
       const etiqueta = etiquetaDia(fechaItem.fecha);
       cuandoEtiquetaEl.innerHTML = etiqueta;
       cuandoEtiquetaEl.classList.toggle('hidden', !etiqueta);
-      cuandoEtiquetaEl.classList.toggle('flex', !!etiqueta);
-      cuandoFechaEl.textContent = fechaCorta(fechaItem.fecha) || t('area.sinFecha');
-      cuandoHoraEl.textContent = horaCorta(fechaItem.horainicio);
+      const f = fechaLocal(fechaItem.fecha);
+      const DIAS_LARGOS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+      const MESES_LARGOS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+      cuandoDiaSemanaEl.textContent = f ? DIAS_LARGOS[f.getDay()] : '';
+      cuandoDiaNumEl.textContent = f ? String(f.getDate()) : '';
+      cuandoMesEl.textContent = f ? MESES_LARGOS[f.getMonth()] : t('area.sinFecha');
+      const hora = horaCorta(fechaItem.horainicio);
+      cuandoHoraEl.innerHTML = hora ? `<i class="far fa-clock"></i>${hora}` : '';
+      cuandoHoraEl.classList.toggle('hidden', !hora);
+      cuandoHoraEl.classList.toggle('inline-flex', !!hora);
       btnCalendarioEventoEl?.classList.remove('hidden');
       btnCalendarioEventoEl?.classList.add('flex');
       await actualizarLugarGpsDesdeFecha(fechaItem);
@@ -719,7 +733,7 @@ async function cargarEvento() {
 
     // Varias funciones: "+N fechas" en el cuadro de Cuándo, que baja a la lista
     if (fechas.length > 1) {
-      cuandoMasEl.textContent = `+${fechas.length - 1} ${fechas.length - 1 === 1 ? 'fecha' : 'fechas'}`;
+      cuandoMasEl.innerHTML = `+${fechas.length - 1} ${fechas.length - 1 === 1 ? 'fecha' : 'fechas'} <i class="fas fa-chevron-down text-[10px]"></i>`;
       cuandoMasEl.classList.remove('hidden');
       proximasFechasSectionEl.classList.remove('hidden');
       cuandoTileEl?.addEventListener('click', scrollToProximasFechas);
@@ -811,15 +825,30 @@ async function cargarEvento() {
 
     const precioBoletos = costoParaVista(evento);
     const esGratis = evento.gratis === true || /gratis/i.test(String(precioBoletos || ''));
+    // Bloque BOLETOS con la misma forma que el de FECHA
+    const montoMatch = String(precioBoletos || '').match(/\$?\s*([\d,]+)(?:\.(\d{1,2}))?/);
+    const grande = 'text-[44px] font-extrabold leading-none mt-0.5';
     if (esGratis) {
+      precioDesdeEl.textContent = 'Entrada';
       precioTextoEl.textContent = 'Gratis';
-      precioTextoEl.className = 'mt-1 text-[18px] font-bold leading-tight text-green-700';
+      precioTextoEl.className = `${grande} text-green-700 text-[38px]`;
+      precioNotaEl.textContent = '';
+    } else if (precioBoletos && montoMatch) {
+      precioDesdeEl.textContent = /desde/i.test(precioBoletos) ? 'Desde' : 'Precio';
+      const centavos = montoMatch[2] ? montoMatch[2].padEnd(2, '0') : '';
+      precioTextoEl.innerHTML = `$${montoMatch[1]}${centavos && centavos !== '00' ? `<span class="text-[24px] align-top">.${centavos}</span>` : ''}`;
+      precioTextoEl.className = `${grande} text-gray-900`;
+      precioNotaEl.textContent = 'por boleto';
     } else if (precioBoletos) {
+      precioDesdeEl.textContent = 'Precio';
       precioTextoEl.textContent = precioBoletos;
-      precioTextoEl.className = 'mt-1 text-[18px] font-bold leading-tight text-gray-900';
+      precioTextoEl.className = 'text-[20px] font-bold leading-tight text-gray-900 mt-2';
+      precioNotaEl.textContent = '';
     } else {
+      precioDesdeEl.textContent = 'Precio';
       precioTextoEl.textContent = 'No confirmado';
-      precioTextoEl.className = 'mt-1 text-[18px] font-bold leading-tight text-gray-400';
+      precioTextoEl.className = 'text-[18px] font-bold leading-tight text-gray-400 mt-3';
+      precioNotaEl.textContent = '';
     }
 
     const boleterias = (evento.boleterias || []).filter((item) => item.url_evento);
@@ -834,25 +863,25 @@ async function cargarEvento() {
 
     if (!boleterias.length) {
       btnComprarBoletosEl.classList.add('hidden');
-      boletosLinksEl.innerHTML = '';
+      precioBoleteriaEl.classList.add('hidden');
     } else {
       btnComprarBoletosEl.href = boleterias[0].url_evento;
-      btnComprarTextoEl.textContent = esGratis
-        ? 'Reservar entrada'
-        : (precioBoletos ? `Comprar boletos · ${precioBoletos}` : 'Comprar boletos');
+      btnComprarTextoEl.textContent = esGratis ? 'Reservar entrada' : 'Comprar boletos';
       btnComprarBoletosEl.classList.remove('hidden');
       btnComprarBoletosEl.classList.add('flex');
-      boletosLinksEl.innerHTML = `<span>en</span>` + boleterias
+      precioBoleteriaEl.innerHTML = boleterias
         .map((item) => {
           const key = normalizarBoleteriaKey(item.logo_key || item.source || '');
           const brand = BOLETERIA_BRAND[key];
           const label = item.source_display || brand?.label || item.source || 'Boletería';
           const logo = brand?.logo
             ? `<img src="${brand.logo}" alt="${label}" class="h-4 w-auto object-contain" loading="lazy" />`
-            : `<span class="font-semibold text-gray-600">${label}</span>`;
+            : `<span class="text-[13px] font-semibold text-gray-600">${label}</span>`;
           return `<a href="${item.url_evento}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center" aria-label="${label}">${logo}</a>`;
         })
         .join('<span class="text-gray-300">·</span>');
+      precioBoleteriaEl.classList.remove('hidden');
+      precioBoleteriaEl.classList.add('inline-flex');
     }
 
     btnCalendarioEventoEl?.addEventListener('click', () => {
