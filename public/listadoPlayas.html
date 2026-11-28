@@ -44,19 +44,25 @@
         class="w-full pl-9 pr-3 py-2.5 border border-gray-200 rounded-full text-base focus:outline-none focus:ring-2 focus:ring-[#3ea6c4]" />
     </div>
 
-    <!-- Buenas ahora + Más filtros -->
-    <div class="flex items-center gap-2">
+    <!-- Buenas ahora + Cerca de mí -->
+    <div class="grid grid-cols-2 gap-2">
       <button id="btnBuenasAhora" type="button" aria-pressed="false"
-        class="flex-1 inline-flex items-center justify-center gap-2 rounded-full border px-3 py-2 text-[15px] font-semibold transition">
-        <i class="fa-solid fa-wand-magic-sparkles"></i>
+        class="inline-flex items-center justify-center gap-2 rounded-full border px-3 py-2 text-[15px] font-semibold transition">
+        <span class="inline-block w-2.5 h-2.5 rounded-full bg-current animate-pulse" aria-hidden="true"></span>
         <span data-i18n="playas.filtroBuenasAhora">Buenas ahora</span>
       </button>
-      <button id="btnMasFiltros" type="button" aria-expanded="false"
-        class="inline-flex items-center gap-2 rounded-full border border-gray-200 px-3 py-2 text-[15px] font-medium text-gray-700">
-        <i class="fa-solid fa-sliders"></i>
-        <span data-i18n="playas.masFiltros">Más filtros</span>
+      <button id="btnCercania" type="button" aria-pressed="false"
+        class="inline-flex items-center justify-center gap-2 rounded-full border px-3 py-2 text-[15px] font-semibold transition">
+        <i class="fa-solid fa-location-dot" aria-hidden="true"></i>
+        <span data-i18n="playas.cercaDeMi">Cerca de mí</span>
       </button>
     </div>
+
+    <!-- Municipio -->
+    <select id="selectMunicipio" aria-label="Municipios"
+      class="w-full border border-gray-200 rounded-full px-3 py-2 text-[15px] bg-white text-gray-700">
+      <option value="" data-i18n="playas.todosPueblos">Todos los pueblos</option>
+    </select>
 
     <!-- Costa (pastillas) -->
     <div id="chipsCosta" class="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1" style="scrollbar-width:none"></div>
@@ -64,13 +70,6 @@
     <!-- Actividades (pastillas) -->
     <div id="chipsActividades" class="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1" style="scrollbar-width:none"></div>
 
-    <!-- Más filtros: municipio -->
-    <div id="panelMasFiltros" class="hidden flex-col gap-1">
-      <label for="selectMunicipio" class="text-xs font-semibold text-gray-500" data-i18n="playas.municipiosLabel">Municipios:</label>
-      <select id="selectMunicipio" class="border border-gray-200 rounded-full px-3 py-2 w-full text-[15px] bg-white">
-        <option value="" data-i18n="playas.todosMunicipios">Todos</option>
-      </select>
-    </div>
   </div>
 </section>
 
