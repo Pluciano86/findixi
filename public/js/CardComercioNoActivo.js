@@ -71,20 +71,22 @@ function escapeTexto(value) {
     .replace(/'/g, '&#39;');
 }
 
-// Comercio que todavía no ha reclamado su perfil: misma forma que las demás tarjetas,
-// sin el letrero grande; solo una etiqueta pequeña de "Sin verificar".
+// Comercio que todavía no ha reclamado su perfil: tarjeta gris y apagada para que se note
+// que no está activo, con invitación a reclamarlo. Mantiene data-info-card para alinear filas.
 export function cardComercioNoActivo(comercio) {
   const div = document.createElement('div');
-  div.className = 'bg-white rounded-2xl shadow overflow-hidden relative text-center flex flex-col w-full';
+  div.className = 'bg-gray-50 rounded-2xl shadow-sm border border-gray-200 overflow-hidden relative text-center flex flex-col w-full';
 
   let textoTiempoEstimado = comercio.tiempoVehiculo || comercio.tiempoTexto || '';
   if (!textoTiempoEstimado && Number.isFinite(comercio.distanciaKm)) {
     const { minutos, texto } = calcularTiempoEnVehiculo(comercio.distanciaKm);
-    textoTiempoEstimado = minutos < 60 ? `a ${minutos} minutos` : `a ${texto}`;
+    textoTiempoEstimado = minutos < 60 ? `a ${Math.max(1, minutos)} minutos` : `a ${texto}`;
   }
   if (/^n\/?d$/i.test(String(textoTiempoEstimado).trim())) textoTiempoEstimado = '';
   // Corto para que quepa con el pueblo en una línea
   textoTiempoEstimado = String(textoTiempoEstimado).replace(/^a\s+/i, '').replace(/\s*minutos?/i, ' min').replace(/\s*horas?/i, ' h').replace(/\s+y\s+/i, ' ').trim();
+  if (/^0\s*min$/i.test(textoTiempoEstimado)) textoTiempoEstimado = '1 min';
+  if (!/\d/.test(textoTiempoEstimado)) textoTiempoEstimado = '';
 
   const logoUrl =
     'https://zgjaxanqfkweslkxtayt.supabase.co/storage/v1/object/public/findixi/logoNoActivo.png';
@@ -95,37 +97,37 @@ export function cardComercioNoActivo(comercio) {
 
   div.innerHTML = `
     <div class="relative flex flex-col flex-1">
-      <div class="w-full h-24 bg-gradient-to-br from-gray-100 to-gray-200"></div>
-      <span class="absolute top-2 left-2 z-30 inline-flex items-center gap-1 rounded-full border border-gray-200 bg-white/90 px-2 py-0.5 text-[11px] font-semibold text-gray-600">
+      <div class="w-full h-24 bg-[repeating-linear-gradient(135deg,#eceff1_0,#eceff1_10px,#e3e7ea_10px,#e3e7ea_20px)]"></div>
+      <span class="absolute top-2 left-2 z-30 inline-flex items-center gap-1 rounded-full border border-gray-300 bg-white px-2 py-0.5 text-[11px] font-semibold text-gray-500">
         <i class="fa-regular fa-circle-question text-[10px]"></i> Sin verificar
       </span>
 
       <div class="relative w-full flex flex-col items-center pt-10">
         <img src="${logoUrl}" alt=""
-          class="w-24 h-24 rounded-full absolute left-1/2 -top-12 transform -translate-x-1/2
-                 bg-white object-contain shadow-[0px_-17px_11px_-5px_rgba(0,_0,_0,_0.3)] border-4 border-white z-20" />
+          class="w-24 h-24 rounded-full absolute left-1/2 -top-12 -translate-x-1/2 bg-white object-contain border-4 border-gray-100 opacity-70 z-20" />
         <div class="relative w-full px-2 flex items-start justify-center">
-          <h3 class="relative z-30 text-lg font-semibold text-gray-700 leading-tight text-center"
+          <h3 class="relative z-30 text-lg font-semibold text-gray-500 leading-tight text-center"
               style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">
             ${nombreSeguro}
           </h3>
         </div>
       </div>
 
-      <div data-info-card class="px-3 pb-3 flex flex-col items-center gap-1.5 flex-1">
-        <p class="h-5 mt-1 flex items-center justify-center gap-1 text-sm font-medium whitespace-nowrap max-w-full">
-          <span class="h-5 max-w-full inline-flex items-center gap-1 text-[#3ea6c4]"><i class="fas fa-map-pin shrink-0"></i><span class="truncate">${puebloSeguro}</span></span>
-          <span data-tiempo class="h-5 ${textoTiempoEstimado ? '' : 'hidden'} inline-flex items-center gap-1 text-[#9c9c9c] whitespace-nowrap"><i class="fas fa-car text-[12px]"></i><span data-tiempo-texto>${escapeTexto(t('tiempo.aprox', { t: textoTiempoEstimado }))}</span></span>
+      <div data-info-card class="px-3 pb-3 flex flex-col items-center gap-1.5 flex-1 min-w-0">
+        <div class="h-5 mt-1 flex items-center justify-center gap-2 text-sm whitespace-nowrap max-w-full text-gray-500">
+          <span class="inline-flex items-center gap-1 min-w-0"><i class="fas fa-map-pin shrink-0"></i><span class="truncate">${puebloSeguro}</span></span>
+          <span data-tiempo class="${textoTiempoEstimado ? '' : 'hidden'} inline-flex items-center gap-1 text-gray-400"><i class="fas fa-car text-[12px]"></i><span data-tiempo-texto>${textoTiempoEstimado ? escapeTexto(t('tiempo.aprox', { t: textoTiempoEstimado })) : ''}</span></span>
         </div>
 
-        <a href="${reclamarPerfilUrl}" class="h-5 text-[12px] font-semibold text-[#1e6f86] underline leading-5">
-          ¿Es tuyo? Reclámalo
+        <a href="${reclamarPerfilUrl}" class="mt-1 w-full rounded-xl border border-dashed border-[#3ea6c4] bg-white px-2 py-1.5 leading-tight">
+          <span class="block text-[11px] text-gray-500">¿Eres el dueño?</span>
+          <span class="block text-[13px] font-bold text-[#1e6f86]">Reclama tu comercio</span>
         </a>
 
         ${
           tieneTelefono
             ? `<a href="${formatearTelefonoHref(comercio.telefono)}"
-                 class="mt-auto w-full inline-flex items-center justify-center gap-1.5 rounded-full border border-[#3ea6c4] bg-[#3ea6c4] px-2 py-1.5 text-[15px] font-semibold text-white whitespace-nowrap">
+                 class="mt-auto w-full inline-flex items-center justify-center gap-1.5 rounded-full border border-gray-300 bg-white px-2 py-1.5 text-[15px] font-semibold text-gray-600 whitespace-nowrap">
                  <i class="fa-solid fa-phone text-[13px]"></i> ${formatearTelefonoDisplay(comercio.telefono)}
                </a>`
             : '<span class="mt-auto h-[38px]"></span>'
