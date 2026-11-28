@@ -19,7 +19,10 @@ const getDiasSemana = () => ([
   t('days.saturday'),
 ]);
 const tituloHorario = document.getElementById('tituloHorario');
-const estadoHorario = document.getElementById('estadoHorario');
+const tr = (key, fallback, vars) => {
+  const v = t(key, vars);
+  return v === key ? fallback : v;
+};
 const tablaHorarios = document.getElementById('tablaHorarios');
 const seccionHorario = document.getElementById('seccionHorario');
 
@@ -87,7 +90,7 @@ async function cargarHorarios() {
     return;
   }
 
-  tituloHorario.textContent = t('perfilComercio.horarioDe', { nombre: comercio?.nombre || '' });
+  tituloHorario.textContent = tr('perfilComercio.horario', 'Horario');
 
   const horariosValidos = horarios.filter(
     (h) =>
@@ -112,63 +115,53 @@ async function cargarHorarios() {
   const abierto = resultado.abierto;
   const cierreHoy = resultado.cierreHoy;
 
-  let mensajeEstado = '';
+  // Detalle del status de hoy (siempre visible)
+  let detalle = '';
   const hoyHorario = horariosValidos.find(h => h.diaSemana === diaActual);
-  if (!abierto && hoyHorario && !hoyHorario.cerrado && hoyHorario.apertura && horaActual < hoyHorario.apertura.slice(0, 5)) {
-    mensajeEstado = t('perfilComercio.abreHoy', { hora: formato12Horas(hoyHorario.apertura.slice(0, 5)) });
-  } else if (!abierto) {
+  if (abierto) {
+    if (cierreHoy) detalle = t('perfilComercio.cierraALas', { hora: formato12Horas(cierreHoy) });
+  } else if (hoyHorario && !hoyHorario.cerrado && hoyHorario.apertura && horaActual < hoyHorario.apertura.slice(0, 5)) {
+    detalle = t('perfilComercio.abreHoy', { hora: formato12Horas(hoyHorario.apertura.slice(0, 5)) });
+  } else {
     const proximo = obtenerProximoDiaAbierto(horariosValidos, diaActual);
     if (proximo) {
-      const diaTexto = getDiasSemana()[proximo.diaSemana] || '';
+      const diaTexto = (getDiasSemana()[proximo.diaSemana] || '').toLowerCase();
       const cuando = proximo.esManana ? t('perfilComercio.manana') : diaTexto;
-      mensajeEstado = t('perfilComercio.abreDia', { dia: cuando, hora: formato12Horas(proximo.apertura) });
+      detalle = t('perfilComercio.abreDia', { dia: cuando, hora: formato12Horas(proximo.apertura) });
     }
   }
-
-  const cierreEnMenosDe2Horas =
-    abierto &&
-    cierreHoy &&
-    minutosDesdeMedianoche(cierreHoy) !== null &&
-    minutosDesdeMedianoche(horaActual) !== null &&
-    (minutosDesdeMedianoche(cierreHoy) - minutosDesdeMedianoche(horaActual) <= 120);
-
-  if (cierreEnMenosDe2Horas) {
-    mensajeEstado += (mensajeEstado ? ' • ' : '') + t('perfilComercio.cierraALas', { hora: formato12Horas(cierreHoy) });
-  }
-
-  estadoHorario.innerHTML = `
-    <p class="font-semibold text-2xl ${abierto ? 'text-green-600' : 'text-red-600'}">
-      ${abierto ? t('perfilComercio.abiertoAhora') : t('perfilComercio.cerradoAhora')}
-    </p>
-    <p class="text-sm font-normal text-gray-600">
-      ${mensajeEstado}
-    </p>
-  `;
+  const estadoTexto = abierto ? tr('perfilComercio.abiertoAhoraMin', 'Abierto ahora') : tr('perfilComercio.cerradoAhoraMin', 'Cerrado ahora');
+  const c = abierto ? 'green' : 'red';
 
   tablaHorarios.innerHTML = horariosValidos
     .map(h => {
       const esHoy = h.diaSemana === diaActual;
       const dia = getDiasSemana()[h.diaSemana];
       const cerrado = h.cerrado;
-      const horarioTexto =
-        h.apertura && h.cierre
-          ? formatearHorario(h.apertura, h.cierre, h.cerrado)
-          : t('perfilComercio.noDisponible');
+      const horarioTexto = cerrado
+        ? t('perfilComercio.cerrado')
+        : (h.apertura && h.cierre
+          ? String(formatearHorario(h.apertura, h.cierre, h.cerrado)).replace(' - ', ' – ')
+          : t('perfilComercio.noDisponible'));
 
-      const color = esHoy ? (cerrado ? 'text-white bg-red-500' : (abierto ? 'text-white bg-green-500' : 'text-white bg-red-500')) : 'text-gray-700';
-      const peso = esHoy ? 'font-[500]' : 'font-[400]';
+      if (esHoy) {
+        return `
+        <div class="rounded-xl bg-${c}-50 border border-${c}-200 px-3 py-2.5 my-1">
+          <div class="flex items-center justify-between gap-2 text-[17px] font-semibold text-${c}-800">
+            <span class="inline-flex items-center gap-2">${dia}<span class="text-[11px] font-bold uppercase tracking-wide bg-${c}-600 text-white rounded-full px-2 py-0.5">${tr('perfilComercio.hoy', 'Hoy')}</span></span>
+            <span class="text-right">${horarioTexto}</span>
+          </div>
+          <div class="mt-1.5 flex justify-center items-center gap-1.5 text-[14px] font-semibold text-${c}-700 text-center">
+            <span class="w-2 h-2 rounded-full bg-${c}-500 shrink-0"></span>${estadoTexto}${detalle ? ` · ${detalle}` : ''}
+          </div>
+        </div>`;
+      }
 
       return `
-        <div class="grid grid-cols-4 items-center text-[18px] ${color} ${peso} mb-2 rounded px-2 py-1">
-          <div class="text-left">${dia}:</div>
-          ${cerrado
-            ? `<div class="col-span-3 text-center">${t('perfilComercio.cerrado')}</div>`
-            : `
-              <div class="col-span-3 text-center sm:text-left">${horarioTexto}</div>
-            `
-          }
-        </div>
-      `;
+        <div class="flex items-center justify-between gap-2 px-3 py-2 text-[17px] border-b border-gray-100 last:border-0">
+          <span class="text-[#424242]">${dia}</span>
+          <span class="text-right ${cerrado ? 'text-gray-400' : 'text-[#424242]'}">${horarioTexto}</span>
+        </div>`;
     })
     .join('');
 }

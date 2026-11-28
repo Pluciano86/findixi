@@ -18,17 +18,23 @@ const getDiasSemana = () => ([
   t('days.saturday'),
 ]);
 
-const iconoEl = document.querySelector('#estadoHorarioContainer i');
-const textoEl = document.querySelector('#estadoHorarioContainer p');
-const subtituloEl = document.createElement('p');
-subtituloEl.className = 'text-xs text-gray-500 font-light';
-const estadoHorarioContainer = document.getElementById('estadoHorarioContainer');
-if (textoEl) {
-  textoEl.insertAdjacentElement('afterend', subtituloEl);
-}
+const estadoBtn = document.getElementById('estadoPrincipal');
+const estadoTextoEl = document.querySelector('#estadoPrincipalTexto span');
+const estadoTextoWrap = document.getElementById('estadoPrincipalTexto');
+const estadoDetalleEl = document.getElementById('estadoPrincipalDetalle');
+
+const tr = (key, fallback, vars) => {
+  const v = t(key, vars);
+  return v === key ? fallback : v;
+};
+
+// Al tocar el status, baja al horario semanal
+estadoBtn?.addEventListener('click', () => {
+  document.getElementById('seccionHorario')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
 
 async function verificarHorario() {
-  if (!iconoEl || !textoEl) return;
+  if (!estadoBtn || !estadoTextoEl) return;
   const hoy = new Date();
   const diaSemana = hoy.getDay();
   const horaActual = hoy.toTimeString().slice(0, 5);
@@ -48,53 +54,40 @@ async function verificarHorario() {
       h.diaSemana <= 6
   );
 
-  if (!Array.isArray(horariosValidos) || !horariosValidos.length || horaMinutos === null) {
-    estadoHorarioContainer?.classList.add('hidden');
+  if (!horariosValidos.length || horaMinutos === null) {
+    estadoBtn.classList.add('hidden');
     return;
   }
 
-  estadoHorarioContainer?.classList.remove('hidden');
+  estadoBtn.classList.remove('hidden');
   const hoyHorario = horariosValidos.find((h) => h.diaSemana === diaSemana);
   const estado = evaluarHorarioActual(horariosValidos, diaSemana, horaActual);
   const abierto = estado.abierto;
-  const cierre = estado.cierreHoy;
+  let detalle = '';
 
-  // Resultado visual
   if (abierto) {
-    iconoEl.className = 'fa-regular fa-clock text-green-500 text-4xl slow-spin';
-    iconoEl.style.webkitTextStroke = '1.2px currentColor';
-    textoEl.textContent = t('perfilComercio.abiertoAhora');
-    textoEl.className = 'text-sm text-green-600 font-light';
-
-    const minutosCierre = minutosDesdeMedianoche(cierre);
-    const diferencia = (minutosCierre >= horaMinutos)
-      ? minutosCierre - horaMinutos
-      : 1440 - horaMinutos + minutosCierre; // por si cruza medianoche
-
-    if (diferencia <= 120) {
-      subtituloEl.innerHTML = `${t('perfilComercio.cierraALasLabel')}<br><span class="text-sm">${formato12Horas(cierre)}</span>`;
-    } else {
-      subtituloEl.textContent = '';
-    }
+    if (estado.cierreHoy) detalle = t('perfilComercio.cierraALas', { hora: formato12Horas(estado.cierreHoy) });
+  } else if (
+    hoyHorario && !hoyHorario.cerrado && hoyHorario.apertura &&
+    horaMinutos < minutosDesdeMedianoche(hoyHorario.apertura.slice(0, 5))
+  ) {
+    detalle = t('perfilComercio.abreHoy', { hora: formato12Horas(hoyHorario.apertura.slice(0, 5)) });
   } else {
-    iconoEl.className = 'fa-regular fa-clock text-red-500 text-4xl';
-    iconoEl.style.webkitTextStroke = '1.2px currentColor';
-    textoEl.textContent = t('perfilComercio.cerradoAhora');
-    textoEl.className = 'text-sm text-red-600 font-medium';
-
-    // ¿Abre más tarde hoy?
-    if (hoyHorario && !hoyHorario.cerrado && hoyHorario.apertura && horaMinutos < minutosDesdeMedianoche(hoyHorario.apertura.slice(0, 5))) {
-      subtituloEl.innerHTML = `${t('perfilComercio.abreHoyLabel')}<br><span class="text-sm ">${formato12Horas(hoyHorario.apertura.slice(0, 5))}</span>`;
-    } else {
-      const proximo = obtenerProximoDiaAbierto(horariosValidos, diaSemana);
-      if (proximo) {
-        const diaTexto = getDiasSemana()[proximo.diaSemana] || '';
-        const cuando = proximo.esManana ? t('perfilComercio.manana') : diaTexto;
-        subtituloEl.innerHTML = `${t('perfilComercio.abreDiaLabel', { dia: cuando })}<br><span class="text-sm">${formato12Horas(proximo.apertura)}</span>`;
-      } else {
-        subtituloEl.textContent = '';
-      }
+    const proximo = obtenerProximoDiaAbierto(horariosValidos, diaSemana);
+    if (proximo) {
+      const diaTexto = (getDiasSemana()[proximo.diaSemana] || '').toLowerCase();
+      const cuando = proximo.esManana ? t('perfilComercio.manana') : diaTexto;
+      detalle = t('perfilComercio.abreDia', { dia: cuando, hora: formato12Horas(proximo.apertura) });
     }
+  }
+
+  estadoTextoEl.textContent = abierto ? t('perfilComercio.abiertoAhora') : t('perfilComercio.cerradoAhora');
+  estadoTextoWrap.classList.toggle('text-green-600', abierto);
+  estadoTextoWrap.classList.toggle('text-red-600', !abierto);
+  if (estadoDetalleEl) {
+    estadoDetalleEl.innerHTML = detalle
+      ? `${detalle} <i class="fas fa-chevron-down text-[11px]"></i>`
+      : `${tr('perfilComercio.verHorario', 'Ver horario')} <i class="fas fa-chevron-down text-[11px]"></i>`;
   }
 }
 

@@ -167,33 +167,29 @@
   </div>
 </div>
 
-<section class="relative h-[120px] sm:h-[140px] flex items-center justify-center pb-16">
-  
-  <button id="btnFavorito" class="absolute left-4 top-1 flex flex-col items-center text-gray-600 text-sm">
-    <i class="far fa-heart text-5xl mb-1"></i>
-    <span class="text-sm font-medium" data-i18n="perfilComercio.favorito">Favorito</span>
-  </button>
-
-  <div class="w-[180px] h-[180px] shadow-[0px_-21px_23px_-7px_rgba(0,_0,_0,_0.3)] bg-white rounded-full z-10 overflow-hidden">
+<section id="logoSeccion" class="relative z-10 flex justify-start pl-9" style="margin-top:-110px">
+  <div class="w-[176px] h-[176px] shadow-[0px_-21px_23px_-7px_rgba(0,_0,_0,_0.3)] bg-white rounded-full overflow-hidden">
     <img id="logoComercio" src="" alt="Logo" class="w-full h-full object-contain">
   </div>
 
-  <div id="estadoHorarioContainer" class="absolute right-4 top-3 text-center">
-    <i id="iconoHorario" class="fa-regular fa-clock text-red-500 text-3xl" style="-webkit-text-stroke: 1.2px currentColor;"></i>
-    <p id="textoHorario" class="text-sm text-red-600 font-medium" data-i18n="perfilComercio.cerradoAhora">Cerrado Ahora</p>
-  </div>
+  <button id="btnFavorito" type="button" class="absolute right-3 bottom-[34px] z-20 inline-flex items-center gap-1.5 rounded-full bg-white border border-[#d7edf3] shadow-sm px-3 py-2 whitespace-nowrap">
+    <i class="far fa-heart text-[16px] text-[#1e6f86]"></i>
+    <span class="text-[13px] font-semibold text-[#1e6f86]">Añadir a Favoritos</span>
+  </button>
 </section>
   
 
   <section class="px-2 text-center">
-    <h2 id="nombreComercio" class="text-2xl text-[#424242] text-3xl mt-2 font-semibold mb-2">Nombre del Comercio</h2>
-    <p id="nombreSucursal" class="text-xl text-gray-500 font-medium mt-[-10px] mt-4 mb-2"></p>
+    <h2 id="nombreComercio" class="text-[28px] leading-tight text-[#424242] font-semibold px-4 mt-2">Nombre del Comercio</h2>
+    <p id="nombreSucursal" class="text-lg text-gray-500 font-medium leading-tight"></p>
+    <p id="categoriaMunicipio" class="text-[17px] text-gray-500 font-medium mt-0.5"></p>
 
-    <a href="tel:7870000000" id="telefonoComercio" class="inline-flex items-center justify-center gap-2 text-white text-3xl font-semibold
-               bg-red-600 rounded-full px-12 py-[6px] mb-2 shadow hover:bg-red-700 transition 
-               mx-auto mt-2 max-w-[100%]">
-      <i class="fas fa-phone text-2x1"></i> 787-000-0000
-    </a>
+    <button id="estadoPrincipal" type="button" class="hidden mx-auto mt-2.5 flex flex-col items-center leading-tight">
+      <span id="estadoPrincipalTexto" class="inline-flex items-center gap-2 text-[24px] font-bold text-green-600">
+        <i class="far fa-clock"></i><span></span>
+      </span>
+      <span id="estadoPrincipalDetalle" class="mt-1 inline-flex items-center gap-1 text-[15px] text-gray-500 font-medium"></span>
+    </button>
 
     <div id="tiendaOnlineInfo" class="hidden mt-1 mb-3">
       <p class="text-lg text-[#424242] font-semibold leading-none">Tienda Online</p>
@@ -209,31 +205,33 @@
       </a>
     </div>
 
-    <div id="tiendaFisicaInfo" class="hidden">
-      <p class="text-lg text-[#424242] font-semibold mt-2 leading-none">Tienda Física</p>
+    <div id="tiendaFisicaInfo" class="hidden mt-3.5">
+      <p id="labelTiendaFisica" class="hidden text-lg text-[#424242] font-semibold leading-none mb-2">Tienda Física</p>
 
-      <div id="direccionComercio" class="flex items-center gap-2 text-[#3ea6c4] font-medium text-xl mt-3 leading-none mx-auto w-fit mb-2">
+      <div id="direccionComercio" class="flex items-center justify-center gap-2 text-[#3ea6c4] font-medium text-[18px] leading-tight mx-auto px-4">
         <i class="fas fa-map-pin"></i>
         <span id="textoDireccion"></span>
       </div>
 
-      <p id="tiempoVehiculo" class="text-[#9c9c9c] text-xl font-medium mb-4">
-        <i class="fas fa-car"></i> <span data-i18n="perfilComercio.cargandoDistancia">Cargando distancia...</span>
-      </p>
+      <p id="tiempoVehiculo" class="hidden text-[#9c9c9c] text-[17px] font-medium mt-1.5"></p>
+    </div>
 
-      <div id="mapasContainer" class="flex justify-center gap-4 mb-6">
-        <a id="btnGoogleMaps" href="#" target="_blank">
+    <div class="px-4 mt-3 mb-3.5 flex flex-col items-center gap-3">
+      <a href="tel:7870000000" id="telefonoComercio" class="hidden inline-flex items-center justify-center gap-2 h-11 px-8 rounded-full bg-[#3ea6c4] text-white text-[20px] font-semibold shadow-[0px_9px_12px_-7px_rgba(0,_0,_0,_0.3)] whitespace-nowrap"></a>
+
+      <div id="mapasContainer" class="hidden flex justify-center gap-4">
+        <a id="btnGoogleMaps" href="#" target="_blank" rel="noopener">
           <img src="https://zgjaxanqfkweslkxtayt.supabase.co/storage/v1/object/public/galeriacomercios//google%20map.jpg"
                alt="Google Maps" class="shadow-[0px_9px_12px_-7px_rgba(0,_0,_0,_0.3)] rounded-full h-10">
         </a>
-        <a id="btnWaze" href="#" target="_blank">
+        <a id="btnWaze" href="#" target="_blank" rel="noopener">
           <img src="https://zgjaxanqfkweslkxtayt.supabase.co/storage/v1/object/public/galeriacomercios//waze.jpg"
                alt="Waze" class="shadow-[0px_9px_12px_-7px_rgba(0,_0,_0,_0.3)] rounded-full h-10">
         </a>
       </div>
     </div>
 
-<div id="redesSocialesContainer" class="flex justify-center gap-3 mb-6">
+<div id="redesSocialesContainer" class="flex justify-center gap-3 mb-5">
   <a href="#" id="linkFacebook" class="w-10 h-10">
     <img src="https://zgjaxanqfkweslkxtayt.supabase.co/storage/v1/object/public/galeriacomercios//logoFacebook.png" alt="Facebook">
   </a>
@@ -340,13 +338,11 @@
 
 
 <section id="seccionDescripcion" class="px-6 md:px-10 mt-6">
-  <div class="bg-white rounded-lg shadow-sm p-5">
-    <p id="descripcionTexto" class="text-sm text-justify overflow-hidden line-clamp-5 transition-all duration-500 ease-in-out"></p>
-    <div class="text-center mt-3">
-      <button id="toggleDescripcion" class="text-lg text-gray-500 font-medium underline" data-i18n="perfilComercio.verInfo">
-        Ver toda la información
-      </button>
-    </div>
+  <div class="bg-white rounded-2xl shadow-sm px-5 py-5 text-left">
+    <h2 id="tituloDescripcion" class="text-[20px] font-semibold text-[#424242] mb-3 text-center"></h2>
+    <p id="descripcionDestacada" class="text-[19px] leading-snug text-[#1e6f86] italic" style="border-left:4px solid #3ea6c4;padding-left:12px;font-family:Georgia,'Times New Roman',serif"></p>
+    <p id="descripcionTexto" class="mt-3 text-[15px] leading-relaxed text-gray-600 line-clamp-3"></p>
+    <button id="toggleDescripcion" type="button" class="hidden mt-2 inline-flex items-center gap-1 text-[15px] font-semibold text-[#3ea6c4]"></button>
   </div>
 </section>
 
@@ -503,24 +499,17 @@
 </div>
 
 
-<section id="seccionHorario" class="px-4 py-6 flex justify-center">
-  <div class="bg-white rounded-lg shadow-sm p-6 w-full max-w-md">
-    <h2 id="tituloHorario" class="text-center text-xl font-semibold mb-1 text-[#424242]" data-i18n="perfilComercio.horarioDeNombre">
-      Horario de Nombre
-    </h2>
-    <p id="estadoHorario" class="text-center text-xl font-semibold mb-4 text-green-600" data-i18n="perfilComercio.abiertoAhora">
-      Abierto Ahora
-    </p>
-    <div id="tablaHorarios" class="w-full">
-    </div>
+<section id="seccionHorario" class="px-4 py-6 flex justify-center scroll-mt-24">
+  <div class="bg-white rounded-2xl shadow-sm px-5 py-5 w-full max-w-md">
+    <h2 id="tituloHorario" class="text-center text-[20px] font-semibold mb-3 text-[#424242]">Horario</h2>
+    <div id="tablaHorarios" class="w-full"></div>
   </div>
 </section>
 
 <section id="seccionAmenidades" class="px-6 md:px-10 mt-6">
-  <div class="bg-white rounded-lg shadow-sm p-6">
-    <h2 id="tituloAmenidades" class="text-center text-xl font-semibold mb-4 text-[#424242]" data-i18n="perfilComercio.amenidades">[Nombre] cuenta con:</h2>
-    <div id="contenedorAmenidades" class="grid grid-cols-3 gap-4 md:grid-cols-4 lg:grid-cols-5 text-center">
-    </div>
+  <div class="bg-white rounded-2xl shadow-sm px-4 py-5">
+    <h2 id="tituloAmenidades" class="text-center text-[20px] font-semibold mb-4 text-[#424242]">Cuenta con</h2>
+    <div id="contenedorAmenidades" class="grid grid-cols-4 gap-x-2 gap-y-4"></div>
   </div>
 </section>
 

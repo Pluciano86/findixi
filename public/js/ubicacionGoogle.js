@@ -58,8 +58,8 @@ export async function mostrarTiempoIndividual(id) {
       }
     }
 
-    if (tiempoEl) {
-      tiempoEl.innerHTML = `<i class="fas fa-car"></i> ${texto}`;
+    if (tiempoEl && texto !== 'N/D') {
+      tiempoEl.innerHTML = `<i class="fas fa-car"></i> ${tiempoAprox(texto)}`;
     }
   }, (err) => {
     console.error('Error obteniendo ubicación del usuario:', err.message);
@@ -73,4 +73,14 @@ function calcularDistanciaFallback(lat1, lon1, lat2, lon2) {
   const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(dLon / 2) ** 2;
   const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
   return 6371 * c;
+}
+
+// "a 6 minutos" -> "a 6 min aprox" (en español)
+export function tiempoAprox(texto) {
+  const t = String(texto || '').trim();
+  if (!t || /^n\/?d$/i.test(t)) return '';
+  const lang = (localStorage.getItem('lang') || document.documentElement.lang || 'es').slice(0, 2);
+  if (lang !== 'es') return t;
+  const corto = t.replace(/^a\s+/i, '').replace(/\s*minutos?/i, ' min').replace(/\s*horas?/i, ' h').replace(/\s+y\s+/i, ' ').trim();
+  return `a ${corto} aprox`;
 }

@@ -1,5 +1,6 @@
 import { supabase } from '../shared/supabaseClient.js';
 import { formatTiempo } from '../shared/osrmClient.js';
+import { tiempoAprox } from './ubicacionGoogle.js';
 import { formatearTelefonoDisplay, formatearTelefonoHref } from '../shared/utils.js';
 import { calcularTiemposParaLista } from './calcularTiemposParaLista.js';
 import { mostrarCercanosComida } from './cercanosComida.js';
@@ -1491,6 +1492,20 @@ export async function obtenerComercioPorID(idComercio) {
   if (data.nombreSucursal) {
     document.getElementById('nombreSucursal').textContent = data.nombreSucursal;
   }
+
+  // "Categoría – Municipio" debajo del nombre
+  void (async () => {
+    const catMunEl = document.getElementById('categoriaMunicipio');
+    if (!catMunEl) return;
+    const idsCat = (data.ComercioCategorias || []).map((c) => c.idCategoria).filter((v) => v != null);
+    let categoriaNombre = '';
+    if (idsCat.length) {
+      const { data: cats } = await supabase.from('Categorias').select('id, nombre').in('id', idsCat);
+      const primera = idsCat.map((id) => (cats || []).find((c) => c.id === id)).find(Boolean);
+      categoriaNombre = primera?.nombre || '';
+    }
+    catMunEl.textContent = [categoriaNombre, data.municipio].filter(Boolean).join(' – ');
+  })();
   const tiendaOnlineInfoEl = document.getElementById('tiendaOnlineInfo');
   const tiendaOnlineWebEl = document.getElementById('tiendaOnlineWeb');
   const tiendaOnlineWebTextEl = document.getElementById('tiendaOnlineWebText');
@@ -1526,6 +1541,9 @@ export async function obtenerComercioPorID(idComercio) {
   const direccionTexto = String(data.direccion || '').trim();
   const direccionEl = document.getElementById('direccionComercio');
   const textoDireccionEl = document.getElementById('textoDireccion');
+  // "Tienda Física" solo tiene sentido cuando el comercio también vende en línea
+  document.getElementById('labelTiendaFisica')?.classList.toggle('hidden', !(storeMode.tiendaFisica && storeMode.tiendaOnline));
+
   if (storeMode.tiendaFisica) {
     tiendaFisicaInfoEl?.classList.remove('hidden');
     if (textoDireccionEl) textoDireccionEl.textContent = direccionTexto || 'Dirección no disponible';
@@ -1543,7 +1561,8 @@ export async function obtenerComercioPorID(idComercio) {
   if (!esJangueo && data.telefono) {
     const telefonoDisplay = formatearTelefonoDisplay(data.telefono);
     const telefonoHref = formatearTelefonoHref(data.telefono);
-    telefonoElemento.innerHTML = `<i class="fa-solid fa-phone text-xl"></i> ${telefonoDisplay}`;
+    telefonoElemento.innerHTML = `<i class="fa-solid fa-phone text-[17px]"></i> ${telefonoDisplay}`;
+    telefonoElemento.classList.remove('hidden');
     if (telefonoHref) {
       telefonoElemento.href = telefonoHref;
       bindTrackedAnchor(telefonoElemento, {
@@ -1651,17 +1670,23 @@ export async function obtenerComercioPorID(idComercio) {
 
   const mapasContainer = document.getElementById('mapasContainer');
   const tiempoVehiculoEl = document.getElementById('tiempoVehiculo');
-  if (storeMode.tiendaFisica && latUsuario && lonUsuario && data.latitud && data.longitud) {
+  // Maps y Waze salen siempre que haya coordenadas; el tiempo solo con la ubicación de la persona
+  if (storeMode.tiendaFisica && data.latitud && data.longitud) {
     tiendaFisicaInfoEl?.classList.remove('hidden');
     mapasContainer?.classList.remove('hidden');
-    tiempoVehiculoEl?.classList.remove('hidden');
-    const [conTiempo] = await calcularTiemposParaLista([data], {
-      lat: latUsuario,
-      lon: lonUsuario
-    });
 
-    if (conTiempo?.tiempoVehiculo) {
-      tiempoVehiculoEl.innerHTML = `<i class="fas fa-car"></i> ${conTiempo.tiempoVehiculo}`;
+    if (latUsuario && lonUsuario) {
+      const [conTiempo] = await calcularTiemposParaLista([data], {
+        lat: latUsuario,
+        lon: lonUsuario
+      });
+      const textoTiempo = tiempoAprox(conTiempo?.tiempoVehiculo);
+      if (textoTiempo) {
+        tiempoVehiculoEl.innerHTML = `<i class="fas fa-car"></i> ${textoTiempo}`;
+        tiempoVehiculoEl.classList.remove('hidden');
+      } else {
+        tiempoVehiculoEl?.classList.add('hidden');
+      }
     } else {
       tiempoVehiculoEl?.classList.add('hidden');
     }
@@ -1743,5 +1768,6 @@ navigator.geolocation.getCurrentPosition(
 window.addEventListener('lang:changed', () => {
   if (!comercioActual || comercioActual.minutosCrudos == null) return;
   const tiempo = formatTiempo(comercioActual.minutosCrudos * 60);
-  document.getElementById('tiempoVehiculo').innerHTML = `<i class="fas fa-car"></i> ${tiempo}`;
+  const textoTiempo = tiempoAprox(tiempo);
+  if (textoTiempo) document.getElementById('tiempoVehiculo').innerHTML = `<i class="fas fa-car"></i> ${textoTiempo}`;
 });

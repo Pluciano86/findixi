@@ -1,6 +1,6 @@
 // js/amenidades.js
 import { supabase } from '../shared/supabaseClient.js';
-import { t } from './i18n.js';
+import { t, getLang } from './i18n.js';
 
 const idComercio = new URLSearchParams(window.location.search).get('id');
 
@@ -29,7 +29,31 @@ const AMENIDAD_KEY_BY_ES = {
   'Vista al Mar': 'amenidad.vistaMar',
 };
 
+// Nombres cortos (español) para que quepan en la cuadrícula de 4
+const AMENIDAD_CORTA_ES = {
+  'Estacionamiento': 'Parking',
+  'Aire Acondicionado': 'A/C',
+  'Pet Friendly': 'Mascotas',
+  'Servicio de Mesa': 'Servicio a la mesa',
+  'Cervezas Artesanales': 'Cerveza artesanal',
+  'Área al Aire Libre': 'Al aire libre',
+  'Area al Aire Libre': 'Al aire libre',
+  'Área para Niños': 'Área de niños',
+  'Area para Ninos': 'Área de niños',
+  'Area para Niños': 'Área de niños',
+  'Música en Vivo': 'Música en vivo',
+  'Musica en Vivo': 'Música en vivo',
+  'Eventos Privados': 'Eventos privados',
+  'Vista al Mar': 'Vista al mar',
+};
+
+const tr = (key, fallback, vars) => {
+  const v = t(key, vars);
+  return v === key ? fallback : v;
+};
+
 function traducirAmenidad(nombre) {
+  if (getLang() === 'es' && AMENIDAD_CORTA_ES[nombre]) return AMENIDAD_CORTA_ES[nombre];
   const key = AMENIDAD_KEY_BY_ES[nombre];
   if (!key) return nombre;
   return t(key);
@@ -47,9 +71,7 @@ async function cargarAmenidades() {
     .eq('id', idComercio)
     .single();
 
-  if (comercio?.nombre) {
-    titulo.textContent = t('perfilComercio.amenidadesNombre', { nombre: comercio.nombre });
-  }
+  titulo.textContent = tr('perfilComercio.cuentaCon', 'Cuenta con');
 
   const { data: relaciones, error } = await supabase
     .from('comercioAmenidades')
@@ -87,17 +109,26 @@ async function cargarAmenidades() {
   }
 
   seccionAmenidades?.classList.remove('hidden');
-  contenedor.innerHTML = '';
-  amenidades.forEach(amenidad => {
-  const div = document.createElement('div');
-  div.innerHTML = `
-    <div class="flex flex-col items-center gap-2 text-medium">
-      <i class="${amenidad.icono} text-xl md:text-xl" style="color: #3ea6c4;"></i>
-      <span>${traducirAmenidad(amenidad.nombre)}</span>
+  // Iconos en círculos de 4 en 4; si son más de 8, se ven 7 y un "+N Ver más"
+  const visibles = amenidades.length > 8 ? 7 : amenidades.length;
+  const extra = amenidades.length - visibles;
+  contenedor.innerHTML = amenidades.map((amenidad, i) => `
+    <div class="flex flex-col items-center ${i >= visibles ? 'amenidad-extra hidden' : ''}">
+      <div class="w-12 h-12 rounded-full bg-[#f4f9fb] border border-[#d7edf3] flex items-center justify-center">
+        <i class="${amenidad.icono} text-[19px]" style="color: #3ea6c4;"></i>
+      </div>
+      <span class="mt-1.5 text-[12.5px] leading-tight text-center text-[#424242]">${traducirAmenidad(amenidad.nombre)}</span>
     </div>
-  `;
-  contenedor.appendChild(div);
-});
+  `).join('') + (extra > 0 ? `
+    <button type="button" id="btnMasAmenidades" class="flex flex-col items-center">
+      <div class="w-12 h-12 rounded-full bg-[#3ea6c4] text-white flex items-center justify-center text-[16px] font-bold">+${extra}</div>
+      <span class="mt-1.5 text-[12.5px] font-semibold text-[#3ea6c4]">${tr('perfilComercio.verMas', 'Ver más')}</span>
+    </button>` : '');
+
+  document.getElementById('btnMasAmenidades')?.addEventListener('click', (e) => {
+    contenedor.querySelectorAll('.amenidad-extra').forEach((el) => el.classList.remove('hidden'));
+    e.currentTarget.remove();
+  });
 }
 
 document.addEventListener('DOMContentLoaded', cargarAmenidades);

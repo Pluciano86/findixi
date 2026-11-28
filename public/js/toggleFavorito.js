@@ -105,15 +105,21 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   function actualizarUI() {
     if (!icono || !texto) return;
+    const tr = (key, fallback) => {
+      const v = t(key);
+      return v === key ? fallback : v;
+    };
 
     if (esFavorito) {
-      icono.className = 'fas fa-heart text-5xl mb-1 text-red-600 animate-bounce';
-      texto.textContent = t('perfilComercio.miFavorito');
-      texto.classList.add('text-red-600');
+      icono.className = 'fas fa-heart text-[16px] text-red-600';
+      texto.textContent = tr('perfilComercio.miFavoritoCorto', 'Mi Favorito');
+      texto.className = 'text-[13px] font-semibold text-red-600';
+      btn.classList.replace('border-[#d7edf3]', 'border-red-200');
     } else {
-      icono.className = 'far fa-heart text-5xl mb-1 text-gray-600';
-      texto.innerHTML = `${t('perfilComercio.addFavoritoLine1')}<br>${t('perfilComercio.addFavoritoLine2')}`;
-      texto.classList.remove('text-red-600');
+      icono.className = 'far fa-heart text-[16px] text-[#1e6f86]';
+      texto.textContent = tr('perfilComercio.addFavorito', 'Añadir a Favoritos');
+      texto.className = 'text-[13px] font-semibold text-[#1e6f86]';
+      btn.classList.replace('border-red-200', 'border-[#d7edf3]');
     }
   }
 
