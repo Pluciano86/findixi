@@ -1215,19 +1215,38 @@ function elegirCategoria(id) {
 function abrirHojaCategorias() {
   document.getElementById('hojaCategoriasEventos')?.remove();
   const actual = String(filtroCategoria.value || '');
+  const conteo = {};
+  eventos.forEach((e) => { if (e.categoria != null) conteo[e.categoria] = (conteo[e.categoria] || 0) + 1; });
+
+  // Misma lista vertical que en lugares y comercios
+  const fila = (id, nombre, icono, cantidad) => {
+    const activo = id === actual;
+    return `
+      <button type="button" data-cat="${id}" class="w-full flex items-center gap-3 px-3 py-3 rounded-xl text-left text-[16px] font-medium"
+        style="background:${activo ? '#f4f9fb' : 'transparent'};color:${activo ? '#1e6f86' : '#374151'}">
+        <span class="w-9 h-9 rounded-full flex items-center justify-center shrink-0" style="background:#f4f9fb;color:#1e6f86">
+          <i class="fas ${icono || 'fa-border-all'}" aria-hidden="true"></i>
+        </span>
+        <span class="flex-1">${nombre}</span>
+        <span class="text-sm text-gray-400">${cantidad}</span>
+        ${activo ? '<i class="fa-solid fa-check text-[#3ea6c4]" aria-hidden="true"></i>' : ''}
+      </button>`;
+  };
+
   const hoja = document.createElement('div');
   hoja.id = 'hojaCategoriasEventos';
-  hoja.className = 'fixed inset-0 z-[9999] flex items-end justify-center bg-black/40';
+  hoja.className = 'fixed inset-0 z-[100] flex items-end justify-center';
+  hoja.style.background = 'rgba(0,0,0,.45)';
   hoja.innerHTML = `
-    <div class="w-full max-w-md bg-white rounded-t-3xl p-5 pb-8 max-h-[75vh] overflow-y-auto">
-      <div class="flex items-center justify-between mb-4">
-        <h3 class="text-lg font-semibold text-[#424242]">Categorías</h3>
-        <button type="button" data-cerrar class="w-9 h-9 rounded-full bg-gray-100 text-gray-500"><i class="fas fa-xmark"></i></button>
+    <div class="w-full max-w-md bg-white rounded-t-3xl shadow-xl p-4 pb-6 max-h-[75vh] overflow-y-auto" role="dialog" aria-modal="true">
+      <div class="flex items-center justify-between mb-2">
+        <h2 class="text-lg font-semibold text-gray-900">Categorías</h2>
+        <button type="button" data-cerrar class="w-9 h-9 rounded-full bg-gray-100 text-gray-600 flex items-center justify-center" aria-label="Cerrar">
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+        </button>
       </div>
-      <div class="flex flex-wrap gap-2">
-        ${chipCategoriaHtml('', 'Todas', '', !actual)}
-        ${categoriasConEventos().map((id) => chipCategoriaHtml(id, categorias[id].nombre, categorias[id].icono, id === actual)).join('')}
-      </div>
+      ${fila('', 'Todas', 'fa-border-all', eventos.length)}
+      ${categoriasConEventos().map((id) => fila(id, categorias[id].nombre, categorias[id].icono, conteo[id] || 0)).join('')}
     </div>`;
   hoja.addEventListener('click', (e) => {
     if (e.target === hoja || e.target.closest('[data-cerrar]')) { hoja.remove(); return; }
