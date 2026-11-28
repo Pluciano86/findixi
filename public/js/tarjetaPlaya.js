@@ -54,7 +54,7 @@ function icono(clase, color) {
 
 function chip(act, estado = "neutro", motivo = "") {
   const e = ESTILO[estado] || ESTILO.neutro;
-  const c = el("span", "chip-actividad inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[13px] font-semibold leading-tight");
+  const c = el("span", "chip-actividad inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[13px] font-semibold leading-tight shrink-0 whitespace-nowrap");
   c.style.background = e.fondo;
   c.style.borderColor = e.borde;
   c.style.color = e.texto;
@@ -118,7 +118,7 @@ export function crearTarjetaPlaya(playa, { favorito = false } = {}) {
   }
 
   // Se llena con pintarEstadoTarjeta(): solo lo que se puede recomendar ahora
-  cuerpo.appendChild(el("div", "actividades flex flex-wrap justify-center gap-1.5 min-h-[28px]"));
+  cuerpo.appendChild(el("div", "actividades w-full flex flex-nowrap justify-center gap-1.5 min-h-[28px] overflow-hidden"));
 
   cuerpo.appendChild(el("div", "icon-transporte mt-auto pt-1 text-sm text-[#9c9c9c] flex justify-center"));
   card.appendChild(cuerpo);
@@ -127,6 +127,31 @@ export function crearTarjetaPlaya(playa, { favorito = false } = {}) {
     if (playa?.id != null) window.location.href = `perfilPlaya.html?id=${playa.id}`;
   });
   return card;
+}
+
+// Mantiene las actividades en una sola línea: las que no caben se resumen en "+N"
+function ajustarUnaLinea(wrap, intento = 0) {
+  if (!wrap.isConnected || wrap.clientWidth === 0) {
+    if (intento < 10) requestAnimationFrame(() => ajustarUnaLinea(wrap, intento + 1));
+    return;
+  }
+  const cabe = () => wrap.scrollWidth <= wrap.clientWidth + 1;
+  if (cabe()) return;
+  const chips = [...wrap.querySelectorAll(".chip-actividad")];
+  const mas = el("span", "chip-mas inline-flex items-center rounded-full border px-2.5 py-1 text-[13px] font-semibold leading-tight shrink-0");
+  mas.style.background = ESTILO.neutro.fondo;
+  mas.style.borderColor = ESTILO.neutro.borde;
+  mas.style.color = ESTILO.neutro.texto;
+  wrap.appendChild(mas);
+  const escondidas = [];
+  while (chips.length > 1) {
+    const ultimo = chips.pop();
+    escondidas.unshift(ultimo.textContent.trim());
+    ultimo.remove();
+    mas.textContent = `+${escondidas.length}`;
+    mas.title = escondidas.join(", ");
+    if (cabe()) break;
+  }
 }
 
 /**
@@ -177,6 +202,7 @@ export function pintarEstadoTarjeta(card, playa, datos) {
       .sort((x, y) => (x.estado === "buena" ? 0 : 1) - (y.estado === "buena" ? 0 : 1));
     if (recomendables.length) {
       wrap.replaceChildren(...recomendables.map((v) => chip(v.act, v.estado, t(`estadoPlaya.${v.motivo}`))));
+      ajustarUnaLinea(wrap);
     } else {
       const noche = tiempo && !tiempo.deDia;
       const nota = el("span", "inline-flex items-center gap-1 text-[13px] font-medium text-gray-500");
