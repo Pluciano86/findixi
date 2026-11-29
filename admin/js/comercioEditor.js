@@ -1,21 +1,36 @@
-// Editor nuevo de comercio (admin): pestañas, un solo botón de guardar y aviso de cambios sin guardar.
-// Guarda en las mismas tablas que el formulario viejo (Comercios, ComercioCategorias, ComercioSubcategorias, Horarios).
+// Editor de comercio (admin): pestañas, un solo botón de guardar y aviso de cambios sin guardar.
+// Guarda en las mismas tablas que el formulario viejo. Las fotos, el plan, el menú web y las sucursales se guardan al instante.
 import { supabase } from '../shared/supabaseClient.js';
+import { getAppBaseUrl } from '../shared/runtimeConfig.js';
 
 const $ = (id) => document.getElementById(id);
 const id = Number(new URLSearchParams(location.search).get('id'));
 const DIAS = [1, 2, 3, 4, 5, 6, 0];
 const NOMBRE_DIA = { 0: 'Domingo', 1: 'Lunes', 2: 'Martes', 3: 'Miércoles', 4: 'Jueves', 5: 'Viernes', 6: 'Sábado' };
-const CAMPOS = ['nombre', 'telefono', 'whatsapp', 'descripcion', 'facebook', 'instagram', 'tiktok', 'webpage', 'direccion', 'idMunicipio', 'latitud', 'longitud', 'tiendaFisica', 'tiendaOnline'];
+const CAMPOS = ['nombre', 'nombreSucursal', 'telefono', 'whatsapp', 'descripcion', 'facebook', 'instagram', 'tiktok', 'webpage',
+  'direccion', 'idMunicipio', 'latitud', 'longitud', 'tiendaFisica', 'tiendaOnline', 'colorPrimario', 'colorSecundario', 'activo', 'estado_listing'];
+const BUCKET = 'galeriacomercios';
+const LOGO_VACIO = 'https://zgjaxanqfkweslkxtayt.supabase.co/storage/v1/object/public/findixi/logoNoActivo.png';
+const BASE_PUBLICA = 'https://test.findixi.com';
 
-let original = null;   // copia de lo que hay en la base de datos
+let original = null;   // lo que hay en la base de datos
 let actual = null;     // lo que está en pantalla
-let catalogo = { categorias: [], subcategorias: [], municipios: [] };
+let info = {};         // fila completa del comercio
+let catalogo = { categorias: [], subcategorias: [], municipios: [], amenidades: [], planes: [] };
 let mapa = null, pin = null;
 
 const clonar = (o) => JSON.parse(JSON.stringify(o));
 const hora = (t) => (t ? String(t).slice(0, 5) : '');
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const fmtFecha = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Puerto_Rico', year: 'numeric', month: '2-digit', day: '2-digit' });
+const hoyPR = (dias = 0) => fmtFecha.format(new Date(Date.now() + dias * 86400000));
+const fechaBonita = (f) => new Date(`${f}T12:00:00`).toLocaleDateString('es-PR', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+const urlPublica = (v) => {
+  if (!v) return '';
+  let d = String(v); try { d = decodeURIComponent(d); } catch { /* sin cambio */ }
+  if (/^https?:\/\//i.test(d)) return d;
+  return supabase.storage.from(BUCKET).getPublicUrl(d.replace(/^public\//i, '').replace(/^galeriacomercios\//i, '')).data.publicUrl;
+};
 
 function toast(msg, ok = true) {
   const t = $('toast');
@@ -31,7 +46,7 @@ async function cargar() {
   if (!u?.user) { location.href = './login.html'; return; }
   if (!Number.isFinite(id) || id <= 0) { $('cargando').textContent = 'Falta el id del comercio en el enlace.'; return; }
 
-  const [c, cats, subs, munis, rc, rs, hs] = await Promise.all([
+  const [c, cats, subs, munis, rc, rs, hs, ams, ra, esp, planes] = await Promise.all([
     supabase.from('Comercios').select('*').eq('id', id).maybeSingle(),
     supabase.from('Categorias').select('id, nombre').order('nombre'),
     supabase.from('subCategoria').select('id, nombre, idCategoria').order('nombre'),
@@ -39,11 +54,15 @@ async function cargar() {
     supabase.from('ComercioCategorias').select('idCategoria').eq('idComercio', id),
     supabase.from('ComercioSubcategorias').select('idSubcategoria').eq('idComercio', id),
     supabase.from('Horarios').select('diaSemana, apertura, cierre, cerrado').eq('idComercio', id),
+    supabase.from('Amenidades').select('id, nombre, icono').order('nombre'),
+    supabase.from('comercioAmenidades').select('idAmenidad').eq('idComercio', id),
+    supabase.from('comercio_horario_especial').select('id, fecha, cerrado, apertura, cierre, motivo').eq('comercio_id', id).eq('activo', true).gte('fecha', hoyPR()).order('fecha'),
+    supabase.from('planes').select('id, nombre, nivel, precio, activo, orden, descripcion_corta').order('orden'),
   ]);
   if (c.error || !c.data) { $('cargando').textContent = 'No se pudo cargar el comercio.'; return; }
-  catalogo = { categorias: cats.data || [], subcategorias: subs.data || [], municipios: munis.data || [] };
+  catalogo = { categorias: cats.data || [], subcategorias: subs.data || [], municipios: munis.data || [], amenidades: ams.data || [], planes: planes.data || [] };
+  info = c.data;
 
-  const com = c.data;
   const horario = {};
   for (const d of DIAS) {
     const h = (hs.data || []).find((x) => Number(x.diaSemana) === d);
@@ -51,48 +70,58 @@ async function cargar() {
                    : { abierto: false, apertura: '09:00', cierre: '17:00' };
   }
   original = {
-    comercio: Object.fromEntries(CAMPOS.map((k) => [k, com[k] ?? (k.startsWith('tienda') ? (k === 'tiendaFisica') : '')])),
+    comercio: Object.fromEntries(CAMPOS.map((k) => [k, info[k] ?? (k === 'tiendaFisica' ? true : k === 'tiendaOnline' ? false : '')])),
     categorias: (rc.data || []).map((r) => Number(r.idCategoria)).sort((a, b) => a - b),
     subcategorias: (rs.data || []).map((r) => Number(r.idSubcategoria)).sort((a, b) => a - b),
+    amenidades: (ra.data || []).map((r) => Number(r.idAmenidad)).sort((a, b) => a - b),
     horario,
-    _info: com,
+    especiales: (esp.data || []).map((e) => ({ id: e.id, fecha: e.fecha, cerrado: !!e.cerrado, apertura: hora(e.apertura) || '10:00', cierre: hora(e.cierre) || '15:00', motivo: e.motivo || '' })),
   };
+  if (esp.error) console.warn('Horarios especiales no disponibles', esp.error);
   actual = clonar(original);
 
-  pintarEncabezado(com);
+  pintarEncabezado();
   pintarGeneral();
   pintarUbicacion();
   pintarHorario();
-  document.querySelectorAll('.linkViejo, #linkFormViejo').forEach((a) => { a.href = `./editarComercio.html?id=${id}`; });
+  pintarEspeciales();
+  pintarSugerencias();
+  pintarColores();
+  pintarPlan();
+  $('linkFormViejo').href = `./editarComercio.html?id=${id}`;
   $('cargando').classList.add('hidden');
   $('app').classList.remove('hidden');
   activarTab(location.hash.replace('#', '') || 'general');
   revisarCambios();
+  // Lo que no bloquea la pantalla
+  cargarFotos();
+  cargarMenu();
+  cargarSucursales();
 }
 
 // ---------- encabezado ----------
-function pintarEncabezado(com) {
-  $('hPortada').src = com.portada || '';
-  $('hLogo').src = com.logo || 'https://zgjaxanqfkweslkxtayt.supabase.co/storage/v1/object/public/findixi/logoNoActivo.png';
-  $('hNombre').textContent = com.nombre || 'Sin nombre';
+function pintarEncabezado() {
+  $('hPortada').src = info.portada || '';
+  $('hLogo').src = info.logo || LOGO_VACIO;
+  $('hNombre').textContent = info.nombre || 'Sin nombre';
   const cat = catalogo.categorias.find((x) => original.categorias.includes(x.id))?.nombre;
-  $('hSub').textContent = [cat, com.municipio, `ID ${com.id}`].filter(Boolean).join(' · ');
+  $('hSub').textContent = [cat, info.municipio, `ID ${info.id}`].filter(Boolean).join(' · ');
   const chips = [];
-  if (com.activo === false) chips.push(['bg-red-100 text-red-700', 'Inactivo']);
-  if (com.estado_listing === 'publicado') chips.push(['bg-green-100 text-green-700', '<i class="fas fa-circle text-[7px] mr-1 align-middle"></i>Publicado']);
-  else if (com.estado_listing) chips.push(['bg-slate-100 text-slate-600', esc(com.estado_listing)]);
-  const prop = { no_reclamado: ['bg-amber-100 text-amber-700', 'No reclamado'], verificado: ['bg-green-100 text-green-700', '<i class="fas fa-check mr-1"></i>Verificado'] }[com.estado_propiedad];
-  if (prop) chips.push(prop); else if (com.estado_propiedad) chips.push(['bg-slate-100 text-slate-600', esc(com.estado_propiedad)]);
-  if (com.plan_nombre) chips.push(['bg-sky-100 text-sky-700', esc(com.plan_nombre.replace(/^Findixi\s+/i, 'Plan '))]);
+  if (info.activo === false) chips.push(['bg-red-100 text-red-700', 'Inactivo']);
+  if (info.estado_listing === 'publicado') chips.push(['bg-green-100 text-green-700', '<i class="fas fa-circle text-[7px] mr-1 align-middle"></i>Publicado']);
+  else if (info.estado_listing) chips.push(['bg-slate-100 text-slate-600', esc(info.estado_listing === 'borrador' ? 'Borrador' : info.estado_listing)]);
+  const prop = { no_reclamado: ['bg-amber-100 text-amber-700', 'No reclamado'], verificado: ['bg-green-100 text-green-700', '<i class="fas fa-check mr-1"></i>Verificado'] }[info.estado_propiedad];
+  if (prop) chips.push(prop); else if (info.estado_propiedad) chips.push(['bg-slate-100 text-slate-600', esc(info.estado_propiedad)]);
+  if (info.plan_nombre) chips.push(['bg-sky-100 text-sky-700', esc(info.plan_nombre.replace(/^Findixi\s+/i, 'Plan '))]);
   $('hEstados').innerHTML = chips.map(([cls, t]) => `<span class="rounded-full px-2 py-0.5 ${cls}">${t}</span>`).join('');
-  $('hVer').href = `https://test.findixi.com/perfilComercio.html?id=${com.id}`;
+  $('hVer').href = `${BASE_PUBLICA}/perfilComercio.html?id=${info.id}`;
 }
 
 // ---------- general ----------
-function enlazar(inputId, clave, transformar = (v) => v) {
+function enlazar(inputId, clave) {
   const el = $(inputId);
   el.value = actual.comercio[clave] ?? '';
-  el.addEventListener('input', () => { actual.comercio[clave] = transformar(el.value); revisarCambios(); });
+  el.addEventListener('input', () => { actual.comercio[clave] = el.value; revisarCambios(); });
 }
 
 function pintarTienda() {
@@ -105,20 +134,16 @@ function pintarTienda() {
 }
 
 function pintarGeneral() {
-  enlazar('fNombre', 'nombre');
-  enlazar('fTelefono', 'telefono');
-  enlazar('fWhatsapp', 'whatsapp');
-  enlazar('fFacebook', 'facebook');
-  enlazar('fInstagram', 'instagram');
-  enlazar('fTiktok', 'tiktok');
-  enlazar('fWebpage', 'webpage');
-  enlazar('fDescripcion', 'descripcion');
+  ['Nombre', 'NombreSucursal', 'Telefono', 'Whatsapp', 'Facebook', 'Instagram', 'Tiktok', 'Webpage', 'Descripcion']
+    .forEach((n) => enlazar(`f${n}`, n.charAt(0).toLowerCase() + n.slice(1)));
+  $('filaSucursal').classList.toggle('hidden', !info.tieneSucursales && !info.nombreSucursal);
   const cont = () => { $('fDescCont').textContent = `${($('fDescripcion').value || '').length.toLocaleString('es-PR')} / 2,000`; };
   $('fDescripcion').addEventListener('input', cont); cont();
   $('fTiendaFisica').onclick = () => { actual.comercio.tiendaFisica = !actual.comercio.tiendaFisica; pintarTienda(); revisarCambios(); };
   $('fTiendaOnline').onclick = () => { actual.comercio.tiendaOnline = !actual.comercio.tiendaOnline; pintarTienda(); revisarCambios(); };
   pintarTienda();
   pintarCategorias();
+  pintarAmenidades();
 }
 
 function chipsSeleccion(contId, opcId, lista, opciones, color) {
@@ -137,7 +162,6 @@ function pintarCategorias() {
 }
 
 function manejarChips(selId, opcId, clave) {
-  const ordenar = () => actual[clave].sort((a, b) => a - b);
   $(selId).addEventListener('click', (ev) => {
     const q = ev.target.closest('[data-quitar]');
     if (q) {
@@ -153,13 +177,27 @@ function manejarChips(selId, opcId, clave) {
   $(opcId).addEventListener('click', (ev) => {
     const p = ev.target.closest('[data-poner]');
     if (!p) return;
-    actual[clave].push(Number(p.dataset.poner)); ordenar();
+    actual[clave].push(Number(p.dataset.poner)); actual[clave].sort((a, b) => a - b);
     pintarCategorias(); revisarCambios();
     $(opcId).classList.remove('hidden'); $(opcId).classList.add('flex');
   });
 }
 manejarChips('catSel', 'catOpciones', 'categorias');
 manejarChips('subSel', 'subOpciones', 'subcategorias');
+
+function pintarAmenidades() {
+  $('amenidades').innerHTML = catalogo.amenidades.map((a) => {
+    const on = actual.amenidades.includes(a.id);
+    return `<button type="button" data-amenidad="${a.id}" class="chip border ${on ? 'border-[#3ea6c4] bg-[#3ea6c4] text-white' : 'border-slate-200 bg-white text-slate-600'}"><i class="${esc(a.icono || 'fas fa-check')}"></i>${esc(a.nombre)}</button>`;
+  }).join('') || '<span class="text-[13px] text-slate-400">No hay amenidades en el catálogo.</span>';
+}
+$('amenidades').addEventListener('click', (ev) => {
+  const b = ev.target.closest('[data-amenidad]');
+  if (!b) return;
+  const a = Number(b.dataset.amenidad);
+  actual.amenidades = actual.amenidades.includes(a) ? actual.amenidades.filter((x) => x !== a) : [...actual.amenidades, a].sort((x, y) => x - y);
+  pintarAmenidades(); revisarCambios();
+});
 
 // ---------- ubicación ----------
 function pintarUbicacion() {
@@ -177,10 +215,14 @@ function mostrarCoords() {
   $('fCoords').textContent = latitud && longitud ? `${Number(latitud).toFixed(5)}, ${Number(longitud).toFixed(5)}` : 'Sin coordenadas';
 }
 
+function ponerPin(lat, lng) {
+  pin = L.marker([lat, lng], { draggable: true }).addTo(mapa).on('dragend', (e) => { const p = e.target.getLatLng(); moverPin(p.lat, p.lng); });
+}
+
 function moverPin(lat, lng, centrar = false) {
   actual.comercio.latitud = Number(lat.toFixed(7));
   actual.comercio.longitud = Number(lng.toFixed(7));
-  if (pin) pin.setLatLng([lat, lng]); else pin = L.marker([lat, lng], { draggable: true }).addTo(mapa).on('dragend', (e) => { const p = e.target.getLatLng(); moverPin(p.lat, p.lng); });
+  if (pin) pin.setLatLng([lat, lng]); else ponerPin(lat, lng);
   if (centrar) mapa.setView([lat, lng], 17);
   mostrarCoords(); revisarCambios();
 }
@@ -191,9 +233,7 @@ function iniciarMapa() {
   const tiene = Number.isFinite(lat) && Number.isFinite(lng) && lat && lng;
   mapa = L.map('mapa').setView(tiene ? [lat, lng] : [18.22, -66.45], tiene ? 17 : 9);
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(mapa);
-  if (tiene) {
-    pin = L.marker([lat, lng], { draggable: true }).addTo(mapa).on('dragend', (e) => { const p = e.target.getLatLng(); moverPin(p.lat, p.lng); });
-  }
+  if (tiene) ponerPin(lat, lng);
   mapa.on('click', (e) => moverPin(e.latlng.lat, e.latlng.lng));
   setTimeout(() => mapa.invalidateSize(), 100);
 }
@@ -210,7 +250,54 @@ async function buscarDireccion() {
   } catch { toast('No se pudo buscar la dirección.', false); }
 }
 
-// ---------- horario ----------
+// ---------- sucursales (se guardan al instante) ----------
+async function cargarSucursales() {
+  const [a, b] = await Promise.all([
+    supabase.from('ComercioSucursales').select('id, comercio_id, sucursal_id').eq('comercio_id', id),
+    supabase.from('ComercioSucursales').select('id, comercio_id, sucursal_id').eq('sucursal_id', id),
+  ]);
+  const ids = new Set([...(a.data || []).map((r) => r.sucursal_id), ...(b.data || []).map((r) => r.comercio_id)].filter((x) => x !== id));
+  let nombres = [];
+  if (ids.size) {
+    const { data } = await supabase.from('Comercios').select('id, nombre, nombreSucursal, municipio').in('id', [...ids]);
+    nombres = data || [];
+  }
+  const principal = (b.data || [])[0]?.comercio_id;
+  $('sucursalInfo').innerHTML = principal
+    ? `Este local es sucursal de <b>${esc(nombres.find((n) => n.id === principal)?.nombre || `ID ${principal}`)}</b>.`
+    : (ids.size ? '' : 'No tiene sucursales enlazadas.');
+  $('sucursalLista').innerHTML = nombres.map((n) => `<a href="./comercio.html?id=${n.id}" class="flex items-center justify-between rounded-xl border border-slate-200 px-3 py-2 text-[14px]">
+      <span>${esc(n.nombre)}${n.nombreSucursal ? ` <span class="text-slate-500">· ${esc(n.nombreSucursal)}</span>` : ''}</span>
+      <span class="text-[12px] text-slate-400">${esc(n.municipio || '')} · ID ${n.id} <i class="fas fa-chevron-right ml-1"></i></span></a>`).join('');
+}
+$('btnAbrirSucursal').onclick = () => { $('sucursalBuscar').classList.toggle('hidden'); $('sucursalTexto').focus(); };
+let tSuc = null;
+$('sucursalTexto').addEventListener('input', () => {
+  clearTimeout(tSuc);
+  tSuc = setTimeout(async () => {
+    const q = $('sucursalTexto').value.trim();
+    if (q.length < 2) { $('sucursalResultados').innerHTML = ''; return; }
+    const { data } = await supabase.from('Comercios').select('id, nombre, nombreSucursal, municipio').ilike('nombre', `%${q}%`).neq('id', id).limit(8);
+    $('sucursalResultados').innerHTML = (data || []).map((n) => `<button type="button" data-suc="${n.id}" class="w-full text-left rounded-lg bg-white border border-slate-200 px-3 py-2 text-[14px]">${esc(n.nombre)}${n.nombreSucursal ? ` · ${esc(n.nombreSucursal)}` : ''} <span class="text-[12px] text-slate-400">${esc(n.municipio || '')} · ID ${n.id}</span></button>`).join('')
+      || '<p class="text-[13px] text-slate-400 px-1">Nada con ese nombre.</p>';
+  }, 300);
+});
+$('sucursalResultados').addEventListener('click', async (ev) => {
+  const b = ev.target.closest('[data-suc]');
+  if (!b) return;
+  const suc = Number(b.dataset.suc);
+  if (!b.dataset.confirmar) { b.dataset.confirmar = '1'; b.insertAdjacentHTML('beforeend', ' <b class="text-[#fb8500]">· Toca otra vez para enlazar</b>'); return; }
+  const { data: ya } = await supabase.from('ComercioSucursales').select('id').eq('comercio_id', id).eq('sucursal_id', suc).maybeSingle();
+  if (!ya) {
+    const { error } = await supabase.from('ComercioSucursales').insert({ comercio_id: id, sucursal_id: suc });
+    if (error) return toast(`No se pudo enlazar: ${error.message}`, false);
+  }
+  if (!info.tieneSucursales) { await supabase.from('Comercios').update({ tieneSucursales: true }).eq('id', id); info.tieneSucursales = true; $('filaSucursal').classList.remove('hidden'); }
+  $('sucursalTexto').value = ''; $('sucursalResultados').innerHTML = ''; $('sucursalBuscar').classList.add('hidden');
+  toast('Sucursal enlazada'); cargarSucursales();
+});
+
+// ---------- horario regular ----------
 function pintarHorario() {
   $('horario').innerHTML = DIAS.map((d) => {
     const h = actual.horario[d];
@@ -249,11 +336,288 @@ $('btn24h').onclick = () => {
   pintarHorario(); revisarCambios();
 };
 
+// ---------- feriados y horarios especiales ----------
+function pascua(y) {
+  const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3);
+  const h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+  return new Date(Date.UTC(y, Math.floor((h + l - 7 * m + 114) / 31) - 1, ((h + l - 7 * m + 114) % 31) + 1));
+}
+const iso = (d) => d.toISOString().slice(0, 10);
+function nEsimoDia(y, mes, diaSemana, n) { // n = 1..4, o -1 para el último
+  if (n > 0) { const d = new Date(Date.UTC(y, mes, 1)); d.setUTCDate(1 + ((diaSemana - d.getUTCDay() + 7) % 7) + (n - 1) * 7); return d; }
+  const d = new Date(Date.UTC(y, mes + 1, 0)); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() - diaSemana + 7) % 7)); return d;
+}
+function fechasComunes(y) {
+  const vs = pascua(y); vs.setUTCDate(vs.getUTCDate() - 2);
+  return [
+    [`${y}-01-01`, 'Año Nuevo'], [`${y}-01-06`, 'Día de Reyes'], [iso(vs), 'Viernes Santo'],
+    [iso(nEsimoDia(y, 4, 1, -1)), 'Memorial Day'], [`${y}-07-04`, 'Independencia de EE. UU.'], [`${y}-07-25`, 'Día de la Constitución'],
+    [iso(nEsimoDia(y, 8, 1, 1)), 'Día del Trabajo'], [`${y}-11-19`, 'Descubrimiento de Puerto Rico'], [iso(nEsimoDia(y, 10, 4, 4)), 'Acción de Gracias'],
+    [`${y}-12-24`, 'Nochebuena'], [`${y}-12-25`, 'Navidad'], [`${y}-12-31`, 'Despedida de Año'],
+  ];
+}
+function pintarSugerencias() {
+  const desde = hoyPR(), hasta = hoyPR(120), y = Number(desde.slice(0, 4));
+  const usadas = new Set(actual.especiales.map((e) => e.fecha));
+  const lista = [...fechasComunes(y), ...fechasComunes(y + 1)].filter(([f]) => f >= desde && f <= hasta && !usadas.has(f)).sort();
+  $('espSugerencias').innerHTML = lista.map(([f, n]) => `<button type="button" data-sug="${f}" data-motivo="${esc(n)}" class="chip bg-white border border-slate-200 text-slate-700"><i class="fas fa-plus text-[10px] text-[#3ea6c4]"></i>${esc(n)} <span class="text-slate-400">${new Date(`${f}T12:00:00`).toLocaleDateString('es-PR', { day: 'numeric', month: 'short' })}</span></button>`).join('')
+    || '<span class="text-[13px] text-slate-400">No hay fechas comunes en los próximos meses.</span>';
+}
+function agregarEspecial(fecha, motivo = '') {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha || '')) return toast('Escoge una fecha.', false);
+  if (fecha < hoyPR()) return toast('Esa fecha ya pasó.', false);
+  if (actual.especiales.some((e) => e.fecha === fecha)) return toast('Esa fecha ya está en la lista.', false);
+  actual.especiales.push({ fecha, cerrado: true, apertura: '10:00', cierre: '15:00', motivo });
+  actual.especiales.sort((a, b) => a.fecha.localeCompare(b.fecha));
+  pintarEspeciales(); pintarSugerencias(); revisarCambios();
+}
+function pintarEspeciales() {
+  $('especiales').innerHTML = actual.especiales.map((e, i) => `<div class="rounded-xl border ${e.cerrado ? 'border-red-200 bg-red-50/50' : 'border-amber-200 bg-amber-50/60'} p-2.5 space-y-2" data-esp="${i}">
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-[14px] font-medium text-slate-700 capitalize">${fechaBonita(e.fecha)}</span>
+        <button type="button" data-esp-quitar class="text-[12px] text-slate-500"><i class="fas fa-xmark mr-1"></i>Quitar</button>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" data-esp-modo="cerrado" class="chip ${e.cerrado ? 'bg-red-600 text-white' : 'bg-white border border-slate-200 text-slate-600'}">Cerrado</button>
+        <button type="button" data-esp-modo="horas" class="chip ${!e.cerrado ? 'bg-amber-500 text-white' : 'bg-white border border-slate-200 text-slate-600'}">Horario distinto</button>
+        ${e.cerrado ? '' : `<input type="time" data-esp-ap value="${e.apertura}" class="rounded-lg border border-slate-200 px-2 py-1 text-[13px] w-[122px] bg-white"><span class="text-slate-400 text-[12px]">a</span><input type="time" data-esp-ci value="${e.cierre}" class="rounded-lg border border-slate-200 px-2 py-1 text-[13px] w-[122px] bg-white">`}
+      </div>
+      <input data-esp-motivo value="${esc(e.motivo)}" maxlength="80" placeholder="Motivo (opcional): Navidad, inventario, evento privado…" class="w-full rounded-lg border border-slate-200 px-2 py-1.5 text-[13px] bg-white">
+    </div>`).join('') || '<p class="text-[13px] text-slate-400">No hay fechas especiales. Se usa el horario regular todos los días.</p>';
+}
+$('especiales').addEventListener('click', (ev) => {
+  const fila = ev.target.closest('[data-esp]');
+  if (!fila) return;
+  const i = Number(fila.dataset.esp);
+  if (ev.target.closest('[data-esp-quitar]')) { actual.especiales.splice(i, 1); pintarEspeciales(); pintarSugerencias(); revisarCambios(); return; }
+  const m = ev.target.closest('[data-esp-modo]');
+  if (m) { actual.especiales[i].cerrado = m.dataset.espModo === 'cerrado'; pintarEspeciales(); revisarCambios(); }
+});
+$('especiales').addEventListener('input', (ev) => {
+  const fila = ev.target.closest('[data-esp]');
+  if (!fila) return;
+  const e = actual.especiales[Number(fila.dataset.esp)];
+  if (ev.target.matches('[data-esp-ap]')) e.apertura = ev.target.value;
+  if (ev.target.matches('[data-esp-ci]')) e.cierre = ev.target.value;
+  if (ev.target.matches('[data-esp-motivo]')) e.motivo = ev.target.value;
+  revisarCambios();
+});
+$('btnEspAgregar').onclick = () => { agregarEspecial($('espFecha').value); $('espFecha').value = ''; };
+$('espSugerencias').addEventListener('click', (ev) => { const b = ev.target.closest('[data-sug]'); if (b) agregarEspecial(b.dataset.sug, b.dataset.motivo); });
+
+// ---------- fotos (se guardan al instante) ----------
+let imagenes = [];
+async function cargarFotos() {
+  const { data, error } = await supabase.from('imagenesComercios').select('id, imagen, portada, logo, ruta').eq('idComercio', id).order('id');
+  if (error) { $('galeria').innerHTML = '<p class="text-[13px] text-red-600">No se pudieron cargar las fotos.</p>'; return; }
+  imagenes = data || [];
+  const logo = imagenes.find((x) => x.logo);
+  $('fotoLogo').src = logo ? urlPublica(logo.imagen) : (info.logo || LOGO_VACIO);
+  const galeria = imagenes.filter((x) => !x.logo);
+  $('galeria').innerHTML = galeria.map((x) => `<div class="relative rounded-xl overflow-hidden border ${x.portada ? 'border-[#fb8500] ring-2 ring-[#fb8500]' : 'border-slate-200'}">
+      <button type="button" data-portada="${x.id}" class="block w-full"><img src="${esc(urlPublica(x.imagen))}" class="w-full h-28 object-cover bg-slate-100" loading="lazy" alt=""></button>
+      ${x.portada ? '<span class="absolute top-1.5 left-1.5 rounded-full bg-[#fb8500] text-white text-[11px] font-semibold px-2 py-0.5">Portada</span>' : ''}
+      <button type="button" data-archivar="${x.id}" title="Quitar" class="absolute top-1.5 right-1.5 w-7 h-7 rounded-full bg-white/90 text-slate-600 shadow text-[12px]"><i class="fas fa-box-archive"></i></button>
+    </div>`).join('') || '<p class="col-span-full text-[13px] text-slate-400">No hay fotos todavía.</p>';
+}
+
+async function archivar(filas, motivo) {
+  if (!filas.length) return;
+  const { error } = await supabase.from('imagenesComercios_archivo').insert(filas.map((f) => ({ id: f.id, idComercio: id, imagen: f.imagen, portada: f.portada, logo: f.logo, ruta: f.ruta ?? null, motivo })));
+  if (error) throw error;
+  const { error: e2 } = await supabase.from('imagenesComercios').delete().in('id', filas.map((f) => f.id));
+  if (e2) throw e2;
+}
+
+async function subirArchivo(file, prefijo) {
+  if (!file?.type?.startsWith('image/')) throw new Error('El archivo no es una imagen.');
+  if (file.size > 8 * 1024 * 1024) throw new Error('La imagen pesa más de 8 MB.');
+  const ext = (file.name.split('.').pop() || 'jpg').toLowerCase();
+  const nombre = `${prefijo}_${Date.now()}_${crypto.randomUUID()}.${ext}`;
+  const { error } = await supabase.storage.from(BUCKET).upload(nombre, file, { cacheControl: '3600', upsert: false, contentType: file.type });
+  if (error) throw error;
+  return nombre;
+}
+
+async function actualizarPortadaComercio() {
+  const p = imagenes.find((x) => x.portada && !x.logo);
+  const url = p ? urlPublica(p.imagen) : null;
+  const { error } = await supabase.from('Comercios').update({ portada: url }).eq('id', id);
+  if (error) throw error;
+  info.portada = url; $('hPortada').src = url || '';
+}
+
+function errorFoto(e) {
+  const t = String(e?.message || e).toLowerCase();
+  if (t.includes('cambios bloqueados') || t.includes('pendiente de verificacion')) return toast('Este cambio de logo requiere aprobación de Findixi.', false);
+  toast(`No se pudo: ${e?.message || e}`, false);
+}
+
+$('inputLogo').addEventListener('change', async (ev) => {
+  const file = ev.target.files[0]; ev.target.value = '';
+  if (!file) return;
+  $('subiendo').classList.remove('hidden');
+  try {
+    const nombre = await subirArchivo(file, 'logo');
+    await archivar(imagenes.filter((x) => x.logo), 'logo reemplazado');
+    const { error } = await supabase.from('imagenesComercios').insert({ idComercio: id, imagen: nombre, logo: true, portada: false });
+    if (error) throw error;
+    const url = urlPublica(nombre);
+    const { error: e2 } = await supabase.from('Comercios').update({ logo: url }).eq('id', id);
+    if (e2) throw e2;
+    info.logo = url; $('hLogo').src = url;
+    toast('Logo cambiado');
+  } catch (e) { errorFoto(e); } finally { $('subiendo').classList.add('hidden'); cargarFotos(); }
+});
+
+$('btnQuitarLogo').addEventListener('click', async (ev) => {
+  const b = ev.currentTarget;
+  if (!b.dataset.confirmar) { b.dataset.confirmar = '1'; b.innerHTML = '<i class="fas fa-box-archive"></i>Toca otra vez para quitarlo'; setTimeout(() => { delete b.dataset.confirmar; b.innerHTML = '<i class="fas fa-box-archive"></i>Quitar logo'; }, 4000); return; }
+  try {
+    await archivar(imagenes.filter((x) => x.logo), 'logo quitado');
+    const { error } = await supabase.from('Comercios').update({ logo: null }).eq('id', id);
+    if (error) throw error;
+    info.logo = null; $('hLogo').src = LOGO_VACIO; toast('Logo quitado (queda archivado)');
+  } catch (e) { errorFoto(e); } finally { cargarFotos(); }
+});
+
+$('inputGaleria').addEventListener('change', async (ev) => {
+  const files = [...ev.target.files]; ev.target.value = '';
+  if (!files.length) return;
+  $('subiendo').classList.remove('hidden');
+  let ok = 0;
+  for (const file of files) {
+    try {
+      const nombre = await subirArchivo(file, 'imagen');
+      const sinPortada = !imagenes.some((x) => x.portada && !x.logo);
+      const { data, error } = await supabase.from('imagenesComercios').insert({ idComercio: id, imagen: nombre, logo: false, portada: sinPortada }).select('id, imagen, portada, logo, ruta').single();
+      if (error) throw error;
+      imagenes.push(data); ok += 1;
+      if (sinPortada) await actualizarPortadaComercio();
+    } catch (e) { toast(`No se pudo subir ${file.name}: ${e?.message || e}`, false); }
+  }
+  $('subiendo').classList.add('hidden');
+  if (ok) toast(`${ok} foto${ok > 1 ? 's' : ''} subida${ok > 1 ? 's' : ''}`);
+  cargarFotos();
+});
+
+$('galeria').addEventListener('click', async (ev) => {
+  const p = ev.target.closest('[data-portada]');
+  const a = ev.target.closest('[data-archivar]');
+  try {
+    if (p) {
+      const fid = Number(p.dataset.portada);
+      if (imagenes.find((x) => x.id === fid)?.portada) return;
+      const { error } = await supabase.from('imagenesComercios').update({ portada: false }).eq('idComercio', id).eq('portada', true);
+      if (error) throw error;
+      const { error: e2 } = await supabase.from('imagenesComercios').update({ portada: true }).eq('id', fid);
+      if (e2) throw e2;
+      imagenes.forEach((x) => { x.portada = x.id === fid; });
+      await actualizarPortadaComercio(); toast('Portada cambiada'); cargarFotos();
+    } else if (a) {
+      if (!a.dataset.confirmar) { a.dataset.confirmar = '1'; a.className = 'absolute top-1.5 right-1.5 rounded-full bg-red-600 text-white shadow text-[11px] px-2 h-7'; a.textContent = '¿Quitar?'; return; }
+      const fila = imagenes.find((x) => x.id === Number(a.dataset.archivar));
+      await archivar([fila], 'quitada de la galería');
+      imagenes = imagenes.filter((x) => x.id !== fila.id);
+      if (fila.portada) {
+        const sig = imagenes.find((x) => !x.logo);
+        if (sig) { await supabase.from('imagenesComercios').update({ portada: true }).eq('id', sig.id); sig.portada = true; }
+        await actualizarPortadaComercio();
+      }
+      toast('Foto quitada (queda archivada)'); cargarFotos();
+    }
+  } catch (e) { errorFoto(e); }
+});
+
+function pintarColores() {
+  for (const [inp, txt, clave] of [['fColorPrimario', 'txtColorPrimario', 'colorPrimario'], ['fColorSecundario', 'txtColorSecundario', 'colorSecundario']]) {
+    const v = /^#[0-9a-f]{6}$/i.test(actual.comercio[clave] || '') ? actual.comercio[clave] : '#000000';
+    $(inp).value = v; $(txt).textContent = actual.comercio[clave] || 'Sin color';
+    $(inp).addEventListener('input', () => { actual.comercio[clave] = $(inp).value; $(txt).textContent = $(inp).value; revisarCambios(); });
+  }
+}
+
+// ---------- menú ----------
+async function cargarMenu() {
+  const baseComercio = getAppBaseUrl('comercio');
+  $('linkAdminMenu').href = `${baseComercio}/adminMenuComercio.html?id=${id}`;
+  $('linkEspeciales').href = `${baseComercio}/especiales/adminEspeciales.html?id=${id}`;
+  $('linkVerMenu').href = `${BASE_PUBLICA}/menu/menuComercio.html?idComercio=${id}`;
+  $('linkTienda').href = `./editarTienda.html?id=${id}`;
+  $('bloqueTienda').classList.toggle('hidden', !original.comercio.tiendaOnline);
+  const { data: menus } = await supabase.from('menus').select('id, activo, origen').eq('idComercio', id);
+  const activos = (menus || []).filter((m) => m.activo);
+  let productos = 0;
+  if (activos.length) {
+    const { count } = await supabase.from('productos').select('id', { count: 'exact', head: true }).in('idMenu', activos.map((m) => m.id)).eq('activo', true);
+    productos = count || 0;
+  }
+  const web = activos.some((m) => m.origen && m.origen !== 'findixi');
+  $('menuResumen').textContent = activos.length
+    ? `${activos.length} ${activos.length > 1 ? 'secciones' : 'sección'} activa${activos.length > 1 ? 's' : ''} · ${productos} plato${productos === 1 ? '' : 's'}${web ? ' · copiado de su web' : ''}`
+    : 'Todavía no tiene menú en Findixi.';
+  if (info.permite_menu === false) $('menuResumen').textContent += ' · Su plan no muestra el menú al público.';
+  const { count: esp } = await supabase.from('especialesDia').select('id', { count: 'exact', head: true }).eq('idcomercio', id).eq('activo', true);
+  $('especialesResumen').textContent = esp ? `${esp} especial${esp > 1 ? 'es' : ''} activo${esp > 1 ? 's' : ''}.` : 'No tiene especiales activos.';
+}
+
+// ---------- plan y visibilidad ----------
+let planElegido = null;
+function pintarPlan() {
+  const sw = (el, on) => el.classList.toggle('on', !!on);
+  sw($('swActivo'), actual.comercio.activo !== false);
+  sw($('swPublicado'), actual.comercio.estado_listing === 'publicado');
+  $('planActual').textContent = `Plan actual: ${info.plan_nombre || 'Sin plan'} (nivel ${info.plan_nivel ?? 0})${info.plan_status ? ` · ${info.plan_status}` : ''}`;
+  const visibles = catalogo.planes.filter((p) => p.activo || p.id === info.plan_id);
+  $('planOpciones').innerHTML = visibles.map((p) => {
+    const actualP = p.id === info.plan_id || (!info.plan_id && Number(p.nivel) === Number(info.plan_nivel));
+    const elegido = planElegido === p.id;
+    return `<button type="button" data-plan="${p.id}" class="text-left rounded-xl border px-3 py-2 ${elegido ? 'border-[#fb8500] ring-2 ring-[#fb8500]/30' : actualP ? 'border-[#3ea6c4] bg-[#f4f9fb]' : 'border-slate-200'}">
+      <div class="flex items-center justify-between"><span class="font-medium text-[14px] text-[#023047]">${esc(p.nombre)}</span><span class="text-[13px] text-slate-600">${Number(p.precio) ? `$${Number(p.precio).toFixed(0)}/mes` : 'Gratis'}</span></div>
+      <p class="text-[12px] text-slate-500">${esc(p.descripcion_corta || '')}${actualP ? ' <b class="text-[#1e6f86]">· Actual</b>' : ''}${p.activo ? '' : ' · no disponible para la venta'}</p></button>`;
+  }).join('');
+  const chips = [
+    [info.estado_propiedad === 'verificado' ? 'Dueño verificado' : 'No reclamado', info.estado_propiedad === 'verificado'],
+    ['Perfil', info.permite_perfil], ['Menú', info.permite_menu], ['Especiales', info.permite_especiales], ['Órdenes', info.permite_ordenes],
+  ];
+  $('infoPropiedad').innerHTML = chips.map(([t, on]) => `<span class="rounded-full px-2 py-0.5 ${on ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-500'}"><i class="fas ${on ? 'fa-check' : 'fa-minus'} mr-1"></i>${t}</span>`).join('');
+}
+$('swActivo').onclick = () => { actual.comercio.activo = !(actual.comercio.activo !== false); pintarPlan(); revisarCambios(); };
+$('swPublicado').onclick = () => { actual.comercio.estado_listing = actual.comercio.estado_listing === 'publicado' ? 'borrador' : 'publicado'; pintarPlan(); revisarCambios(); };
+$('planOpciones').addEventListener('click', (ev) => {
+  const b = ev.target.closest('[data-plan]');
+  if (!b) return;
+  const pid = Number(b.dataset.plan);
+  planElegido = pid === info.plan_id ? null : pid;
+  $('btnCambiarPlan').disabled = !planElegido;
+  $('btnCambiarPlan').textContent = 'Cambiar plan';
+  delete $('btnCambiarPlan').dataset.confirmar;
+  $('planAviso').textContent = planElegido ? 'Se aplica al instante.' : '';
+  pintarPlan();
+});
+$('btnCambiarPlan').onclick = async () => {
+  const b = $('btnCambiarPlan');
+  const plan = catalogo.planes.find((p) => p.id === planElegido);
+  if (!plan) return;
+  if (!b.dataset.confirmar) { b.dataset.confirmar = '1'; b.textContent = `Confirmar: ${plan.nombre}`; return; }
+  b.disabled = true;
+  const { error } = await supabase.rpc('fn_admin_actualizar_plan_comercio', { p_id_comercio: id, p_plan_id: plan.id, p_plan_nivel: Number(plan.nivel ?? 0), p_plan_nombre: plan.nombre });
+  delete b.dataset.confirmar; b.textContent = 'Cambiar plan';
+  if (error) { b.disabled = false; return toast(`No se pudo cambiar el plan: ${error.message}`, false); }
+  const { data } = await supabase.from('Comercios').select('*').eq('id', id).maybeSingle();
+  if (data) info = data;
+  planElegido = null; $('planAviso').textContent = '';
+  pintarPlan(); pintarEncabezado(); toast(`Plan cambiado a ${plan.nombre}`);
+};
+
 // ---------- cambios ----------
 const cambioComercio = () => CAMPOS.filter((k) => String(actual.comercio[k] ?? '') !== String(original.comercio[k] ?? ''));
-const cambioCats = () => JSON.stringify(actual.categorias) !== JSON.stringify(original.categorias) || JSON.stringify(actual.subcategorias) !== JSON.stringify(original.subcategorias);
-const cambioHorario = () => JSON.stringify(actual.horario) !== JSON.stringify(original.horario);
-const hayCambios = () => original && (cambioComercio().length > 0 || cambioCats() || cambioHorario());
+const igual = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const cambioCats = () => !igual(actual.categorias, original.categorias) || !igual(actual.subcategorias, original.subcategorias);
+const cambioAmen = () => !igual(actual.amenidades, original.amenidades);
+const cambioHorario = () => !igual(actual.horario, original.horario);
+const cambioEspeciales = () => !igual(actual.especiales, original.especiales);
+const hayCambios = () => original && (cambioComercio().length > 0 || cambioCats() || cambioAmen() || cambioHorario() || cambioEspeciales());
 
 function revisarCambios() {
   const si = hayCambios();
@@ -282,7 +646,32 @@ function validar() {
     const h = actual.horario[d];
     if (h.abierto && (!h.apertura || !h.cierre)) errores.push({ msg: `Falta la hora del ${NOMBRE_DIA[d]}.`, tab: 'horario' });
   }
+  for (const e of actual.especiales) {
+    if (!e.cerrado && (!e.apertura || !e.cierre || e.apertura === e.cierre)) errores.push({ msg: `Pon las horas del ${fechaBonita(e.fecha)}.`, tab: 'horario' });
+  }
   return errores;
+}
+
+async function guardarEspeciales() {
+  const antes = new Map(original.especiales.filter((e) => e.id).map((e) => [e.id, e]));
+  const ahora = new Set(actual.especiales.filter((e) => e.id).map((e) => e.id));
+  const fila = (e) => ({ comercio_id: id, fecha: e.fecha, cerrado: e.cerrado, apertura: e.cerrado ? null : e.apertura, cierre: e.cerrado ? null : e.cierre, motivo: String(e.motivo || '').trim() || null, actualizado: new Date().toISOString() });
+  // Quitar = desactivar (no se borra)
+  const quitar = [...antes.keys()].filter((k) => !ahora.has(k));
+  if (quitar.length) {
+    const { error } = await supabase.from('comercio_horario_especial').update({ activo: false, actualizado: new Date().toISOString() }).in('id', quitar);
+    if (error) throw error;
+  }
+  for (const e of actual.especiales) {
+    if (e.id && !igual(e, antes.get(e.id))) {
+      const { error } = await supabase.from('comercio_horario_especial').update(fila(e)).eq('id', e.id);
+      if (error) throw error;
+    } else if (!e.id) {
+      const { data, error } = await supabase.from('comercio_horario_especial').insert(fila(e)).select('id').single();
+      if (error) throw error;
+      e.id = data.id;
+    }
+  }
 }
 
 async function guardar() {
@@ -291,7 +680,6 @@ async function guardar() {
   const btn = $('btnGuardar');
   btn.disabled = true; btn.textContent = 'Guardando…';
   try {
-    // 1) Datos del comercio (solo lo que cambió)
     const claves = cambioComercio();
     if (claves.length) {
       const payload = {};
@@ -303,8 +691,8 @@ async function guardar() {
       }
       const { error } = await supabase.from('Comercios').update(payload).eq('id', id);
       if (error) throw error;
+      Object.assign(info, payload);
     }
-    // 2) Categorías y subcategorías (igual que el formulario viejo)
     if (cambioCats()) {
       const [a, b] = await Promise.all([
         supabase.from('ComercioCategorias').delete().eq('idComercio', id),
@@ -324,7 +712,14 @@ async function guardar() {
         subCategorias: actual.subcategorias.length ? null : 'Sin subcategoría',
       }).eq('id', id);
     }
-    // 3) Horario
+    if (cambioAmen()) {
+      const { error } = await supabase.from('comercioAmenidades').delete().eq('idComercio', id);
+      if (error) throw error;
+      if (actual.amenidades.length) {
+        const { error: e2 } = await supabase.from('comercioAmenidades').insert(actual.amenidades.map((a) => ({ idComercio: id, idAmenidad: a })));
+        if (e2) throw e2;
+      }
+    }
     if (cambioHorario()) {
       const filas = DIAS.map((d) => {
         const h = actual.horario[d];
@@ -333,8 +728,9 @@ async function guardar() {
       const { error } = await supabase.from('Horarios').upsert(filas, { onConflict: 'idComercio,diaSemana' });
       if (error) throw error;
     }
-    original = clonar({ ...actual, _info: original._info });
-    $('hNombre').textContent = actual.comercio.nombre;
+    if (cambioEspeciales()) await guardarEspeciales();
+    original = clonar(actual);
+    pintarEncabezado(); pintarEspeciales();
     toast('Cambios guardados');
   } catch (error) {
     const t = String(error?.message || '').toLowerCase();

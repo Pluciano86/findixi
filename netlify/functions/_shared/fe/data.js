@@ -79,6 +79,17 @@ export async function loadMerchantHours(db, ids) {
   return data || [];
 }
 
+// Horarios especiales (feriados, cierres, horario distinto) desde una fecha 'YYYY-MM-DD' por N días.
+export async function loadMerchantSpecials(db, ids, fromDate, days = 0) {
+  if (!ids.length || !/^\d{4}-\d{2}-\d{2}$/.test(fromDate || '')) return [];
+  const end = new Date(fromDate + 'T12:00:00Z'); end.setUTCDate(end.getUTCDate() + days);
+  const { data, error } = await db.from('comercio_horario_especial')
+    .select('comercio_id,fecha,cerrado,apertura,cierre,motivo')
+    .in('comercio_id', ids).eq('activo', true).gte('fecha', fromDate).lte('fecha', end.toISOString().slice(0, 10)).order('fecha');
+  if (error) return [];
+  return data || [];
+}
+
 export async function loadMerchantMenu(db, id, limit = 400) {
   const { data: menus, error } = await db.from('menus').select('id,idComercio,titulo').eq('idComercio', id).eq('activo', true);
   if (error) throw new Error('database_unavailable');

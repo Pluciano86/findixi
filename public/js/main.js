@@ -9,6 +9,7 @@ import { cardComercioNoActivo } from './CardComercioNoActivo.js';
 import { detectarMunicipioUsuario } from './detectarMunicipio.js';
 import { createGlobalBannerElement, destroyCarousel } from './bannerCarousel.js';
 import { supabase } from '../shared/supabaseClient.js';
+import { cargarHorariosEspeciales, aplicarEspecialHoy } from '../shared/horarioEspecial.js';
 import { requireAuthSilent, showAuthModal, ACTION_MESSAGES } from './authGuard.js';
 import { showPopupFavoritosVacios } from './popups.js';
 import { resolverPlanComercio } from '../shared/planes.js';
@@ -318,10 +319,15 @@ async function cargarComercios() {
     .from('imagenesComercios')
     .select('idComercio, imagen, portada, logo');
 
-  const { data: horariosAll } = await supabase
+  const { data: horariosRegulares } = await supabase
     .from('Horarios')
     .select('idComercio, apertura, cierre, cerrado, diaSemana')
     .eq('diaSemana', diaActual);
+  const especialesHoy = await cargarHorariosEspeciales(comerciosFiltrados.map((c) => c.id), 0);
+  const horariosAll = especialesHoy.reduce(
+    (lista, e) => aplicarEspecialHoy(lista, especialesHoy, e.comercio_id, diaActual),
+    horariosRegulares || []
+  );
 
   const { data: productosAll } = await supabase.from('productos').select('idMenu, nombre');
 

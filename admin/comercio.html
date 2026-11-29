@@ -72,6 +72,7 @@
         <section class="tarjeta space-y-3">
           <h3>Información básica</h3>
           <label class="block"><span class="etiqueta">Nombre</span><div class="campo mt-1"><input id="fNombre" maxlength="120"></div></label>
+          <label id="filaSucursal" class="block hidden"><span class="etiqueta">Nombre de la sucursal</span><div class="campo mt-1"><i class="fas fa-code-branch text-slate-400 w-4 text-center"></i><input id="fNombreSucursal" maxlength="80" placeholder="Ej. Plaza Las Américas"></div></label>
           <label class="block"><span class="etiqueta">Teléfono</span><div class="campo mt-1"><i class="fas fa-phone text-slate-400 w-4 text-center"></i><input id="fTelefono" inputmode="tel" placeholder="787-000-0000"></div></label>
           <div><span class="etiqueta">Tipo de tienda</span>
             <div class="mt-1 flex gap-2">
@@ -92,6 +93,11 @@
           <h3>Descripción</h3>
           <div class="campo"><textarea id="fDescripcion" rows="6" maxlength="2000" class="leading-snug"></textarea></div>
           <div class="flex justify-between gap-3 text-[12px] text-slate-500"><span><i class="fas fa-lightbulb text-amber-400 mr-1"></i>La primera oración sale destacada en el perfil</span><span id="fDescCont"></span></div>
+        </section>
+        <section class="tarjeta space-y-2">
+          <h3>Amenidades</h3>
+          <p class="text-[12px] text-slate-500">Toca para marcar lo que ofrece el comercio.</p>
+          <div id="amenidades" class="flex flex-wrap gap-2"></div>
         </section>
         <section class="tarjeta space-y-3">
           <h3>Redes y web</h3>
@@ -116,6 +122,16 @@
           </div>
           <p class="text-[12px] text-slate-500"><i class="fas fa-hand-pointer text-[#3ea6c4] mr-1"></i>Arrastra el pin o toca el mapa para ajustar la ubicación exacta.</p>
         </section>
+
+        <section class="tarjeta space-y-2">
+          <div class="flex items-center justify-between gap-2"><h3>Sucursales</h3><button type="button" id="btnAbrirSucursal" class="chip border border-dashed border-[#3ea6c4] text-[#1e6f86]"><i class="fas fa-plus"></i>Añadir</button></div>
+          <div id="sucursalInfo" class="text-[13px] text-slate-600"></div>
+          <div id="sucursalLista" class="space-y-1.5"></div>
+          <div id="sucursalBuscar" class="hidden space-y-2 rounded-xl bg-slate-50 p-2">
+            <div class="campo"><i class="fas fa-magnifying-glass text-slate-400 w-4 text-center"></i><input id="sucursalTexto" placeholder="Busca el otro local por nombre"></div>
+            <div id="sucursalResultados" class="space-y-1"></div>
+          </div>
+        </section>
       </div>
 
       <!-- HORARIO -->
@@ -128,16 +144,104 @@
             <button type="button" id="btn24h" class="chip bg-slate-100 text-slate-600">Abierto 24 horas</button>
           </div>
         </section>
-        <section class="tarjeta space-y-2">
-          <h3>Feriados y cierres especiales</h3>
-          <p class="text-[13px] text-slate-500">Por ahora los feriados se editan en el <a class="linkViejo text-[#1e6f86] underline" href="#">formulario viejo</a>.</p>
+        <section class="tarjeta space-y-3">
+          <div><h3>Feriados y horarios especiales</h3><p class="text-[12px] text-slate-500">Para días que cierran o abren distinto. Ese día manda sobre el horario regular, en el perfil, en "Abierto ahora" y en FE.</p></div>
+          <div id="especiales" class="space-y-2"></div>
+          <div class="rounded-xl bg-slate-50 p-2.5 space-y-2">
+            <p class="etiqueta">Añadir una fecha</p>
+            <div class="flex flex-wrap items-center gap-2">
+              <input type="date" id="espFecha" class="rounded-lg border border-slate-200 px-2 py-1.5 text-[14px] bg-white">
+              <button type="button" id="btnEspAgregar" class="chip bg-[#023047] text-white"><i class="fas fa-plus"></i>Añadir</button>
+            </div>
+            <p class="etiqueta pt-1">Sugerencias (próximos 4 meses)</p>
+            <div id="espSugerencias" class="flex flex-wrap gap-1.5"></div>
+          </div>
         </section>
       </div>
 
-      <!-- FOTOS / MENÚ / PLAN (próximamente) -->
-      <div data-panel="fotos" class="hidden"><section class="tarjeta text-[14px] text-slate-600">Logo, portada y galería llegan en la próxima entrega. Mientras tanto: <a class="linkViejo text-[#1e6f86] underline" href="#">formulario viejo</a>.</section></div>
-      <div data-panel="menu" class="hidden"><section class="tarjeta text-[14px] text-slate-600">Menú, menú web y almuerzos/happy hours llegan en la próxima entrega. Mientras tanto: <a class="linkViejo text-[#1e6f86] underline" href="#">formulario viejo</a>.</section></div>
-      <div data-panel="plan" class="hidden"><section class="tarjeta text-[14px] text-slate-600">El plan se rehace junto con las membresías. Mientras tanto: <a class="linkViejo text-[#1e6f86] underline" href="#">formulario viejo</a>.</section></div>
+      <!-- FOTOS -->
+      <div data-panel="fotos" class="space-y-3 hidden">
+        <section class="tarjeta space-y-3">
+          <div><h3>Logo</h3><p class="text-[12px] text-slate-500">Las fotos se guardan al instante. Si quitas una, queda archivada (no se borra).</p></div>
+          <div class="flex items-center gap-4">
+            <img id="fotoLogo" class="w-24 h-24 rounded-full object-cover border bg-white" alt="">
+            <div class="flex flex-col gap-2">
+              <label class="chip bg-[#023047] text-white cursor-pointer"><i class="fas fa-upload"></i>Cambiar logo<input type="file" id="inputLogo" accept="image/*" class="hidden"></label>
+              <button type="button" id="btnQuitarLogo" class="chip border border-slate-300 text-slate-600"><i class="fas fa-box-archive"></i>Quitar logo</button>
+            </div>
+          </div>
+        </section>
+        <section class="tarjeta space-y-3">
+          <div class="flex items-center justify-between gap-2"><h3>Galería y portada</h3>
+            <label class="chip bg-[#023047] text-white cursor-pointer"><i class="fas fa-upload"></i>Subir fotos<input type="file" id="inputGaleria" accept="image/*" multiple class="hidden"></label></div>
+          <p class="text-[12px] text-slate-500">La foto marcada <span class="font-medium text-[#fb8500]">Portada</span> es la grande del perfil y de la tarjeta. Toca otra foto para hacerla portada.</p>
+          <div id="galeria" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+          <p id="subiendo" class="hidden text-[13px] text-slate-500"><i class="fas fa-circle-notch fa-spin mr-1"></i>Subiendo…</p>
+        </section>
+        <section class="tarjeta space-y-3">
+          <h3>Colores de marca</h3>
+          <div class="grid grid-cols-2 gap-3">
+            <label class="block"><span class="etiqueta">Principal</span><div class="campo mt-1 !py-1.5"><input type="color" id="fColorPrimario" class="!w-10 h-8 rounded cursor-pointer"><span id="txtColorPrimario" class="text-[13px] text-slate-500"></span></div></label>
+            <label class="block"><span class="etiqueta">Secundario</span><div class="campo mt-1 !py-1.5"><input type="color" id="fColorSecundario" class="!w-10 h-8 rounded cursor-pointer"><span id="txtColorSecundario" class="text-[13px] text-slate-500"></span></div></label>
+          </div>
+        </section>
+      </div>
+
+      <!-- MENÚ -->
+      <div data-panel="menu" class="space-y-3 hidden">
+        <section class="tarjeta space-y-3">
+          <div><h3>Menú en Findixi</h3><p id="menuResumen" class="text-[13px] text-slate-500"></p></div>
+          <div class="flex flex-wrap gap-2">
+            <a id="linkAdminMenu" target="_blank" rel="noopener" class="chip bg-[#023047] text-white"><i class="fas fa-utensils"></i>Editar menú</a>
+            <a id="linkVerMenu" target="_blank" rel="noopener" class="chip border border-[#3ea6c4] text-[#1e6f86]"><i class="fas fa-eye"></i>Ver como cliente</a>
+          </div>
+        </section>
+        <section class="tarjeta space-y-3" id="bloqueMenuWeb">
+          <div><h3>Menú en su web <span class="text-[12px] font-normal text-slate-400">(opcional)</span></h3><p class="text-[12px] text-slate-500">Si el comercio ya tiene su menú en su página, Findixi lo puede copiar todos los días o abrirlo con la barra "Volver a Findixi".</p></div>
+          <label class="block"><span class="etiqueta">Enlace del menú en su web</span><div class="campo mt-1"><i class="fas fa-link text-slate-400 w-4 text-center"></i><input id="menuWebUrl" type="url" placeholder="https://..."></div></label>
+          <label class="block"><span class="etiqueta">Enlace para ordenar en línea (opcional)</span><div class="campo mt-1"><i class="fas fa-bag-shopping text-slate-400 w-4 text-center"></i><input id="menuWebOrdenar" type="url" placeholder="https://..."></div></label>
+          <label class="block"><span class="etiqueta">Al tocar "Ver Menú"</span><div class="campo mt-1"><select id="menuWebModo">
+            <option value="findixi">Mostrar el menú en Findixi (con enlace a su web)</option>
+            <option value="web">Abrir su web (con la barra "Volver a Findixi")</option>
+          </select></div></label>
+          <label class="flex items-start gap-2 text-[13px] text-slate-600"><input id="menuWebImportar" type="checkbox" checked class="mt-1"> Copiar su menú a Findixi todos los días (para que FE y la página de menú lo lean). No toca un menú creado a mano.</label>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="btnGuardarMenuWeb" class="chip bg-[#3ea6c4] text-white"><i class="fas fa-floppy-disk"></i>Guardar menú web</button>
+            <button type="button" id="btnCopiarMenuWeb" class="chip border border-[#3ea6c4] text-[#1e6f86]"><i class="fas fa-rotate"></i>Copiar ahora</button>
+          </div>
+          <p id="estadoMenuWeb" class="text-xs text-gray-600"></p>
+        </section>
+        <section class="tarjeta space-y-3">
+          <div><h3>Almuerzos y Happy Hours</h3><p id="especialesResumen" class="text-[13px] text-slate-500"></p></div>
+          <a id="linkEspeciales" target="_blank" rel="noopener" class="chip bg-[#023047] text-white w-fit"><i class="fas fa-bowl-food"></i>Administrar especiales</a>
+        </section>
+        <section id="bloqueTienda" class="tarjeta space-y-3 hidden">
+          <h3>Tienda online</h3>
+          <a id="linkTienda" class="chip bg-[#023047] text-white w-fit"><i class="fas fa-bag-shopping"></i>Administrar productos</a>
+        </section>
+      </div>
+
+      <!-- PLAN -->
+      <div data-panel="plan" class="space-y-3 hidden">
+        <section class="tarjeta space-y-3">
+          <h3>Visibilidad</h3>
+          <div class="flex items-center justify-between gap-3"><div><p class="text-[14px] font-medium text-slate-700">Activo</p><p class="text-[12px] text-slate-500">Si lo apagas, el comercio deja de salir en Findixi (no se borra nada).</p></div><button type="button" id="swActivo" class="switch"></button></div>
+          <div class="flex items-center justify-between gap-3"><div><p class="text-[14px] font-medium text-slate-700">Publicado</p><p class="text-[12px] text-slate-500">Apagado = borrador: no sale en listados ni búsquedas.</p></div><button type="button" id="swPublicado" class="switch"></button></div>
+        </section>
+        <section class="tarjeta space-y-3">
+          <div><h3>Plan</h3><p id="planActual" class="text-[13px] text-slate-500"></p></div>
+          <div id="planOpciones" class="grid gap-2"></div>
+          <div class="flex items-center gap-2">
+            <button type="button" id="btnCambiarPlan" disabled class="chip bg-[#023047] disabled:bg-slate-300 text-white">Cambiar plan</button>
+            <span id="planAviso" class="text-[12px] text-slate-500"></span>
+          </div>
+        </section>
+        <section class="tarjeta space-y-2">
+          <h3>Propiedad y permisos</h3>
+          <div id="infoPropiedad" class="flex flex-wrap gap-1.5 text-[12px]"></div>
+          <p class="text-[12px] text-slate-500">Los permisos salen del plan. El arreglo de membresías viene en una entrega aparte.</p>
+        </section>
+      </div>
     </div>
   </div>
 
@@ -153,5 +257,6 @@
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script type="module" src="./js/comercioEditor.js"></script>
+  <script type="module" src="./js/adminMenuWeb.js"></script>
 </body>
 </html>

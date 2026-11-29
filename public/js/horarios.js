@@ -7,6 +7,7 @@ import {
   obtenerProximoDiaAbierto,
 } from '../shared/pkg/perfil/comercio.js';
 import { t } from './i18n.js';
+import { cargarHorariosEspeciales, aplicarEspecialHoy, fechaPR } from '../shared/horarioEspecial.js';
 
 const idComercio = new URLSearchParams(window.location.search).get('id');
 const getDiasSemana = () => ([
@@ -92,7 +93,8 @@ async function cargarHorarios() {
 
   tituloHorario.textContent = tr('perfilComercio.horario', 'Horario');
 
-  const horariosValidos = horarios.filter(
+  const especiales = await cargarHorariosEspeciales(idComercio, 30);
+  const horariosBase = horarios.filter(
     (h) =>
       h &&
       h.diaSemana !== null &&
@@ -100,6 +102,9 @@ async function cargarHorarios() {
       h.diaSemana >= 0 &&
       h.diaSemana <= 6
   );
+
+  const horariosValidos = aplicarEspecialHoy(horariosBase, especiales, idComercio, new Date().getDay())
+    .sort((a, b) => a.diaSemana - b.diaSemana);
 
   if (!horariosValidos.length) {
     seccionHorario?.classList.add('hidden');
@@ -145,6 +150,9 @@ async function cargarHorarios() {
           : t('perfilComercio.noDisponible'));
 
       if (esHoy) {
+        const etiquetaEspecial = h.especial
+          ? `<div class="mt-1 text-center text-[13px] font-medium text-${c}-700"><i class="fas fa-calendar-day mr-1"></i>${tr('perfilComercio.horarioEspecial', 'Horario especial')}${h.especial.motivo ? ` · ${escapar(h.especial.motivo)}` : ''}</div>`
+          : '';
         return `
         <div class="rounded-xl bg-${c}-50 border border-${c}-200 px-3 py-2.5 my-1">
           <div class="flex items-center justify-between gap-2 text-[17px] font-semibold text-${c}-800">
@@ -153,7 +161,7 @@ async function cargarHorarios() {
           </div>
           <div class="mt-1.5 flex justify-center items-center gap-1.5 text-[14px] font-semibold text-${c}-700 text-center">
             <span class="w-2 h-2 rounded-full bg-${c}-500 shrink-0"></span>${estadoTexto}${detalle ? ` · ${detalle}` : ''}
-          </div>
+          </div>${etiquetaEspecial}
         </div>`;
       }
 
@@ -163,7 +171,30 @@ async function cargarHorarios() {
           <span class="text-right ${cerrado ? 'text-gray-400' : 'text-[#424242]'}">${horarioTexto}</span>
         </div>`;
     })
-    .join('');
+    .join('') + bloqueEspeciales(especiales);
+}
+
+function escapar(v) {
+  return String(v ?? '').replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+}
+
+// Lista de los próximos días con horario especial (después de hoy).
+function bloqueEspeciales(especiales = []) {
+  const hoy = fechaPR(0);
+  const proximos = especiales.filter((e) => e.fecha > hoy).slice(0, 6);
+  if (!proximos.length) return '';
+  const lang = document.documentElement.lang || 'es';
+  const filas = proximos.map((e) => {
+    const fecha = new Date(`${e.fecha}T12:00:00`).toLocaleDateString(lang, { weekday: 'short', day: 'numeric', month: 'short' });
+    const horas = e.cerrado ? t('perfilComercio.cerrado') : String(formatearHorario(e.apertura, e.cierre, false)).replace(' - ', ' – ');
+    return `<div class="flex items-center justify-between gap-2 px-3 py-1.5 text-[15px]">
+      <span class="text-[#424242] capitalize">${fecha}${e.motivo ? ` <span class="text-gray-500 normal-case">· ${escapar(e.motivo)}</span>` : ''}</span>
+      <span class="text-right ${e.cerrado ? 'text-red-600' : 'text-[#424242]'}">${horas}</span>
+    </div>`;
+  }).join('');
+  return `<div class="mt-3 rounded-xl border border-amber-200 bg-amber-50 py-2">
+    <p class="px-3 pb-1 text-[14px] font-semibold text-amber-800"><i class="fas fa-calendar-day mr-1"></i>${tr('perfilComercio.proximosEspeciales', 'Próximos días con horario especial')}</p>${filas}
+  </div>`;
 }
 
 window.refreshHorarios = cargarHorarios;

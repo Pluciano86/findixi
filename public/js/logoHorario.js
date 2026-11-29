@@ -6,6 +6,7 @@ import {
   obtenerProximoDiaAbierto,
 } from '../shared/pkg/perfil/comercio.js';
 import { t } from './i18n.js';
+import { cargarHorariosEspeciales, aplicarEspecialHoy } from '../shared/horarioEspecial.js';
 
 const idComercio = new URLSearchParams(window.location.search).get('id');
 const getDiasSemana = () => ([
@@ -45,7 +46,8 @@ async function verificarHorario() {
     .select('diaSemana, apertura, cierre, cerrado')
     .eq('idComercio', idComercio);
 
-  const horariosValidos = (horarios || []).filter(
+  const especiales = await cargarHorariosEspeciales(idComercio, 0);
+  const horariosBase = (horarios || []).filter(
     (h) =>
       h &&
       h.diaSemana !== null &&
@@ -53,6 +55,8 @@ async function verificarHorario() {
       h.diaSemana >= 0 &&
       h.diaSemana <= 6
   );
+
+  const horariosValidos = aplicarEspecialHoy(horariosBase, especiales, idComercio, diaSemana);
 
   if (!horariosValidos.length || horaMinutos === null) {
     estadoBtn.classList.add('hidden');

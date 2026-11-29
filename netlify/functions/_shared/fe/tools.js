@@ -7,7 +7,7 @@ import { collectBeachWeather } from '../experience-weather.js';
 import { loadBeachEvidence } from '../experience-beach-evidence.js';
 import {
   norm, loadTowns, loadBeaches, loadPlaces, loadMerchants, loadEvents, loadMerchantHours,
-  loadMerchantMenu, loadMerchantExtras, resolveScope, inScope, textMatch, distanceKm, drivingMinutes, point,
+  loadMerchantMenu, loadMerchantSpecials, loadMerchantExtras, resolveScope, inScope, textMatch, distanceKm, drivingMinutes, point,
 } from './data.js';
 
 const nullable = (type, extra = {}) => ({ type: [type, 'null'], ...extra });
@@ -246,15 +246,17 @@ export function createToolbox({ db, weatherKey = null, userLocation = null, know
       }).filter((s) => s.match > 0).sort((a, b) => b.score - a.score).slice(0, 12);
       const hours = await loadMerchantHours(db, scored.map((s) => s.r.id)).catch(() => []);
       const clock = prClock(new Date(now));
+      const specials = await loadMerchantSpecials(db, scored.map((s) => s.r.id), clock.date, 0).catch(() => []);
       let withHours = scored.map((s) => {
         const h = hours.filter((x) => x.idComercio === s.r.id);
-        return { ...s, horarios: h, abierto: regularHoursState(h, clock.date, clock.time) };
+        const sp = specials.find((x) => x.comercio_id === s.r.id && x.fecha === clock.date);
+        return { ...s, horarios: h, especialHoy: sp || null, abierto: sp ? specialHoursState(sp, clock.time) : regularHoursState(h, clock.date, clock.time) };
       });
       if (args.abierto_ahora) withHours = withHours.filter((s) => s.abierto !== false);
       const picked = withHours.slice(0, args.limite || 4);
       if (!picked.length) return { resultados: [], nota: 'No encontré comercios en Findixi con esa búsqueda todavía.' };
       return {
-        resultados: picked.map(({ r, exp, horarios, abierto }) => {
+        resultados: picked.map(({ r, exp, horarios, abierto, especialHoy }) => {
           const ref = remember(`comercio:${r.id}`, {
             tipo: 'comercio', id: r.id, nombre: r.nombre, nombreSucursal: r.tieneSucursales ? r.nombreSucursal : null,
             municipio: r.municipio, portada: httpsOrNull(r.portada), logo: httpsOrNull(r.logo),
@@ -265,6 +267,7 @@ export function createToolbox({ db, weatherKey = null, userLocation = null, know
             ref, nombre: r.nombre + (r.tieneSucursales && r.nombreSucursal ? ` (${r.nombreSucursal})` : ''),
             municipio: r.municipio, categoria: r.categoria || null, cocina: exp.tipos_cocina || [],
             abierto_ahora: abierto === null ? 'sin confirmar' : abierto, descripcion: trim(r.descripcion, 200),
+            ...(especialHoy ? { horario_especial_hoy: specialFact(especialHoy) } : {}),
             tiene_menu_en_findixi: r.permite_menu === true, ...travel(r, origin),
           };
         }),
@@ -298,16 +301,18 @@ export function createToolbox({ db, weatherKey = null, userLocation = null, know
       if (tipo === 'comercio') {
         const row = (await loadMerchants(db)).find((r) => r.id === id);
         if (!row) return { error: 'no_encontrado' };
-        const [hours, menu, extras] = await Promise.all([loadMerchantHours(db, [id]), loadMerchantMenu(db, id), loadMerchantExtras(db, [id])]);
         const clock = prClock(new Date(now));
+        const [hours, menu, extras, specials] = await Promise.all([loadMerchantHours(db, [id]), loadMerchantMenu(db, id), loadMerchantExtras(db, [id]), loadMerchantSpecials(db, [id], clock.date, 30).catch(() => [])]);
+        const specialToday = specials.find((x) => x.fecha === clock.date);
         const days = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
         return {
           nombre: row.nombre, municipio: row.municipio, categoria: row.categoria, descripcion: trim(row.descripcion, 700),
           telefono: row.telefono_publico || row.telefono || null,
-          abierto_ahora: regularHoursState(hours, clock.date, clock.time) ?? 'sin confirmar',
+          abierto_ahora: (specialToday ? specialHoursState(specialToday, clock.time) : regularHoursState(hours, clock.date, clock.time)) ?? 'sin confirmar',
+          horarios_especiales: specials.map(specialFact),
           horario_regular: hours.map((h) => ({ dia: days[Number(h.diaSemana)] || h.diaSemana, abre: h.apertura, cierra: h.cierre, cerrado: h.cerrado })),
           amenidades: extras.amenities.map((a) => a.nombre),
-          ...menuFacts(menu, buscar_en_menu), nota: 'Horario regular; feriados y cambios del día no confirmados.',
+          ...menuFacts(menu, buscar_en_menu), nota: specials.length ? 'Horario regular más los horarios especiales registrados (feriados o cierres). Cambios de último momento no confirmados.' : 'Horario regular; no hay feriados ni cierres especiales registrados, y cambios del día no confirmados.',
         };
       }
       return { error: 'tipo_desconocido' };
@@ -361,6 +366,19 @@ export function createToolbox({ db, weatherKey = null, userLocation = null, know
 // ---------- regular hours (same rules as public/shared/experienceHours.js) ----------
 
 const minutes = (v) => typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/.test(v) ? Number(v.slice(0, 2)) * 60 + Number(v.slice(3, 5)) : null;
+// Estado abierto/cerrado según un horario especial del día (feriado, cierre u horario distinto).
+export function specialHoursState(sp, time) {
+  if (!sp) return null;
+  if (sp.cerrado) return false;
+  const a = minutes(sp.apertura), c = minutes(sp.cierre), at = minutes(time);
+  if (a === null || c === null || at === null || a === c) return null;
+  return a < c ? at >= a && at < c : at >= a || at < c;
+}
+
+function specialFact(sp) {
+  return { fecha: sp.fecha, cerrado: !!sp.cerrado, abre: sp.cerrado ? null : sp.apertura, cierra: sp.cerrado ? null : sp.cierre, motivo: sp.motivo || null };
+}
+
 export function regularHoursState(rows, date, time) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date || '') || minutes(time) === null) return null;
   const day = new Date(date + 'T12:00:00Z').getUTCDay(), at = minutes(time);

@@ -1,6 +1,7 @@
 import { evaluarHorarioActual } from '../shared/pkg/perfil/comercio.js';
 import { experienceListing, filterExperienceRows, filterExperienceDates } from '../shared/experienceListingFilter.js';
 import { supabase } from '../shared/supabaseClient.js';
+import { cargarHorariosEspeciales, aplicarEspecialHoy } from '../shared/horarioEspecial.js';
 import { getLang, t, interpolate } from './i18n.js';
 import { calcularTiempoEnVehiculo, getPublicBase } from '../shared/utils.js';
 import { getDrivingDistance } from '../shared/osrmClient.js';
@@ -1538,9 +1539,10 @@ async function ejecutarRPC(payload, referenciaDistancia = obtenerReferenciaUsuar
   if(experienceListing&&rows.length){
     const {data:hours,error:hoursError}=await supabase.from('Horarios').select('idComercio,diaSemana,apertura,cierre,cerrado').in('idComercio',rows.map(r=>r.id));
     if(hoursError)throw hoursError;
+    const especialesHoy=await cargarHorariosEspeciales(rows.map(r=>r.id),0);
     const now=new Date(new Date().toLocaleString('en-US',{timeZone:'America/Puerto_Rico'}));
     const time=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
-    rows=rows.map(r=>({...r,abierto_ahora:evaluarHorarioActual((hours||[]).filter(h=>h.idComercio===r.id),now.getDay(),time).abierto}));
+    rows=rows.map(r=>({...r,abierto_ahora:evaluarHorarioActual(aplicarEspecialHoy((hours||[]).filter(h=>h.idComercio===r.id),especialesHoy,r.id,now.getDay()),now.getDay(),time).abierto}));
   }
   return rows.map((record) => normalizarComercio(record, referenciaDistancia));
 }
