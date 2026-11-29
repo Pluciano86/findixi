@@ -17,6 +17,57 @@ async function cargar() {
   $('menuWebImportar').checked = data.importar !== false;
   const cuando = data.actualizado ? new Date(data.actualizado).toLocaleString('es-PR') : 'todavía no';
   estado(`Última copia: ${cuando}${data.estado ? ` · ${data.estado}` : ''}${data.productos != null ? ` · ${data.productos} platos` : ''}`);
+  prepararPegado(data.url, String(data.estado || ''));
+}
+
+// ---- Pegar menú a mano (para webs que bloquean al servidor, ej. Grupo Sazón) ----
+function urlParaCopiar(url) {
+  try {
+    const u = new URL(url);
+    const slug = (u.pathname.match(/\/r\/([^/?#]+)/) || [])[1];
+    if (u.hostname.replace(/^www\./, '') === 'gruposazonpr.com' && slug) return `${u.origin}/api/public/menu-items?restaurant=${encodeURIComponent(slug)}`;
+    return u.href;
+  } catch { return null; }
+}
+function prepararPegado(url, estadoTxt = '') {
+  const bloque = $('bloquePegarMenu');
+  if (!bloque) return;
+  const enlace = urlParaCopiar(url);
+  bloque.classList.toggle('hidden', !enlace);
+  if ($('linkAbrirMenuCopiar') && enlace) $('linkAbrirMenuCopiar').href = enlace;
+  if (/http_403|http_401|http_429/.test(estadoTxt)) bloque.open = true;
+}
+async function importarPegado() {
+  const texto = $('menuPegado')?.value || '';
+  const aviso = (t, error = false) => { const el = $('estadoPegado'); if (el) { el.textContent = t; el.className = `text-xs ${error ? 'text-red-600' : 'text-green-700'}`; } };
+  if (texto.trim().length < 20) return aviso('Primero pega aquí el menú copiado.', true);
+  const btn = $('btnImportarPegado');
+  if (btn) btn.disabled = true;
+  aviso('Importando…');
+  try {
+    const { data } = await supabase.auth.getSession();
+    const token = data?.session?.access_token;
+    if (!token) return aviso('Inicia sesión de nuevo.', true);
+    let ultimo = 'No se pudo conectar con el servidor.';
+    for (const url of endpoints()) {
+      try {
+        const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ comercio_id: id, contenido: texto }) });
+        const json = await res.json().catch(() => ({}));
+        if (res.status === 404 && !json?.error) continue;
+        if (json?.ok) {
+          aviso(`Listo: ${json.platos} platos (${json.nuevos} nuevos, ${json.actualizados} actualizados, ${json.desactivados} desactivados).`);
+          $('menuPegado').value = '';
+          cargar();
+          return;
+        }
+        ultimo = MOTIVOS[json?.motivo] || json?.error || `Error ${res.status}`;
+        break;
+      } catch (e) { ultimo = e.message; }
+    }
+    aviso(ultimo, true);
+  } finally {
+    if (btn) btn.disabled = false;
+  }
 }
 
 async function guardar() {
@@ -80,4 +131,6 @@ async function copiarAhora() {
 
 $('btnGuardarMenuWeb')?.addEventListener('click', guardar);
 $('btnCopiarMenuWeb')?.addEventListener('click', copiarAhora);
+$('btnImportarPegado')?.addEventListener('click', importarPegado);
+$('menuWebUrl')?.addEventListener('change', () => prepararPegado($('menuWebUrl').value.trim()));
 cargar();

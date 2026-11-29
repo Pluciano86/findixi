@@ -32,8 +32,12 @@ async function leerSazon(url, fetchImpl) {
   if (!slug) throw new Error('slug_no_encontrado');
   const res = await fetchImpl(`${u.origin}/api/public/menu-items?restaurant=${encodeURIComponent(slug)}`, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(15000) });
   if (!res.ok) throw new Error(`http_${res.status}`);
-  const data = await res.json();
-  const list = Array.isArray(data) ? data : (data.items || data.data || []);
+  return platosSazon(await res.json());
+}
+
+// Convierte la respuesta de la API de Grupo Sazón en platos.
+export function platosSazon(data) {
+  const list = Array.isArray(data) ? data : (data?.items || data?.data || []);
   return list
     .filter((x) => x && x.name)
     .sort((a, b) => (Number(a.sortOrder) || 0) - (Number(b.sortOrder) || 0))
@@ -189,4 +193,37 @@ export async function leerMenuWeb(url, fetchImpl = fetch) {
   const desdeJson = await leerMenuDesdeScripts(html, url, fetchImpl);
   if (desdeJson.length) return { lector: 'json', platos: desdeJson };
   throw new Error('formato_no_reconocido');
+}
+
+// Enlace que el admin abre en su navegador para copiar el menú a mano (cuando la web bloquea al servidor).
+export function urlParaCopiar(url) {
+  try {
+    const u = new URL(url);
+    const slug = (u.pathname.match(/\/r\/([^/?#]+)/) || [])[1];
+    if (u.hostname.replace(/^www\./, '') === 'gruposazonpr.com' && slug) return `${u.origin}/api/public/menu-items?restaurant=${encodeURIComponent(slug)}`;
+    return u.href;
+  } catch { return null; }
+}
+
+// Lee un menú que el admin copió y pegó (JSON de la API, JSON de menú o el código HTML de la página).
+export function leerMenuPegado(texto) {
+  let t = String(texto || '').trim();
+  if (!t) return { lector: 'pegado', platos: [] };
+  // El visor de JSON del navegador a veces añade texto antes (ej. "Pretty-print"): nos quedamos con el JSON.
+  if (!/^[\[{<]/.test(t)) {
+    const i = t.search(/[\[{]/), j = Math.max(t.lastIndexOf(']'), t.lastIndexOf('}'));
+    if (i >= 0 && j > i) t = t.slice(i, j + 1);
+  }
+  if (/^[\[{]/.test(t)) {
+    let data;
+    try { data = JSON.parse(t); } catch { throw new Error('lo_pegado_no_es_valido'); }
+    const lista = Array.isArray(data) ? data : (data?.items || data?.data || null);
+    if (Array.isArray(lista) && lista.some((x) => x && x.name && ('category' in x || 'price' in x))) return { lector: 'pegado-sazon', platos: platosSazon(lista) };
+    return { lector: 'pegado-json', platos: leerJsonMenu(data) };
+  }
+  for (const [lector, fn] of [['pegado-schema.org', leerJsonLd], ['pegado-html', leerHtmlPlatos], ['pegado-html', leerHtmlArticulos]]) {
+    const platos = fn(t);
+    if (platos.length) return { lector, platos };
+  }
+  return { lector: 'pegado', platos: [] };
 }

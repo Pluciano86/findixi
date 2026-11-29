@@ -1,5 +1,6 @@
 import { buildHeaders, createSupabaseAdmin, parseBody, requireAuthUser } from './otpShared.js';
 import { sincronizarMenuWeb } from './_shared/menu-web-sync-core.js';
+import { leerMenuPegado } from './_shared/menu-web-readers.js';
 
 // Copia al momento el menú de la web de un comercio. Solo administradores de Findixi.
 const ALLOWED_ROLES = new Set(['admin', 'owner', 'superadmin', 'app_admin', 'app_owner', 'app_superadmin']);
@@ -33,6 +34,15 @@ export async function handler(event) {
     if (!ALLOWED_ROLES.has(await resolverRol(db, user))) return jsonResponse(403, { ok: false, error: 'Permisos insuficientes.' });
     const { data: fila, error } = await db.from('comercio_menu_web').select('comercio_id,url,importar').eq('comercio_id', comercioId).maybeSingle();
     if (error || !fila) return jsonResponse(404, { ok: false, error: 'Este comercio no tiene menú web guardado.' });
+    // Menú pegado a mano por el admin (para webs que bloquean al servidor).
+    if (typeof body?.contenido === 'string') {
+      if (body.contenido.length > 3_000_000) return jsonResponse(413, { ok: false, error: 'Lo pegado es demasiado grande.' });
+      let leido;
+      try { leido = leerMenuPegado(body.contenido); } catch { return jsonResponse(400, { ok: false, error: 'Lo que pegaste no es un menú válido. Copia todo el contenido de la página otra vez.' }); }
+      if (!leido.platos.length) return jsonResponse(400, { ok: false, error: 'No encontré platos en lo que pegaste.' });
+      const r = await sincronizarMenuWeb(db, fila, { platosPegados: leido.platos, lectorPegado: leido.lector });
+      return jsonResponse(r.ok === false ? 502 : 200, r);
+    }
     if (!fila.importar) return jsonResponse(400, { ok: false, error: 'La copia diaria está apagada para este comercio.' });
     const resultado = await sincronizarMenuWeb(db, fila);
     return jsonResponse(resultado.ok === false ? 502 : 200, resultado);
