@@ -2302,7 +2302,8 @@ function actualizarTarjetaDOM(id, { tiempoTexto }) {
     const valido = tiempoTexto && !/^n\/?d$/i.test(String(tiempoTexto).trim());
     const corto = String(tiempoTexto || '').replace(/^a\s+/i, '').replace(/\s*minutos?/i, ' min').replace(/\s*horas?/i, ' h').replace(/\s+y\s+/i, ' ').trim().replace(/^0\s*min$/i, '1 min');
     tiempoNuevo.querySelector('[data-tiempo-texto]').textContent = valido ? interpolate(t('tiempo.aprox'), { t: corto }) : '';
-    tiempoNuevo.classList.toggle('hidden', !valido);
+    // En la tarjeta "sin verificar" la línea del tiempo guarda su espacio para que las tarjetas queden parejas.
+    tiempoNuevo.classList.toggle(tiempoNuevo.hasAttribute('data-tiempo-reserva') ? 'invisible' : 'hidden', !valido);
     return;
   }
   const infoNodes = card.querySelectorAll('.flex.justify-center.items-center.gap-1');

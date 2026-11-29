@@ -83,7 +83,7 @@ export function cardComercioNoActivo(comercio) {
     textoTiempoEstimado = minutos < 60 ? `a ${Math.max(1, minutos)} minutos` : `a ${texto}`;
   }
   if (/^n\/?d$/i.test(String(textoTiempoEstimado).trim())) textoTiempoEstimado = '';
-  // Corto para que quepa con el pueblo en una línea
+  // Formato corto: "10 min", "1 h 5 min"
   textoTiempoEstimado = String(textoTiempoEstimado).replace(/^a\s+/i, '').replace(/\s*minutos?/i, ' min').replace(/\s*horas?/i, ' h').replace(/\s+y\s+/i, ' ').trim();
   if (/^0\s*min$/i.test(textoTiempoEstimado)) textoTiempoEstimado = '1 min';
   if (!/\d/.test(textoTiempoEstimado)) textoTiempoEstimado = '';
@@ -104,7 +104,7 @@ export function cardComercioNoActivo(comercio) {
 
       <div class="relative w-full flex flex-col items-center pt-10">
         <img src="${logoUrl}" alt=""
-          class="w-24 h-24 rounded-full absolute left-1/2 -top-12 -translate-x-1/2 bg-white object-contain border-4 border-gray-100 opacity-70 z-20" />
+          class="w-[76px] h-[76px] rounded-full absolute left-1/2 -top-10 -translate-x-1/2 bg-white object-contain border-4 border-gray-100 opacity-70 z-20" />
         <div class="relative w-full px-2 flex items-start justify-center">
           <h3 class="relative z-30 text-lg font-semibold text-gray-500 leading-tight text-center"
               style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">
@@ -114,9 +114,9 @@ export function cardComercioNoActivo(comercio) {
       </div>
 
       <div data-info-card class="px-3 pb-3 flex flex-col items-center gap-1.5 flex-1 min-w-0">
-        <div class="h-5 mt-1 flex items-center justify-center gap-2 text-sm whitespace-nowrap max-w-full text-gray-500">
-          <span class="inline-flex items-center gap-1 min-w-0"><i class="fas fa-map-pin shrink-0"></i><span class="truncate">${puebloSeguro}</span></span>
-          <span data-tiempo class="${textoTiempoEstimado ? '' : 'hidden'} inline-flex items-center gap-1 text-gray-400"><i class="fas fa-car text-[12px]"></i><span data-tiempo-texto>${textoTiempoEstimado ? escapeTexto(t('tiempo.aprox', { t: textoTiempoEstimado })) : ''}</span></span>
+        <div class="mt-1 flex flex-col items-center gap-0.5 text-sm max-w-full text-gray-500">
+          <span class="inline-flex items-center gap-1 min-w-0 max-w-full"><i class="fas fa-map-pin shrink-0"></i><span class="truncate">${puebloSeguro}</span></span>
+          <span data-tiempo data-tiempo-reserva class="${textoTiempoEstimado ? '' : 'invisible'} inline-flex items-center gap-1 text-gray-400 whitespace-nowrap"><i class="fas fa-car text-[12px]"></i><span data-tiempo-texto>${textoTiempoEstimado ? escapeTexto(t('tiempo.aprox', { t: textoTiempoEstimado })) : '&nbsp;'}</span></span>
         </div>
 
         <a href="${reclamarPerfilUrl}" class="mt-1 w-full rounded-xl border border-dashed border-[#3ea6c4] bg-white px-2 py-1.5 leading-tight">
