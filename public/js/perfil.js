@@ -1415,7 +1415,7 @@ if (error) {
   seccion.classList.remove('hidden');
 }
 
-// "Otras sucursales": tarjetas con dirección, abierto/cerrado (incluye feriados) y distancia desde este local.
+// "Otras sucursales": tarjetas con dirección, abierto/cerrado (incluye feriados) y tiempo en vehículo.
 async function mostrarSucursales(idComercio, nombreComercio, origen = {}) {
   const contenedor = document.getElementById('listaSucursales');
   const wrapper = document.getElementById('sucursalesContainer');
@@ -1452,17 +1452,23 @@ async function mostrarSucursales(idComercio, nombreComercio, origen = {}) {
   const aqui = { lat: origen.latitud, lng: origen.longitud };
   const esc = (v) => String(v ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
+  // Tiempo en vehículo: desde la persona si compartió su ubicación; si no, desde este local.
+  const desdeUsuario = Number.isFinite(Number(latUsuario)) && Number.isFinite(Number(lonUsuario)) && latUsuario !== null;
+  const origenViaje = desdeUsuario ? { lat: Number(latUsuario), lon: Number(lonUsuario) } : { lat: Number(aqui.lat), lon: Number(aqui.lng) };
+  try { await calcularTiemposParaLista(sucursales, origenViaje); } catch { /* sin tiempo: se muestra solo el estado */ }
+
   const filas = sucursales.map((s) => {
     const hs = aplicarEspecialHoy((horarios || []).filter((h) => Number(h.idComercio) === s.id && h.diaSemana !== null), especiales, s.id, ahora.getDay());
     const abierto = hs.length ? evaluarHorarioActual(hs, ahora.getDay(), hhmm).abierto : null;
-    return { s, abierto, dist: km(aqui, { lat: s.latitud, lng: s.longitud }) };
-  }).sort((a, b) => (a.dist ?? 999) - (b.dist ?? 999));
+    const minutos = Number.isFinite(s.minutosCrudos) ? s.minutosCrudos : null;
+    return { s, abierto, minutos, tiempo: tiempoAprox(s.tiempoVehiculo), dist: km(aqui, { lat: s.latitud, lng: s.longitud }) };
+  }).sort((a, b) => (a.minutos ?? a.dist ?? 999) - (b.minutos ?? b.dist ?? 999));
 
   contenedor.className = 'flex flex-col gap-2.5';
-  contenedor.innerHTML = filas.map(({ s, abierto, dist }) => {
+  contenedor.innerHTML = filas.map(({ s, abierto, tiempo }) => {
     const estado = abierto === null ? ''
       : `<span class="font-semibold ${abierto ? 'text-green-600' : 'text-red-600'}">● ${esc(abierto ? t('perfilComercio.abiertoAhoraMin') : t('perfilComercio.cerradoAhoraMin'))}</span>`;
-    const distancia = dist === null ? '' : `<span class="text-gray-400">${estado ? '· ' : ''}a ${dist < 10 ? dist.toFixed(1) : Math.round(dist)} km</span>`;
+    const distancia = tiempo ? `<span class="text-gray-400 inline-flex items-center gap-1">${estado ? '· ' : ''}<i class="fas fa-car text-[11px]"></i>${esc(tiempo)}</span>` : '';
     return `<a href="perfilComercio.html?id=${s.id}" class="flex items-center gap-3 rounded-2xl border border-gray-100 bg-white px-3.5 py-3 text-left no-underline shadow-sm active:scale-[.99] transition">
       <span class="w-11 h-11 shrink-0 rounded-full bg-[#e7f4f8] text-[#1e6f86] flex items-center justify-center"><i class="fas fa-location-dot"></i></span>
       <span class="flex-1 min-w-0">
