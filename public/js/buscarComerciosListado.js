@@ -479,8 +479,7 @@ window.addEventListener('resize', () => {
 // Mantiene el horario y los datos a la misma altura entre tarjetas de una misma fila
 // (por ejemplo cuando una tiene sucursal o el nombre ocupa dos líneas)
 function alinearTarjetasPorFila() {
-  if (!contenedorListado) return;
-  const infos = [...contenedorListado.querySelectorAll('[data-comercio-id] [data-info-card]')];
+  const infos = [...document.querySelectorAll('#app [data-comercio-id] [data-info-card], #otrasCategoriasSub [data-comercio-id] [data-info-card]')];
   if (!infos.length) return;
   infos.forEach((el) => { el.style.paddingTop = ''; });
   const filas = new Map();
@@ -1409,16 +1408,19 @@ function insertarCategoriaBajoNombre(cardNode, comercio = {}, etiquetaForzada = 
 
   cardNode.querySelector('.comercio-categoria-card')?.remove();
 
+  // Va debajo del estado de horario (dentro del bloque de info), para que nombre y horario
+  // queden alineados entre tarjetas de la misma fila.
+  const info = cardNode.querySelector('[data-info-card]');
   const nombreContainer =
     cardNode.querySelector('a > div.relative.w-full.px-2') ||
     cardNode.querySelector('div.relative.w-full.px-2') ||
     cardNode.querySelector('h3')?.closest('div.relative');
-  if (!nombreContainer) return;
+  if (!info && !nombreContainer) return;
 
   // Etiqueta redonda, como en lugares; solo la primera categoría para que quepa en una línea
   const primera = String(categoria).split(',')[0].trim();
   const categoriaEl = document.createElement('div');
-  categoriaEl.className = 'comercio-categoria-card h-7 w-full flex justify-center items-center px-2 mt-1.5';
+  categoriaEl.className = 'comercio-categoria-card h-7 w-full flex justify-center items-center px-2';
   const chip = document.createElement('span');
   chip.className = 'inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[13px] font-semibold leading-tight max-w-full truncate';
   chip.style.background = '#f4f9fb';
@@ -1428,7 +1430,10 @@ function insertarCategoriaBajoNombre(cardNode, comercio = {}, etiquetaForzada = 
   chip.title = categoria;
   categoriaEl.appendChild(chip);
 
-  nombreContainer.insertAdjacentElement('afterend', categoriaEl);
+  const estadoHorario = info?.querySelector(':scope > p');
+  if (estadoHorario) estadoHorario.insertAdjacentElement('afterend', categoriaEl);
+  else if (info) info.insertAdjacentElement('afterbegin', categoriaEl);
+  else nombreContainer.insertAdjacentElement('afterend', categoriaEl);
 }
 
 async function obtenerFavoritosSet() {
@@ -2444,6 +2449,7 @@ async function mostrarOtrasCategoriasConSub() {
     document.getElementById('otrasCategoriasSub')?.remove();
     const ancla = document.getElementById('verMasResultados') || contenedorListado;
     ancla.insertAdjacentElement('afterend', seccion);
+    programarAlineacionTarjetas();
   } catch (err) {
     console.warn('⚠️ No se pudieron cargar otras categorías con la subcategoría:', err?.message || err);
   }
