@@ -1851,15 +1851,7 @@ async function renderListado(lista = estado.lista, { omitRefinamiento = false, s
     municipioUsuario &&
     municipioActivo.toLowerCase() === municipioUsuario.toLowerCase();
 
-  const textoResultados = (() => {
-    const categoriaLabel = getCategoriaLabelParaResumen(total);
-    // Solo se dice "los más cerca primero" si de verdad hay ubicación y se ordena por cercanía
-    const porCercania = estado.filtros.orden === 'ubicacion' && Boolean(obtenerReferenciaUsuarioParaCalculos());
-    return `${total} ${total === 1 ? singularCategoria(categoriaLabel) : categoriaLabel}${porCercania ? ' · los más cerca primero' : ''}`;
-  })();
-
-  const resumenEl = getElement('textoResultadosListado');
-  if (resumenEl) resumenEl.textContent = textoResultados;
+  pintarBarraFiltros({ municipioActivo, hayBusquedaNombre, textoBusqueda: textoBusquedaRaw });
   document.getElementById('resultadosWrap')?.classList.remove('hidden');
   const searchInput = getElement('filtro-nombre');
   if (searchInput) {
@@ -1872,7 +1864,6 @@ async function renderListado(lista = estado.lista, { omitRefinamiento = false, s
     estado.usarMunicipioDetectado = false;
   }
 
-  pintarChipMunicipio(municipioActivo, hayBusquedaNombre);
 
     const fragment = document.createDocumentFragment();
   let cartasEnFila = 0;
@@ -1921,6 +1912,49 @@ function singularCategoria(label = '') {
     if (/s$/i.test(w) && w.length > 3) return w.slice(0, -1);
     return w;
   });
+}
+
+// Barra de filtros activos (opción B): cada filtro es un chip que se quita con ✕, y al final cómo está ordenado.
+function pintarBarraFiltros({ municipioActivo = '', hayBusquedaNombre = false, textoBusqueda = '' } = {}) {
+  const resumenEl = getElement('textoResultadosListado');
+  const wrapChip = document.getElementById('chipMunicipioWrap');
+  if (wrapChip) wrapChip.innerHTML = '';
+  if (!resumenEl) return;
+  const chip = (icono, texto, accion, etiqueta) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.setAttribute('aria-label', etiqueta);
+    b.className = 'inline-flex items-center gap-1.5 rounded-full bg-[#023047] text-white text-[13px] font-medium pl-3 pr-2.5 py-1 max-w-full';
+    b.innerHTML = `${icono ? `<i class="${icono} text-[11px]"></i>` : ''}<span class="truncate max-w-[150px]">${escHtml(texto)}</span><i class="fas fa-xmark text-[11px] opacity-80"></i>`;
+    b.addEventListener('click', accion);
+    return b;
+  };
+  const chips = [];
+  if (hayBusquedaNombre && textoBusqueda) {
+    chips.push(chip('fas fa-magnifying-glass', `"${textoBusqueda.trim()}"`, () => {
+      const input = getElement('filtro-nombre');
+      if (input) { input.value = ''; input.dispatchEvent(new Event('input', { bubbles: true })); }
+    }, 'Quitar búsqueda'));
+  }
+  if (municipioActivo) chips.push(chip('fas fa-location-dot', municipioActivo, quitarFiltroMunicipio, `Quitar filtro de ${municipioActivo}`));
+  if (estado.filtros.abiertoAhora) chips.push(chip('fa-regular fa-clock', 'Abierto ahora', () => document.getElementById('pillAbiertoComercios')?.click(), 'Quitar Abierto ahora'));
+  if (estado.filtros.favoritos) chips.push(chip('fas fa-heart', 'Favoritos', () => document.getElementById('pillFavoritosComercios')?.click(), 'Quitar Favoritos'));
+
+  const ref = Boolean(obtenerReferenciaUsuarioParaCalculos());
+  let orden = '';
+  if (estado.filtros.orden === 'ubicacion' && ref) orden = 'más cerca de ti primero';
+  else if (estado.filtros.orden === 'az') orden = 'de la A a la Z';
+  else if (estado.filtros.orden === 'recientes') orden = 'los más nuevos primero';
+
+  resumenEl.className = 'flex flex-wrap items-center gap-1.5 text-left min-w-0';
+  resumenEl.innerHTML = '';
+  chips.forEach((c) => resumenEl.appendChild(c));
+  if (orden) {
+    const txt = document.createElement('span');
+    txt.className = 'text-[13px] text-gray-500 px-1';
+    txt.innerHTML = chips.length ? `· ${orden}` : `<i class="fas fa-arrow-down-short-wide mr-1"></i>${orden.charAt(0).toUpperCase() + orden.slice(1)}`;
+    resumenEl.appendChild(txt);
+  }
 }
 
 function pintarChipMunicipio(municipioActivo, hayBusquedaNombre = false) {
