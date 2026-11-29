@@ -1821,9 +1821,11 @@ async function renderListado(lista = estado.lista, { omitRefinamiento = false, s
 
   if (total === 0) {
     // Que el resumen y el chip reflejen el municipio actual (antes se quedaban con el anterior).
+    // Sin resultados: no se muestra el conteo ni el chip; las acciones van dentro del recuadro.
     const resumenVacio = getElement('textoResultadosListado');
     if (resumenVacio) resumenVacio.textContent = '';
-    pintarChipMunicipio(municipioActivo, hayBusquedaNombre);
+    pintarChipMunicipio('', hayBusquedaNombre);
+    document.getElementById('resultadosWrap')?.classList.add('hidden');
     await mostrarMensajeSinResultados({
       categoriaNombre,
       municipioActivo,
@@ -1858,6 +1860,7 @@ async function renderListado(lista = estado.lista, { omitRefinamiento = false, s
 
   const resumenEl = getElement('textoResultadosListado');
   if (resumenEl) resumenEl.textContent = textoResultados;
+  document.getElementById('resultadosWrap')?.classList.remove('hidden');
   const searchInput = getElement('filtro-nombre');
   if (searchInput) {
     const categoriaLabel = estado.categoria || t('listado.titulo');
@@ -1926,17 +1929,29 @@ function pintarChipMunicipio(municipioActivo, hayBusquedaNombre = false) {
   wrapChip.innerHTML = '';
   if (!municipioActivo || hayBusquedaNombre) return;
   const btnEliminar = document.createElement('button');
-  btnEliminar.innerHTML = `✕ ${municipioActivo}`;
+  btnEliminar.type = 'button';
+  btnEliminar.setAttribute('aria-label', `Quitar filtro de ${municipioActivo}`);
+  btnEliminar.innerHTML = `<i class="fas fa-location-dot text-[12px]"></i><span class="max-w-[130px] truncate">${escHtml(municipioActivo)}</span><i class="fas fa-xmark text-[12px] opacity-70"></i>`;
   btnEliminar.className =
-    'bg-blue-100 text-blue-700 text-sm font-medium px-3 py-1 rounded-full hover:bg-blue-200 transition-all';
-  btnEliminar.addEventListener('click', () => {
-    estado.filtros.municipio = '';
-    estado.municipioSeleccionadoManualmente = false;
-    const selectMunicipio = getElement('filtro-municipio');
-    if (selectMunicipio) selectMunicipio.value = '';
-    cargarComercios({ append: false });
-  });
+    'inline-flex items-center gap-1.5 bg-[#e7f4f8] text-[#1e6f86] border border-[#d7edf3] text-sm font-medium px-3 py-1 rounded-full hover:bg-[#d7edf3] transition-all';
+  btnEliminar.addEventListener('click', quitarFiltroMunicipio);
   wrapChip.appendChild(btnEliminar);
+}
+
+function quitarFiltroMunicipio() {
+  estado.filtros.municipio = '';
+  estado.municipioSeleccionadoManualmente = false;
+  const selectMunicipio = getElement('filtro-municipio');
+  if (selectMunicipio) selectMunicipio.value = '';
+  cargarComercios({ append: false });
+}
+
+function abrirSelectorMunicipio() {
+  const sel = getElement('filtro-municipio');
+  if (!sel) return;
+  sel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  sel.focus();
+  try { sel.showPicker?.(); } catch { /* algunos navegadores no lo permiten */ }
 }
 
 async function mostrarMensajeSinResultados({
@@ -1968,7 +1983,15 @@ async function mostrarMensajeSinResultados({
 
   const mensajeBase = document.createElement('div');
   mensajeBase.className = 'mensaje-no-resultados mx-4 mt-4 mb-2 rounded-2xl bg-[#f4f9fb] border border-[#d7edf3] px-4 py-4 text-center';
-  mensajeBase.innerHTML = `<p class="text-[#023047] font-medium text-[16px]"><i class="fas fa-map-location-dot text-[#3ea6c4] mr-1.5"></i>${mensajePrincipal}</p>`;
+  mensajeBase.innerHTML = `<p class="text-[#023047] font-medium text-[16px]"><i class="fas fa-map-location-dot text-[#3ea6c4] mr-1.5"></i>${mensajePrincipal}</p>`
+    + (municipioActivo
+      ? `<div class="mt-3 flex flex-wrap justify-center gap-2">
+          <button type="button" data-accion="isla" class="inline-flex items-center gap-1.5 rounded-full bg-[#3ea6c4] px-4 py-2 text-[14px] font-semibold text-white shadow-sm"><i class="fas fa-earth-americas"></i>Ver en toda la isla</button>
+          <button type="button" data-accion="municipio" class="inline-flex items-center gap-1.5 rounded-full border border-[#3ea6c4] bg-white px-4 py-2 text-[14px] font-semibold text-[#1e6f86]"><i class="fas fa-location-dot"></i>Cambiar municipio</button>
+        </div>`
+      : '');
+  mensajeBase.querySelector('[data-accion="isla"]')?.addEventListener('click', quitarFiltroMunicipio);
+  mensajeBase.querySelector('[data-accion="municipio"]')?.addEventListener('click', abrirSelectorMunicipio);
   mensajesNode.appendChild(mensajeBase);
 
   // Botón de limpiar municipio se omite en el mensaje de no resultados para evitar duplicar textos.
