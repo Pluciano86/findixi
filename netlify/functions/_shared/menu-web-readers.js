@@ -98,6 +98,61 @@ export function leerHtmlArticulos(html) {
   return out;
 }
 
+// 2c) Menú en un archivo JSON que la página carga con JavaScript (ej. Campioni: assets/menu-snapshot.json).
+//     Forma: { grupo: { title, categories: [ { name, items: [ { name, description, amount, variants: [ { label, amount } ] } ] } ] } }
+export function leerJsonMenu(data) {
+  const out = [];
+  const grupos = Array.isArray(data) ? data : (data && typeof data === 'object' ? (data.categories ? [data] : Object.values(data)) : []);
+  for (const g of grupos) {
+    if (!g || !Array.isArray(g.categories)) continue;
+    for (const cat of g.categories) {
+      const items = Array.isArray(cat?.items) ? cat.items : Object.values(cat?.items || {});
+      const seccion = tituloSeccion(cat?.name || g.title);
+      for (const it of items) {
+        const nombre = limpiarTexto(it?.name || it?.nombre);
+        if (!nombre) continue;
+        let descripcion = limpiarTexto(it.description || it.descripcion);
+        const monto = it.amount ?? it.price ?? it.precio;
+        let precio = leerPrecio(monto != null && monto !== '' ? `$${monto}` : '');
+        const opciones = (Array.isArray(it.variants) ? it.variants : []).map((v) => [limpiarTexto(v?.label || v?.name), Number(v?.amount ?? v?.price)]).filter(([a, b]) => a && b > 0);
+        if (opciones.length && !precio.precio) {
+          precio = { precio: null, precio_texto: `Desde $${Math.min(...opciones.map(([, b]) => b)).toFixed(2)}` };
+          descripcion = [descripcion, `Opciones: ${opciones.map(([a, b]) => `${a} $${b.toFixed(2)}`).join(' · ')}`].filter(Boolean).join(' ');
+        }
+        out.push({ id: '', seccion, nombre, descripcion, ...precio, disponible: it.available !== false });
+      }
+    }
+  }
+  return out;
+}
+
+// Busca archivos .json de menú que cargan los scripts de la misma web (solo el mismo dominio).
+async function leerMenuDesdeScripts(html, base, fetchImpl) {
+  const origen = new URL(base).origin;
+  const mismos = (u) => { try { const x = new URL(u, base); return x.origin === origen ? x : null; } catch { return null; } };
+  const jsons = new Set();
+  const buscarJson = (texto, desde) => {
+    for (const m of String(texto).matchAll(/["'`]([^"'`\s]+\.json)["'`]/g)) { const x = mismos(new URL(m[1], desde).href); if (x) jsons.add(x.href); }
+  };
+  buscarJson(html, base);
+  const scripts = [...String(html).matchAll(/<script\b[^>]*src="([^"]+)"/gi)].map((m) => mismos(m[1])).filter(Boolean).slice(0, 4);
+  for (const sc of scripts) {
+    try {
+      const r = await fetchImpl(sc.href, { signal: AbortSignal.timeout(10000) });
+      if (r.ok) buscarJson(await r.text(), sc.href);
+    } catch { /* script no disponible */ }
+  }
+  for (const j of [...jsons].slice(0, 4)) {
+    try {
+      const r = await fetchImpl(j, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(10000) });
+      if (!r.ok) continue;
+      const platos = leerJsonMenu(await r.json());
+      if (platos.length) return platos;
+    } catch { /* json inválido */ }
+  }
+  return [];
+}
+
 // 3) Formato estándar schema.org Menu (JSON-LD), para webs que lo publiquen.
 export function leerJsonLd(html) {
   const out = [];
@@ -131,5 +186,7 @@ export async function leerMenuWeb(url, fetchImpl = fetch) {
   if (platos.length) return { lector: 'html', platos };
   const articulos = leerHtmlArticulos(html);
   if (articulos.length) return { lector: 'html-articulos', platos: articulos };
+  const desdeJson = await leerMenuDesdeScripts(html, url, fetchImpl);
+  if (desdeJson.length) return { lector: 'json', platos: desdeJson };
   throw new Error('formato_no_reconocido');
 }
