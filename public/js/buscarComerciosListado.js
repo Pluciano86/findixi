@@ -259,6 +259,43 @@ function buildTextSearchExpression(searchTerms = []) {
   return clauses.join(',');
 }
 
+async function buscarPlatosPorSeccion(textoRaw) {
+  const termino = typeof textoRaw === 'string' ? textoRaw.trim() : '';
+  if (termino.length < 3) return [];
+  const terms = expandSearchTerms(termino);
+  const effectiveTerms = terms.length ? terms : [normalizarTexto(termino)];
+  try {
+    const { data: menus, error } = await supabase
+      .from('menus')
+      .select('id, idComercio, titulo')
+      .eq('activo', true)
+      .or(effectiveTerms.map((term) => `titulo.ilike.%${term}%`).join(','))
+      .limit(60);
+    if (error || !menus?.length) return [];
+    const { data: prods } = await supabase
+      .from('productos')
+      .select('id, nombre, precio, precio_texto, idMenu, orden, activo')
+      .in('idMenu', menus.map((m) => m.id))
+      .eq('activo', true)
+      .order('orden', { ascending: true })
+      .limit(300);
+    const porMenu = new Map(menus.map((m) => [m.id, m]));
+    return (prods || []).map((p) => {
+      const m = porMenu.get(p.idMenu);
+      return {
+        ...p,
+        idComercio: Number(m?.idComercio),
+        seccion: m?.titulo || '',
+        name: String(p.nombre || '').trim(),
+        priceLabel: resolveProductPriceLabel(p),
+        score: 1,
+      };
+    }).filter((p) => p.name && Number.isFinite(p.idComercio));
+  } catch {
+    return [];
+  }
+}
+
 async function obtenerIdsComerciosPorMenus(textoRaw) {
   const termino = typeof textoRaw === 'string' ? textoRaw.trim() : '';
   if (termino.length < 3) return [];
@@ -916,10 +953,14 @@ async function actualizarBusquedaPorTexto(texto) {
     return;
   }
 
-  const [productosRelacionados, idsPorMenus] = await Promise.all([
+  const [productosDirectos, idsPorMenus, platosDeSecciones] = await Promise.all([
     buscarProductosRelacionados(termino),
     obtenerIdsComerciosPorMenus(termino),
+    buscarPlatosPorSeccion(termino),
   ]);
+  // Si un restaurante tiene una sección que se llama como lo buscado (ej. "Empanadillas"), se enseñan sus platos.
+  const yaTienen = new Set((productosDirectos || []).map((p) => Number(p.idComercio)));
+  const productosRelacionados = [...(productosDirectos || []), ...platosDeSecciones.filter((p) => !yaTienen.has(Number(p.idComercio)))];
 
   const idsPorProductos = Array.from(new Set((productosRelacionados || [])
     .map((product) => Number(product?.idComercio))
@@ -1343,9 +1384,13 @@ function insertarPlatosEncontrados(cardNode, comercio = {}) {
   const box = document.createElement('div');
   box.setAttribute('role', 'link');
   box.tabIndex = 0;
-  box.className = 'comercio-platos-card block mx-2 mt-1.5 rounded-xl bg-[#fff7ed] border border-[#fde2c4] px-2 py-1.5 text-left cursor-pointer';
-  box.innerHTML = mostrar.map((p) => `<span class="flex items-baseline justify-between gap-1.5 text-[12px] leading-tight">
-      <span class="truncate text-[#7c2d12] font-medium"><i class="fas fa-utensils text-[10px] mr-1 text-[#fb8500]"></i>${escHtml(p.name)}</span>
+  box.className = 'comercio-platos-card self-stretch block mx-2 mt-1.5 rounded-xl bg-[#fff7ed] border border-[#fde2c4] px-2 py-1.5 text-left cursor-pointer overflow-hidden';
+  box.style.width = 'calc(100% - 1rem)';
+  // Nombre en máximo 2 líneas (los nombres largos no se salen de la tarjeta); precio siempre a la derecha.
+  const seccion = mostrar.every((p) => p.seccion) ? mostrar[0].seccion : '';
+  box.innerHTML = (seccion ? `<span class="block text-[11px] font-semibold text-[#9a3412] mb-0.5">Sección ${escHtml(seccion)}</span>` : '')
+    + mostrar.map((p) => `<span class="flex items-start justify-between gap-1.5 text-[12px] leading-tight py-0.5">
+      <span class="min-w-0 flex-1 text-[#7c2d12] font-medium" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word"><i class="fas fa-utensils text-[10px] mr-1 text-[#fb8500]"></i>${escHtml(p.name)}</span>
       ${p.priceLabel ? `<span class="shrink-0 font-semibold text-[#fb8500]">${escHtml(p.priceLabel)}</span>` : ''}
     </span>`).join('')
     + (resto > 0 ? `<span class="block mt-0.5 text-[11px] text-[#9a3412]">y ${resto} más en su menú</span>` : '');
