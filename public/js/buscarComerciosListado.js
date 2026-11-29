@@ -2,6 +2,7 @@ import { evaluarHorarioActual } from '../shared/pkg/perfil/comercio.js';
 import { experienceListing, filterExperienceRows, filterExperienceDates } from '../shared/experienceListingFilter.js';
 import { supabase } from '../shared/supabaseClient.js';
 import { cargarHorariosEspeciales, aplicarEspecialHoy } from '../shared/horarioEspecial.js';
+import { urlMenuComercio } from '../shared/menuDestino.js';
 import { getLang, t, interpolate } from './i18n.js';
 import { calcularTiempoEnVehiculo, getPublicBase } from '../shared/utils.js';
 import { getDrivingDistance } from '../shared/osrmClient.js';
@@ -1331,9 +1332,7 @@ function insertarPlatosEncontrados(cardNode, comercio = {}) {
   });
   const mostrar = unicos.slice(0, 2);
   const resto = unicos.length - mostrar.length;
-  const href = estado.menusWebModo?.get(Number(comercio.id)) === 'web'
-    ? `${resolveAppBase()}webComercio.html?id=${encodeURIComponent(comercio.id)}`
-    : `${resolveAppBase()}menu/menuComercio.html?idComercio=${encodeURIComponent(comercio.id)}`;
+  const href = urlMenuComercio(comercio.id, estado.menusWebModo?.get(Number(comercio.id)), resolveAppBase());
   const nombreContainer =
     cardNode.querySelector('a > div.relative.w-full.px-2') ||
     cardNode.querySelector('div.relative.w-full.px-2') ||

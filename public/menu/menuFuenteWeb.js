@@ -14,10 +14,15 @@ function haceCuanto(fecha) {
 async function mostrar() {
   if (!Number.isFinite(id) || id <= 0) return;
   const [{ data: web }, { data: menusWeb }] = await Promise.all([
-    supabase.from('comercio_menu_web').select('url, ordenar_url, actualizado').eq('comercio_id', id).maybeSingle(),
+    supabase.from('comercio_menu_web').select('url, ordenar_url, actualizado, modo').eq('comercio_id', id).maybeSingle(),
     supabase.from('menus').select('id').eq('idComercio', id).eq('origen', 'web').eq('activo', true).limit(1),
   ]);
   if (!web?.url) return;
+  // Si el comercio escogió "Abrir su web", cualquier enlace a este menú termina en su web (con la barra de Findixi).
+  if (web.modo === 'web' && new URLSearchParams(location.search).get('ver') !== 'findixi') {
+    location.replace(`../webComercio.html?id=${id}`);
+    return;
+  }
   let dominio = '';
   try { dominio = new URL(web.url).hostname.replace(/^www\./, ''); } catch { return; }
   const importado = Array.isArray(menusWeb) && menusWeb.length > 0;

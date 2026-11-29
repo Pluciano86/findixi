@@ -1,4 +1,5 @@
 // botonMenu.js
+import { urlMenuComercio } from '../shared/menuDestino.js';
 import { supabase } from '../shared/supabaseClient.js';
 import { resolverPlanComercio } from '../shared/planes.js';
 
@@ -245,7 +246,7 @@ async function mostrarBotonMenu() {
   // Menú en la web del comercio: si el comercio escogió "abrir su web", va directo a la vista con la barra de Findixi.
   const menuWeb = await obtenerMenuWeb(idComercio);
   if (menuWeb?.modo === 'web') {
-    mostrarBoton(`webComercio.html?id=${idComercio}`);
+    mostrarBoton(urlMenuComercio(idComercio, 'web', ''));
     return;
   }
 
@@ -257,7 +258,7 @@ async function mostrarBotonMenu() {
       idParaMenu = relacionadoConMenu;
     } else {
       // Sin menú en Findixi pero con menú en su web: abrir su web con la barra de Findixi
-      if (menuWeb) mostrarBoton(`webComercio.html?id=${idComercio}`);
+      if (menuWeb) mostrarBoton(urlMenuComercio(idComercio, 'web', ''));
       return; // no hay menú ni en sucursales relacionadas
     }
   }
@@ -267,7 +268,7 @@ async function mostrarBotonMenu() {
     return;
   }
 
-  btnVerMenu.href = `menu/menuComercio.html?idComercio=${idParaMenu}&modo=pickup&source=app`;
+  btnVerMenu.href = urlMenuComercio(idParaMenu, null, '');
   btnVerMenu.style.display = 'inline-block';
   btnVerMenu.classList.remove('hidden');
   btnVerMenu.classList.add(
