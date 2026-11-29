@@ -205,3 +205,6 @@ async function hydrateSidebarUser(container) {
 }
 
 export { resolvePath };
+
+// Asistente de IA (botón flotante) en todas las páginas del admin.
+import('./asistenteAdmin.js').catch((e) => console.warn('Asistente no disponible', e));
