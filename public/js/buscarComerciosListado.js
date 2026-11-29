@@ -1400,11 +1400,11 @@ function insertarPlatosEncontrados(cardNode, comercio = {}) {
   nombreContainer.insertAdjacentElement('afterend', box);
 }
 
-function insertarCategoriaBajoNombre(cardNode, comercio = {}) {
-  if (estaEnModoCategoriaFija()) return;
+function insertarCategoriaBajoNombre(cardNode, comercio = {}, etiquetaForzada = '') {
+  if (!etiquetaForzada && estaEnModoCategoriaFija()) return;
   if (!cardNode) return;
 
-  const categoria = obtenerCategoriaLabelTarjeta(comercio);
+  const categoria = etiquetaForzada || obtenerCategoriaLabelTarjeta(comercio);
   if (!categoria) return;
 
   cardNode.querySelector('.comercio-categoria-card')?.remove();
@@ -1933,6 +1933,7 @@ async function renderListado(lista = estado.lista, { omitRefinamiento = false, s
       textoBusqueda: hayBusquedaNombre ? textoBusquedaRaw : '',
       hayComerciosEnMunicipio,
     });
+    mostrarOtrasCategoriasConSub();
     await renderBannerInferior();
     renderVerMasButton(false);
     return;
@@ -2000,6 +2001,7 @@ async function renderListado(lista = estado.lista, { omitRefinamiento = false, s
 
   contenedorListado.appendChild(fragment);
   programarAlineacionTarjetas();
+  mostrarOtrasCategoriasConSub();
   renderVerMasButton(estado.ultimoFetchCount === LIMITE_POR_PAGINA);
   await renderBannerInferior();
   if (!omitRefinamiento) {
@@ -2376,6 +2378,74 @@ async function mostrarSugerenciasCercanas({
     }
   } catch (error) {
     console.error('❌ Error mostrando comercios cercanos:', error);
+  }
+}
+
+// Si hay una subcategoría escogida (ej. Brunch), mostrar abajo los comercios de OTRAS categorías
+// que también la tienen (ej. Coffee Shops, Food Trucks), con su categoría en la tarjeta.
+let otrasCategoriasToken = 0;
+async function mostrarOtrasCategoriasConSub() {
+  const token = ++otrasCategoriasToken;
+  document.getElementById('otrasCategoriasSub')?.remove();
+  const subId = Number(estado.filtros.subcategoria);
+  const catActual = Number(estado.filtros.categoria);
+  if (!Number.isFinite(subId) || !subId || !Number.isFinite(catActual) || experienceListing) return;
+  if (estado.filtros.favoritos) return;
+  const subNombre = nombreSubcategoriaActiva();
+  if (!subNombre) return;
+  try {
+    const { data: subs, error } = await supabase
+      .from('subCategoria')
+      .select('id, nombre, idCategoria, Categorias:idCategoria(id, nombre)')
+      .ilike('nombre', subNombre)
+      .eq('activo', true)
+      .neq('idCategoria', catActual);
+    if (error) throw error;
+    if (!subs?.length || token !== otrasCategoriasToken) return;
+
+    const municipio = estado.filtros.municipio || '';
+    const ref = (municipio && (await obtenerCoordsMunicipio(municipio))) || obtenerReferenciaUsuarioParaCalculos();
+    const vistos = new Set((estado.comerciosFiltrados || []).map((c) => Number(c.id)));
+    const grupos = [];
+    for (const sub of subs) {
+      const base = construirPayloadRPC();
+      let filas = await ejecutarRPC({ ...base, p_texto: null, p_categoria: sub.idCategoria, p_subcategoria: sub.id, p_limit: 12, p_offset: 0 });
+      // Si no hay en el municipio, buscar lo más cercano (hasta 30 km)
+      if (!filas.length && municipio && Number.isFinite(ref?.lat)) {
+        filas = await ejecutarRPC({ ...base, p_texto: null, p_municipio: null, p_categoria: sub.idCategoria, p_subcategoria: sub.id,
+          p_latitud: ref.lat, p_longitud: ref.lon, p_radio: 30, p_limit: 12, p_offset: 0 });
+      }
+      filas = filas.filter((c) => !vistos.has(Number(c.id)));
+      if (Number.isFinite(ref?.lat)) {
+        filas = filas.filter((c) => Number.isFinite(Number(c.latitud))).sort((a, b) => distanciaKmSimple(ref, a) - distanciaKmSimple(ref, b));
+      }
+      filas.slice(0, 6).forEach((c) => vistos.add(Number(c.id)));
+      if (filas.length) grupos.push({ categoria: sub.Categorias?.nombre || '', filas: filas.slice(0, 6) });
+    }
+    if (!grupos.length || token !== otrasCategoriasToken) return;
+
+    const seccion = document.createElement('section');
+    seccion.id = 'otrasCategoriasSub';
+    seccion.className = 'px-4 pt-2 pb-6';
+    const nombresCats = grupos.map((g) => escHtml(g.categoria)).join(' y ');
+    seccion.innerHTML = `
+      <div class="border-t border-gray-200 pt-5 mb-4 text-center">
+        <h3 class="text-lg font-semibold text-gray-800">También con <span class="text-[#3ea6c4]">${escHtml(subNombre)}</span></h3>
+        <p class="text-sm text-gray-500">En ${nombresCats}${municipio ? ` · cerca de ${escHtml(municipio)}` : ''}</p>
+      </div>
+      <div class="grid grid-cols-2 gap-3"></div>`;
+    const grid = seccion.querySelector('.grid');
+    grupos.forEach((g) => g.filas.forEach((comercio) => {
+      const card = comercio.activo === true ? cardComercio(comercio) : cardComercioNoActivo(comercio);
+      insertarCategoriaBajoNombre(card, comercio, g.categoria);
+      card.dataset.comercioId = comercio.id;
+      grid.appendChild(card);
+    }));
+    document.getElementById('otrasCategoriasSub')?.remove();
+    const ancla = document.getElementById('verMasResultados') || contenedorListado;
+    ancla.insertAdjacentElement('afterend', seccion);
+  } catch (err) {
+    console.warn('⚠️ No se pudieron cargar otras categorías con la subcategoría:', err?.message || err);
   }
 }
 
