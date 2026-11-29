@@ -1820,6 +1820,10 @@ async function renderListado(lista = estado.lista, { omitRefinamiento = false, s
     : listaOrdenada.length > 0;
 
   if (total === 0) {
+    // Que el resumen y el chip reflejen el municipio actual (antes se quedaban con el anterior).
+    const resumenVacio = getElement('textoResultadosListado');
+    if (resumenVacio) resumenVacio.textContent = '';
+    pintarChipMunicipio(municipioActivo, hayBusquedaNombre);
     await mostrarMensajeSinResultados({
       categoriaNombre,
       municipioActivo,
@@ -1849,7 +1853,7 @@ async function renderListado(lista = estado.lista, { omitRefinamiento = false, s
     const categoriaLabel = getCategoriaLabelParaResumen(total);
     // Solo se dice "los más cerca primero" si de verdad hay ubicación y se ordena por cercanía
     const porCercania = estado.filtros.orden === 'ubicacion' && Boolean(obtenerReferenciaUsuarioParaCalculos());
-    return `${total} ${categoriaLabel}${porCercania ? ' · los más cerca primero' : ''}`;
+    return `${total} ${total === 1 ? singularCategoria(categoriaLabel) : categoriaLabel}${porCercania ? ' · los más cerca primero' : ''}`;
   })();
 
   const resumenEl = getElement('textoResultadosListado');
@@ -1865,24 +1869,7 @@ async function renderListado(lista = estado.lista, { omitRefinamiento = false, s
     estado.usarMunicipioDetectado = false;
   }
 
-  const wrapChip = document.getElementById('chipMunicipioWrap');
-  if (wrapChip) {
-    wrapChip.innerHTML = '';
-    if (municipioActivo && !hayBusquedaNombre) {
-      const btnEliminar = document.createElement('button');
-      btnEliminar.innerHTML = `✕ ${municipioActivo}`;
-      btnEliminar.className =
-        'bg-blue-100 text-blue-700 text-sm font-medium px-3 py-1 rounded-full hover:bg-blue-200 transition-all';
-      btnEliminar.addEventListener('click', () => {
-        estado.filtros.municipio = '';
-        estado.municipioSeleccionadoManualmente = false;
-        const selectMunicipio = getElement('filtro-municipio');
-        if (selectMunicipio) selectMunicipio.value = '';
-        cargarComercios({ append: false });
-      });
-      wrapChip.appendChild(btnEliminar);
-    }
-  }
+  pintarChipMunicipio(municipioActivo, hayBusquedaNombre);
 
     const fragment = document.createDocumentFragment();
   let cartasEnFila = 0;
@@ -1924,6 +1911,34 @@ async function renderListado(lista = estado.lista, { omitRefinamiento = false, s
   }
 }
 
+// "Restaurantes" -> "Restaurante", "Bares" -> "Bar", "Food Trucks" -> "Food Truck" (solo la última palabra).
+function singularCategoria(label = '') {
+  return String(label).replace(/(\S+)$/, (w) => {
+    if (/[rln]es$/i.test(w) && w.length > 4) return w.slice(0, -2);
+    if (/s$/i.test(w) && w.length > 3) return w.slice(0, -1);
+    return w;
+  });
+}
+
+function pintarChipMunicipio(municipioActivo, hayBusquedaNombre = false) {
+  const wrapChip = document.getElementById('chipMunicipioWrap');
+  if (!wrapChip) return;
+  wrapChip.innerHTML = '';
+  if (!municipioActivo || hayBusquedaNombre) return;
+  const btnEliminar = document.createElement('button');
+  btnEliminar.innerHTML = `✕ ${municipioActivo}`;
+  btnEliminar.className =
+    'bg-blue-100 text-blue-700 text-sm font-medium px-3 py-1 rounded-full hover:bg-blue-200 transition-all';
+  btnEliminar.addEventListener('click', () => {
+    estado.filtros.municipio = '';
+    estado.municipioSeleccionadoManualmente = false;
+    const selectMunicipio = getElement('filtro-municipio');
+    if (selectMunicipio) selectMunicipio.value = '';
+    cargarComercios({ append: false });
+  });
+  wrapChip.appendChild(btnEliminar);
+}
+
 async function mostrarMensajeSinResultados({
   categoriaNombre,
   municipioActivo,
@@ -1941,34 +1956,36 @@ async function mostrarMensajeSinResultados({
   const textoBusquedaLimpio = typeof textoBusqueda === 'string' ? textoBusqueda.trim() : '';
   const tieneBusquedaTexto = textoBusquedaLimpio.length > 0;
 
+  const catMin = categoria.toLowerCase();
   let mensajePrincipal = '';
   if (tieneBusquedaTexto) {
-    mensajePrincipal = `No se encontraron ${categoria.toLowerCase()} con \"${textoBusquedaLimpio}\".`;
+    mensajePrincipal = `No encontramos ${catMin} con "${escHtml(textoBusquedaLimpio)}"${municipioActivo ? ` en ${escHtml(municipioActivo)}` : ''}.`;
+  } else if (municipioActivo) {
+    mensajePrincipal = `Todavía no hay ${catMin} en ${escHtml(municipioActivo)} en Findixi.`;
   } else {
-    mensajePrincipal = esBusquedaManual
-      ? `No se encontraron ${categoria.toLowerCase()} en el municipio seleccionado.`
-      : `No se encontraron ${categoria.toLowerCase()} en tu ubicación actual.`;
+    mensajePrincipal = `Todavía no hay ${catMin} cerca de tu ubicación en Findixi.`;
   }
 
   const mensajeBase = document.createElement('div');
-  mensajeBase.className = 'mensaje-no-resultados text-center mt-6 mb-4 px-4';
-  mensajeBase.innerHTML = `<p class="text-gray-700 font-medium mb-3">${mensajePrincipal}</p>`;
+  mensajeBase.className = 'mensaje-no-resultados mx-4 mt-4 mb-2 rounded-2xl bg-[#f4f9fb] border border-[#d7edf3] px-4 py-4 text-center';
+  mensajeBase.innerHTML = `<p class="text-[#023047] font-medium text-[16px]"><i class="fas fa-map-location-dot text-[#3ea6c4] mr-1.5"></i>${mensajePrincipal}</p>`;
   mensajesNode.appendChild(mensajeBase);
 
   // Botón de limpiar municipio se omite en el mensaje de no resultados para evitar duplicar textos.
 
-  const debeUsarMunicipio = Boolean(municipioActivo) && !hayComerciosEnMunicipio;
-  const encabezadoSugerencia = hayComerciosEnMunicipio
-    ? `Te podría interesar estos ${categoria.toLowerCase()} cerca de ti.`
-    : `${categoria} cerca de ${municipioActivo || 'tu zona'}:`;
-  const subtextoSugerencia = hayComerciosEnMunicipio
-    ? ''
-    : 'Mostrando resultados cercanos...';
+  // Lo más cercano se mide desde el centro del municipio escogido (o desde la persona si no escogió municipio).
+  const usarMunicipio = Boolean(municipioActivo) && !tieneBusquedaTexto;
+  const encabezadoSugerencia = usarMunicipio
+    ? `Lo más cercano a ${escHtml(municipioActivo)}`
+    : `${categoria} cerca de ti`;
+  const subtextoSugerencia = usarMunicipio
+    ? `Ordenado por tiempo en carro desde ${escHtml(municipioActivo)}.`
+    : 'Ordenado por tiempo en carro desde donde estás.';
 
   await mostrarSugerenciasCercanas({
     categoria,
     municipioActivo,
-    esBusquedaManual: debeUsarMunicipio ? esBusquedaManual : false,
+    esBusquedaManual: usarMunicipio,
     encabezado: encabezadoSugerencia,
     subtexto: subtextoSugerencia,
   });
@@ -2057,6 +2074,41 @@ async function obtenerCercanosReferencia(referencia, { limit = 10, radioKm = 15 
   });
 }
 
+// Busca lo más cercano a un punto ampliando el radio (15 → 30 → 60 → 120 km) hasta tener suficientes.
+// Incluye los comercios sin verificar (igual que el listado) y ordena por distancia desde ese punto.
+async function buscarLoMasCercano(ref, { minimo = 6, maximo = 10 } = {}) {
+  const abiertoAhora = estado.filtros.abiertoAhora ? true : null;
+  const categoria = estado.filtros.categoria ? Number(estado.filtros.categoria) : null;
+  let filas = [];
+  for (const radio of [15, 30, 60, 120]) {
+    const { data, error } = await supabase.rpc('buscar_comercios_filtrados', {
+      p_texto: null, p_municipio: null, p_categoria: categoria, p_subcategoria: null, p_activo: null,
+      p_latitud: ref.lat, p_longitud: ref.lon, p_radio: radio, p_limit: 400, p_offset: 0, p_abierto_ahora: abiertoAhora,
+    });
+    if (error) throw error;
+    filas = Array.isArray(data) ? data : [];
+    if (filas.length >= minimo) break;
+  }
+  return filas
+    .map((r) => normalizarComercioListadoDesdeRpc(r, { referencia: ref }))
+    .filter((c) => Number.isFinite(Number(c.latitud)) && Number.isFinite(Number(c.longitud)))
+    .map((c) => ({ c, d: distanciaKmSimple(ref, c) }))
+    .sort((a, b) => a.d - b.d)
+    .slice(0, maximo)
+    .map((x) => x.c);
+}
+
+function distanciaKmSimple(ref, c) {
+  const rad = (x) => (Number(x) * Math.PI) / 180;
+  const dLat = rad(c.latitud - ref.lat), dLon = rad(c.longitud - ref.lon);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(ref.lat)) * Math.cos(rad(c.latitud)) * Math.sin(dLon / 2) ** 2;
+  return 2 * 6371 * Math.asin(Math.sqrt(h));
+}
+
+function escHtml(v) {
+  return String(v ?? '').replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+}
+
 async function mostrarSugerenciasCercanas({
   categoria,
   municipioActivo,
@@ -2085,7 +2137,7 @@ async function mostrarSugerenciasCercanas({
       return;
     }
 
-    const cercanos = await obtenerCercanosReferencia(referenciaBusqueda, { limit: 10, radioKm: 15 });
+    const cercanos = await buscarLoMasCercano(referenciaBusqueda, { minimo: 6, maximo: 10 });
     if (cercanos.length > 0) {
       const etiquetaMunicipio = municipioActivo || 'tu ubicación';
       const bloque = document.createElement('div');
@@ -2096,9 +2148,7 @@ async function mostrarSugerenciasCercanas({
         <h3 class="text-lg font-semibold text-gray-800 mb-1">
           ${categoria} cerca de <span class="text-[#3ea6c4]">${etiquetaMunicipio}</span>:
         </h3>`;
-      const helper = subtexto
-        ? `<p class="text-sm text-gray-600 italic mb-4">${subtexto}</p>`
-        : '<p class="text-sm text-gray-600 italic mb-4">Mostrando resultados cercanos...</p>';
+      const helper = subtexto ? `<p class="text-sm text-gray-500 mb-4">${subtexto}</p>` : '';
       bloque.innerHTML = `${heading}${helper}`;
       mensajesContainer?.appendChild(bloque);
       sugerenciasMostradas = true;
@@ -2124,9 +2174,9 @@ async function mostrarSugerenciasCercanas({
     } else {
       const sinCercanos = document.createElement('p');
       sinCercanos.className = 'text-gray-600 mt-4 italic';
-      sinCercanos.textContent = `Tampoco se encontraron ${categoria.toLowerCase()} cercanos a ${
+      sinCercanos.textContent = `Tampoco encontramos ${categoria.toLowerCase()} cerca de ${
         municipioActivo || 'tu ubicación'
-      }.`;
+      } todavía. Pronto habrá más.`;
       mensajesContainer?.appendChild(sinCercanos);
     }
   } catch (error) {
