@@ -218,7 +218,7 @@ function pintarHorario() {
       <span class="w-24 text-[14px] font-medium ${h.abierto ? 'text-slate-700' : 'text-slate-400'}">${NOMBRE_DIA[d]}</span>
       <button type="button" class="switch ${h.abierto ? 'on' : ''}" data-switch aria-label="Abierto el ${NOMBRE_DIA[d]}"></button>
       ${h.abierto
-        ? `<input type="time" data-ap value="${h.apertura}" class="ml-1 rounded-lg border border-slate-200 px-2 py-1 text-[13px] w-[104px]"><span class="text-slate-400 text-[12px]">a</span><input type="time" data-ci value="${h.cierre}" class="rounded-lg border border-slate-200 px-2 py-1 text-[13px] w-[104px]">`
+        ? `<input type="time" data-ap value="${h.apertura}" class="ml-1 rounded-lg border border-slate-200 px-2 py-1 text-[13px] w-[122px]"><span class="text-slate-400 text-[12px]">a</span><input type="time" data-ci value="${h.cierre}" class="rounded-lg border border-slate-200 px-2 py-1 text-[13px] w-[122px]">`
         : '<span class="text-[13px] text-slate-400 ml-1">Cerrado</span>'}
     </div>`;
   }).join('');
