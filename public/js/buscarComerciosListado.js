@@ -2063,6 +2063,8 @@ function pintarBarraFiltros({ municipioActivo = '', hayBusquedaNombre = false, t
     }, 'Quitar búsqueda'));
   }
   if (municipioActivo) chips.push(chip('fas fa-location-dot', municipioActivo, quitarFiltroMunicipio, `Quitar filtro de ${municipioActivo}`));
+  const subActiva = nombreSubcategoriaActiva();
+  if (subActiva) chips.push(chip('fas fa-store', subActiva, quitarSubcategoria, `Quitar filtro de ${subActiva}`));
   if (estado.filtros.abiertoAhora) chips.push(chip('fa-regular fa-clock', 'Abierto ahora', () => document.getElementById('pillAbiertoComercios')?.click(), 'Quitar Abierto ahora'));
   if (estado.filtros.favoritos) chips.push(chip('fas fa-heart', 'Favoritos', () => document.getElementById('pillFavoritosComercios')?.click(), 'Quitar Favoritos'));
 
