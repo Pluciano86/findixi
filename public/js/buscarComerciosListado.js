@@ -1217,7 +1217,24 @@ async function cargarSubcategorias(idCategoria) {
       .eq('idCategoria', idCategoria)
       .eq('activo', true);
     if (error) throw error;
-    estado.subcategorias = Array.isArray(data) ? data : [];
+    let subs = Array.isArray(data) ? data : [];
+    // Esconder las subcategorías que no tienen ningún comercio (siempre dejan "sin resultados").
+    try {
+      const ids = subs.map((x) => x.id);
+      if (ids.length) {
+        const { data: usos, error: errUsos } = await supabase
+          .from('ComercioSubcategorias')
+          .select('idSubcategoria')
+          .in('idSubcategoria', ids)
+          .limit(10000);
+        if (!errUsos && Array.isArray(usos)) {
+          const conComercios = new Set(usos.map((u) => Number(u.idSubcategoria)));
+          const seleccionada = Number(estado.filtros.subcategoria);
+          subs = subs.filter((x) => conComercios.has(Number(x.id)) || Number(x.id) === seleccionada);
+        }
+      }
+    } catch (_) { /* si falla, se muestran todas */ }
+    estado.subcategorias = subs;
     renderSubcategoriasDropdown();
   } catch (err) {
     console.error('Error cargando subcategorías:', err);
