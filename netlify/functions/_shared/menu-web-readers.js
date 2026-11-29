@@ -70,6 +70,34 @@ export function leerHtmlPlatos(html) {
   return out;
 }
 
+// 2b) Páginas con <section class="menu-section"> + <h2> y platos <article class="dish"> (ej. Campioni).
+//     Precio en <span class="amount">, o varias opciones en <dl class="variants"><dt>Opción</dt><dd>$14</dd>.
+export function leerHtmlArticulos(html) {
+  const out = [];
+  const secciones = String(html).split(/<section\b[^>]*>/i).slice(1);
+  for (const sec of secciones) {
+    const cuerpo = sec.split(/<\/section>/i)[0];
+    const platos = cuerpo.split(/<(?:article|li|div)\b[^>]*class="[^"]*\b(?:dish|menu-item)\b[^"]*"[^>]*>/i).slice(1);
+    if (!platos.length) continue;
+    const titulo = tituloSeccion((cuerpo.match(/<h2\b[^>]*>([\s\S]*?)<\/h2>/i) || [])[1]);
+    for (const p of platos) {
+      const nombre = limpiarTexto((p.match(/<h[3-5]\b[^>]*>([\s\S]*?)<\/h[3-5]>/i) || [])[1]);
+      if (!nombre) continue;
+      let descripcion = limpiarTexto((p.match(/<p\b[^>]*>([\s\S]*?)<\/p>/i) || [])[1]);
+      let precio = leerPrecio((p.match(/class="[^"]*\b(?:amount|price|precio|dish-price)\b[^"]*"[^>]*>([\s\S]*?)<\/(?:span|div|p|strong)>/i) || [])[1]);
+      const opciones = [...p.matchAll(/<dt\b[^>]*>([\s\S]*?)<\/dt>\s*<dd\b[^>]*>([\s\S]*?)<\/dd>/gi)]
+        .map((m) => [limpiarTexto(m[1]), limpiarTexto(m[2])]).filter(([a, b]) => a && b);
+      if (opciones.length && !precio.precio && !precio.precio_texto) {
+        const numeros = opciones.map(([, b]) => Number(b.replace(/[^\d.]/g, ''))).filter((n) => n > 0);
+        precio = numeros.length ? { precio: null, precio_texto: `Desde $${Math.min(...numeros).toFixed(2)}` } : { precio: null, precio_texto: null };
+        descripcion = [descripcion, `Opciones: ${opciones.map(([a, b]) => `${a} ${b}`).join(' · ')}`].filter(Boolean).join(' ');
+      }
+      out.push({ id: '', seccion: titulo, nombre, descripcion, ...precio, disponible: true });
+    }
+  }
+  return out;
+}
+
 // 3) Formato estándar schema.org Menu (JSON-LD), para webs que lo publiquen.
 export function leerJsonLd(html) {
   const out = [];
@@ -101,5 +129,7 @@ export async function leerMenuWeb(url, fetchImpl = fetch) {
   if (jsonld.length) return { lector: 'schema.org', platos: jsonld };
   const platos = leerHtmlPlatos(html);
   if (platos.length) return { lector: 'html', platos };
+  const articulos = leerHtmlArticulos(html);
+  if (articulos.length) return { lector: 'html-articulos', platos: articulos };
   throw new Error('formato_no_reconocido');
 }
