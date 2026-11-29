@@ -692,7 +692,7 @@ export function filtrarYMostrarComercios() {
   document.querySelectorAll('.btn-editar').forEach(btn => {
     btn.addEventListener('click', (e) => {
       const id = e.currentTarget.dataset.id;
-      window.location.href = resolvePath(`editarComercio.html?id=${id}`);
+      window.location.href = resolvePath(`comercio.html?id=${id}`);
     });
   });
 
