@@ -619,6 +619,7 @@ const DICTS = {
     'cuenta.eliminarConfirm': '¿Eliminar este elemento?',
     'cuenta.cupon': 'Cupón',
     // textos nuevos (rediseño nov 2026)
+    'web.estasViendo': 'Estás viendo la web de',
     'ev.entrada': 'Entrada',
     'perfilComercio.abiertoAhoraMin': 'Abierto ahora',
     'perfilComercio.cerradoAhoraMin': 'Cerrado ahora',
@@ -1278,6 +1279,7 @@ const DICTS = {
     'cuenta.eliminarConfirm': 'Delete this item?',
     'cuenta.cupon': 'Coupon',
     // textos nuevos (rediseño nov 2026)
+    'web.estasViendo': 'You\'re viewing the website of',
     'ev.entrada': 'Entry',
     'perfilComercio.abiertoAhoraMin': 'Open now',
     'perfilComercio.cerradoAhoraMin': 'Closed now',
@@ -1939,6 +1941,7 @@ const DICTS = {
     'cuenta.eliminarConfirm': '要删除此项目吗？',
     'cuenta.cupon': '优惠券',
     // textos nuevos (rediseño nov 2026)
+    'web.estasViendo': '正在浏览的网站：',
     'ev.entrada': '入场',
     'perfilComercio.abiertoAhoraMin': '营业中',
     'perfilComercio.cerradoAhoraMin': '已打烊',
@@ -2600,6 +2603,7 @@ const DICTS = {
     'card.appName': 'Findixi',
     'card.basicPlanName': 'Findixi Basic',
     // textos nuevos (rediseño nov 2026)
+    'web.estasViendo': 'Vous consultez le site de',
     'ev.entrada': 'Entrée',
     'perfilComercio.abiertoAhoraMin': 'Ouvert maintenant',
     'perfilComercio.cerradoAhoraMin': 'Fermé maintenant',
@@ -3261,6 +3265,7 @@ const DICTS = {
     'card.appName': 'Findixi',
     'card.basicPlanName': 'Findixi Basic',
     // textos nuevos (rediseño nov 2026)
+    'web.estasViendo': 'Você está vendo o site de',
     'ev.entrada': 'Entrada',
     'perfilComercio.abiertoAhoraMin': 'Aberto agora',
     'perfilComercio.cerradoAhoraMin': 'Fechado agora',
@@ -3924,6 +3929,7 @@ const DICTS = {
     'card.appName': 'Findixi',
     'card.basicPlanName': 'Findixi Basic',
     // textos nuevos (rediseño nov 2026)
+    'web.estasViendo': 'Sie sehen die Website von',
     'ev.entrada': 'Eintritt',
     'perfilComercio.abiertoAhoraMin': 'Jetzt geöffnet',
     'perfilComercio.cerradoAhoraMin': 'Jetzt geschlossen',
@@ -4583,6 +4589,7 @@ const DICTS = {
     'card.appName': 'Findixi',
     'card.basicPlanName': 'Findixi Basic',
     // textos nuevos (rediseño nov 2026)
+    'web.estasViendo': 'Stai guardando il sito di',
     'ev.entrada': 'Ingresso',
     'perfilComercio.abiertoAhoraMin': 'Aperto ora',
     'perfilComercio.cerradoAhoraMin': 'Chiuso ora',
@@ -5244,6 +5251,7 @@ const DICTS = {
     'card.appName': 'Findixi',
     'card.basicPlanName': 'Findixi Basic',
     // textos nuevos (rediseño nov 2026)
+    'web.estasViendo': '보고 있는 웹사이트:',
     'ev.entrada': '입장',
     'perfilComercio.abiertoAhoraMin': '영업 중',
     'perfilComercio.cerradoAhoraMin': '영업 종료',
@@ -5905,6 +5913,7 @@ const DICTS = {
     'card.appName': 'Findixi',
     'card.basicPlanName': 'Findixi Basic',
     // textos nuevos (rediseño nov 2026)
+    'web.estasViendo': '閲覧中のサイト：',
     'ev.entrada': '入場',
     'perfilComercio.abiertoAhoraMin': '営業中',
     'perfilComercio.cerradoAhoraMin': '営業時間外',

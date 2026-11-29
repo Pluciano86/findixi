@@ -139,6 +139,34 @@ async function tieneMenuActivo(id) {
   return !!data;
 }
 
+async function obtenerMenuWeb(id) {
+  const { data, error } = await supabase
+    .from('comercio_menu_web')
+    .select('url, modo')
+    .eq('comercio_id', id)
+    .maybeSingle();
+  if (error) return null;
+  return data?.url ? data : null;
+}
+
+function mostrarBoton(href) {
+  btnVerMenu.href = href;
+  btnVerMenu.style.display = 'inline-block';
+  btnVerMenu.classList.remove('hidden');
+  btnVerMenu.classList.add(
+    'inline-block',
+    'mt-4',
+    'bg-orange-400',
+    'hover:bg-orange-600',
+    'text-white',
+    'font-normal',
+    'py-2',
+    'px-10',
+    'rounded-full',
+    'shadow-lg'
+  );
+}
+
 async function obtenerPlanComercio(id) {
   const { data, error } = await supabase
     .from('Comercios')
@@ -214,6 +242,13 @@ async function mostrarBotonMenu() {
     return;
   }
 
+  // Menú en la web del comercio: si el comercio escogió "abrir su web", va directo a la vista con la barra de Findixi.
+  const menuWeb = await obtenerMenuWeb(idComercio);
+  if (menuWeb?.modo === 'web') {
+    mostrarBoton(`webComercio.html?id=${idComercio}`);
+    return;
+  }
+
   let idParaMenu = idComercio;
   const tieneMenuPropio = await tieneMenuActivo(idComercio);
   if (!tieneMenuPropio) {
@@ -221,6 +256,8 @@ async function mostrarBotonMenu() {
     if (relacionadoConMenu) {
       idParaMenu = relacionadoConMenu;
     } else {
+      // Sin menú en Findixi pero con menú en su web: abrir su web con la barra de Findixi
+      if (menuWeb) mostrarBoton(`webComercio.html?id=${idComercio}`);
       return; // no hay menú ni en sucursales relacionadas
     }
   }

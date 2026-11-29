@@ -109,6 +109,22 @@ loadAdminHeader();
       <div><label for="instagram">Instagram</label><input id="instagram" class="w-full border rounded px-3 py-2 text-sm" /></div>
       <div><label for="tiktok">TikTok</label><input id="tiktok" class="w-full border rounded px-3 py-2 text-sm" /></div>
       <div><label for="webpage">Webpage</label><input id="webpage" class="w-full border rounded px-3 py-2 text-sm" /></div>
+      <div class="md:col-span-2 rounded-lg border border-sky-200 bg-sky-50 p-3 space-y-2" id="bloqueMenuWeb">
+        <p class="font-medium text-sm">Menú en su web <span class="text-xs text-gray-500 font-normal">(opcional)</span></p>
+        <div><label for="menuWebUrl" class="text-xs">Enlace del menú en su web</label><input id="menuWebUrl" type="url" placeholder="https://..." class="w-full border rounded px-3 py-2 text-sm" /></div>
+        <div><label for="menuWebOrdenar" class="text-xs">Enlace para ordenar en línea (opcional)</label><input id="menuWebOrdenar" type="url" placeholder="https://..." class="w-full border rounded px-3 py-2 text-sm" /></div>
+        <div><label for="menuWebModo" class="text-xs">Al tocar "Ver Menú"</label>
+          <select id="menuWebModo" class="w-full border rounded px-3 py-2 text-sm">
+            <option value="findixi">Mostrar el menú en Findixi (con enlace a su web)</option>
+            <option value="web">Abrir su web (con la barra "Volver a Findixi")</option>
+          </select></div>
+        <label class="flex items-center gap-2 text-xs"><input id="menuWebImportar" type="checkbox" checked /> Copiar su menú a Findixi todos los días (para que FE y la página de menú lo lean). No toca un menú creado a mano.</label>
+        <div class="flex items-center gap-3">
+          <button type="button" id="btnGuardarMenuWeb" class="bg-sky-600 text-white text-sm px-3 py-1.5 rounded">Guardar menú web</button>
+          <button type="button" id="btnCopiarMenuWeb" class="border border-sky-600 text-sky-700 text-sm px-3 py-1.5 rounded">Copiar ahora</button>
+          <span id="estadoMenuWeb" class="text-xs text-gray-600"></span>
+        </div>
+      </div>
 
       <div class="md:col-span-2">
         <label for="descripcion">Descripción</label>
@@ -259,6 +275,7 @@ loadAdminHeader();
 <script type="module" src="./js/adminSucursalesComercio.js"></script>
 <script type="module" src="./js/adminEditarComercio.js"></script>
 <script type="module" src="./js/adminGuardarCambios.js"></script>
+<script type="module" src="./js/adminMenuWeb.js"></script>
 
 
 <!-- ✅ Bloque final: carga logo, portada y horarios -->

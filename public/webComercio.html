@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Findixi</title>
+  <link rel="icon" type="image/png" href="https://zgjaxanqfkweslkxtayt.supabase.co/storage/v1/object/public/findixi/loader.png">
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <style>
+    html, body { margin: 0; height: 100%; font-family: 'Kanit', system-ui, sans-serif; background: #fff; }
+    #vista { position: fixed; inset: 0; display: flex; flex-direction: column; }
+    #marco { flex: 1; width: 100%; border: 0; background: #fff; }
+    #barra {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+      background: #023047; color: #fff; box-shadow: 0 -4px 12px rgba(0,0,0,.15);
+    }
+    #btnVolver {
+      display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0;
+      background: #fb8500; color: #fff; border: 0; border-radius: 999px;
+      padding: 7px 14px 7px 12px; font: 600 14px 'Kanit', sans-serif; text-decoration: none; cursor: pointer;
+    }
+    #btnVolver img { height: 18px; width: auto; display: block; }
+    #info { min-width: 0; text-align: right; line-height: 1.15; }
+    #info small { display: block; font-size: 11px; opacity: .75; }
+    #info strong { display: block; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #abrirAparte { color: #fff; opacity: .8; font-size: 15px; padding: 6px; flex-shrink: 0; }
+    #cargando { position: absolute; inset: 0 0 64px 0; display: flex; align-items: center; justify-content: center; color: #64748b; font-size: 14px; pointer-events: none; }
+    #error { display: none; position: absolute; inset: 0 0 64px 0; align-items: center; justify-content: center; text-align: center; padding: 24px; color: #334155; }
+  </style>
+</head>
+<body>
+  <div id="vista">
+    <iframe id="marco" title="Web del comercio" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+    <div id="cargando">Cargando…</div>
+    <div id="error"><div>
+      <p style="font-size:16px;font-weight:600;margin:0 0 6px">No pudimos abrir esta página.</p>
+      <p style="font-size:14px;margin:0">Vuelve al perfil del comercio en Findixi.</p>
+    </div></div>
+    <div id="barra">
+      <a id="btnVolver" href="index.html" aria-label="Volver a Findixi">
+        <i class="fas fa-arrow-left" aria-hidden="true"></i>
+        <img src="https://zgjaxanqfkweslkxtayt.supabase.co/storage/v1/object/public/findixi/logoBlanco.png" alt="Findixi">
+      </a>
+      <div id="info">
+        <small data-i18n="web.estasViendo">Estás viendo la web de</small>
+        <strong id="nombreComercio"></strong>
+      </div>
+      <a id="abrirAparte" href="#" target="_blank" rel="noopener" aria-label="Abrir en otra pestaña" title="Abrir en otra pestaña">
+        <i class="fas fa-up-right-from-square" aria-hidden="true"></i>
+      </a>
+    </div>
+  </div>
+  <script type="module" src="./js/webComercio.js"></script>
+</body>
+</html>
