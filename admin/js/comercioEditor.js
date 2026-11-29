@@ -20,6 +20,8 @@ let catalogo = { categorias: [], subcategorias: [], municipios: [], amenidades: 
 let mapa = null, pin = null;
 
 const clonar = (o) => JSON.parse(JSON.stringify(o));
+// Algunos navegadores (selector de hora/fecha/color) solo avisan con 'change'; escuchamos los dos.
+const alCambiar = (el, fn) => { el.addEventListener('input', fn); el.addEventListener('change', fn); };
 const hora = (t) => (t ? String(t).slice(0, 5) : '');
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const fmtFecha = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Puerto_Rico', year: 'numeric', month: '2-digit', day: '2-digit' });
@@ -121,7 +123,7 @@ function pintarEncabezado() {
 function enlazar(inputId, clave) {
   const el = $(inputId);
   el.value = actual.comercio[clave] ?? '';
-  el.addEventListener('input', () => { actual.comercio[clave] = el.value; revisarCambios(); });
+  alCambiar(el, () => { actual.comercio[clave] = el.value; revisarCambios(); });
 }
 
 function pintarTienda() {
@@ -138,7 +140,7 @@ function pintarGeneral() {
     .forEach((n) => enlazar(`f${n}`, n.charAt(0).toLowerCase() + n.slice(1)));
   $('filaSucursal').classList.toggle('hidden', !info.tieneSucursales && !info.nombreSucursal);
   const cont = () => { $('fDescCont').textContent = `${($('fDescripcion').value || '').length.toLocaleString('es-PR')} / 2,000`; };
-  $('fDescripcion').addEventListener('input', cont); cont();
+  alCambiar($('fDescripcion'), cont); cont();
   $('fTiendaFisica').onclick = () => { actual.comercio.tiendaFisica = !actual.comercio.tiendaFisica; pintarTienda(); revisarCambios(); };
   $('fTiendaOnline').onclick = () => { actual.comercio.tiendaOnline = !actual.comercio.tiendaOnline; pintarTienda(); revisarCambios(); };
   pintarTienda();
@@ -317,7 +319,7 @@ $('horario').addEventListener('click', (ev) => {
   actual.horario[d].abierto = !actual.horario[d].abierto;
   pintarHorario(); revisarCambios();
 });
-$('horario').addEventListener('input', (ev) => {
+alCambiar($('horario'), (ev) => {
   const fila = ev.target.closest('[data-dia]');
   if (!fila) return;
   const d = Number(fila.dataset.dia);
@@ -393,7 +395,7 @@ $('especiales').addEventListener('click', (ev) => {
   const m = ev.target.closest('[data-esp-modo]');
   if (m) { actual.especiales[i].cerrado = m.dataset.espModo === 'cerrado'; pintarEspeciales(); revisarCambios(); }
 });
-$('especiales').addEventListener('input', (ev) => {
+alCambiar($('especiales'), (ev) => {
   const fila = ev.target.closest('[data-esp]');
   if (!fila) return;
   const e = actual.especiales[Number(fila.dataset.esp)];
@@ -403,6 +405,8 @@ $('especiales').addEventListener('input', (ev) => {
   revisarCambios();
 });
 $('btnEspAgregar').onclick = () => { agregarEspecial($('espFecha').value); $('espFecha').value = ''; };
+// Al escoger la fecha en el calendario se añade sola.
+$('espFecha').addEventListener('change', () => { if (/^\d{4}-\d{2}-\d{2}$/.test($('espFecha').value)) { agregarEspecial($('espFecha').value); $('espFecha').value = ''; } });
 $('espSugerencias').addEventListener('click', (ev) => { const b = ev.target.closest('[data-sug]'); if (b) agregarEspecial(b.dataset.sug, b.dataset.motivo); });
 
 // ---------- fotos (se guardan al instante) ----------
@@ -533,7 +537,7 @@ function pintarColores() {
   for (const [inp, txt, clave] of [['fColorPrimario', 'txtColorPrimario', 'colorPrimario'], ['fColorSecundario', 'txtColorSecundario', 'colorSecundario']]) {
     const v = /^#[0-9a-f]{6}$/i.test(actual.comercio[clave] || '') ? actual.comercio[clave] : '#000000';
     $(inp).value = v; $(txt).textContent = actual.comercio[clave] || 'Sin color';
-    $(inp).addEventListener('input', () => { actual.comercio[clave] = $(inp).value; $(txt).textContent = $(inp).value; revisarCambios(); });
+    alCambiar($(inp), () => { actual.comercio[clave] = $(inp).value; $(txt).textContent = $(inp).value; revisarCambios(); });
   }
 }
 
