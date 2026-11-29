@@ -272,6 +272,7 @@ async function obtenerIdsComerciosPorMenus(textoRaw) {
       const { data, error } = await supabase
         .from('menus')
         .select(idColumn)
+        .eq('activo', true)
         .or(orExpression);
       if (error) {
         if (isMissingColumnErrorLite(error, idColumn)) continue;
@@ -616,7 +617,8 @@ async function fetchMenusByCommerceIds(comercioIds = []) {
     const result = await supabase
       .from('menus')
       .select(`id,${column}`)
-      .in(column, ids);
+      .in(column, ids)
+      .eq('activo', true);
 
     if (!result.error) {
       return Array.isArray(result.data) ? result.data : [];
@@ -782,7 +784,8 @@ async function buscarProductosRelacionados(searchQuery = '') {
       const menusLookup = await supabase
         .from('menus')
         .select(`id,${commerceCol}`)
-        .in('id', missingMenuIds);
+        .in('id', missingMenuIds)
+        .eq('activo', true);
       if (menusLookup.error) {
         if (isMissingColumnErrorLite(menusLookup.error, commerceCol)) continue;
         break;
@@ -844,7 +847,7 @@ function renderProductosRelacionados() {
     ? estado.filtros.productosRelacionados
     : [];
 
-  if (textoBusqueda.length < 3 || !products.length) {
+  if (textoBusqueda.length < 3 || !products.length || !isRopaAccesoriosCategory(estado.categoriaSlug, estado.categoria)) {
     hideSearchProductsGrid();
     return;
   }
@@ -1299,6 +1302,45 @@ function obtenerCategoriaLabelTarjeta(comercio = {}) {
     return text;
   }
   return '';
+}
+
+// Al buscar un plato (ej. "churrasco"), cada restaurante enseña los platos que encontró, con precio y enlace a su menú.
+function insertarPlatosEncontrados(cardNode, comercio = {}) {
+  if (!cardNode) return;
+  const texto = String(estado.filtros.textoBusqueda || '').trim();
+  if (texto.length < 3 || isRopaAccesoriosCategory(estado.categoriaSlug, estado.categoria)) return;
+  const platos = (estado.filtros.productosRelacionados || []).filter((p) => Number(p?.idComercio) === Number(comercio.id));
+  if (!platos.length) return;
+  const vistos = new Set();
+  const unicos = platos.filter((p) => {
+    const k = `${normalizarTexto(p.name || '')}|${p.priceLabel || ''}`;
+    if (vistos.has(k)) return false;
+    vistos.add(k);
+    return true;
+  });
+  const mostrar = unicos.slice(0, 2);
+  const resto = unicos.length - mostrar.length;
+  const href = `${resolveAppBase()}menu/menuComercio.html?idComercio=${encodeURIComponent(comercio.id)}`;
+  const nombreContainer =
+    cardNode.querySelector('a > div.relative.w-full.px-2') ||
+    cardNode.querySelector('div.relative.w-full.px-2') ||
+    cardNode.querySelector('h3')?.closest('div.relative');
+  if (!nombreContainer) return;
+  cardNode.querySelector('.comercio-platos-card')?.remove();
+  // Es un div (no un enlace) porque la tarjeta ya es un enlace al perfil; al tocarlo va al menú.
+  const box = document.createElement('div');
+  box.setAttribute('role', 'link');
+  box.tabIndex = 0;
+  box.className = 'comercio-platos-card block mx-2 mt-1.5 rounded-xl bg-[#fff7ed] border border-[#fde2c4] px-2 py-1.5 text-left cursor-pointer';
+  box.innerHTML = mostrar.map((p) => `<span class="flex items-baseline justify-between gap-1.5 text-[12px] leading-tight">
+      <span class="truncate text-[#7c2d12] font-medium"><i class="fas fa-utensils text-[10px] mr-1 text-[#fb8500]"></i>${escHtml(p.name)}</span>
+      ${p.priceLabel ? `<span class="shrink-0 font-semibold text-[#fb8500]">${escHtml(p.priceLabel)}</span>` : ''}
+    </span>`).join('')
+    + (resto > 0 ? `<span class="block mt-0.5 text-[11px] text-[#9a3412]">y ${resto} más en su menú</span>` : '');
+  const ir = (e) => { e.preventDefault(); e.stopPropagation(); window.location.href = href; };
+  box.addEventListener('click', ir);
+  box.addEventListener('keydown', (e) => { if (e.key === 'Enter') ir(e); });
+  nombreContainer.insertAdjacentElement('afterend', box);
 }
 
 function insertarCategoriaBajoNombre(cardNode, comercio = {}) {
@@ -1877,6 +1919,7 @@ async function renderListado(lista = estado.lista, { omitRefinamiento = false, s
       ? cardComercio(comercio)
       : cardComercioNoActivo(comercio);
     insertarCategoriaBajoNombre(card, comercio);
+    insertarPlatosEncontrados(card, comercio);
     card.dataset.comercioId = comercio.id;
     const infoNodes = card.querySelectorAll('.flex.justify-center.items-center.gap-1');
     // limpiar cualquier string previo de tiempo, se renderiza dentro de la card con i18n
