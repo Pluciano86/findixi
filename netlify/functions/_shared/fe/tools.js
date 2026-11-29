@@ -64,11 +64,16 @@ export const TOOL_DEFINITIONS = [
     abierto_ahora: { type: 'boolean' },
     limite: { type: 'integer', description: 'Cuántos resultados (1–6).' },
   }),
-  fn('detalle', 'Trae todos los datos de un resultado ya mostrado o encontrado (horario, menú, descripción completa, clima).', {
+  fn('detalle', 'Trae todos los datos de un resultado ya mostrado o encontrado (horario, menú completo, descripción completa, clima).', {
     ref: { type: 'string', description: 'Referencia "tipo:id", ej. "comercio:13", "playa:454", "lugar:15348", "evento:88".' },
+    buscar_en_menu: nullable('string', { description: 'Solo comercios: plato, bebida o palabra a buscar en el menú, ej. "mofongo", "vegano", "postre". null para ver el menú general.' }),
   }),
-  fn('clima', 'Clima actual en un municipio de Puerto Rico.', {
+  fn('clima', 'Clima de AHORA MISMO en un municipio de Puerto Rico.', {
     municipio: { type: 'string' },
+  }),
+  fn('pronostico', 'Pronóstico del tiempo para hoy más tarde y los próximos días (hasta 5 días) en un municipio: temperatura, probabilidad de lluvia y viento, por día y por horas.', {
+    municipio: { type: 'string' },
+    fecha: nullable('string', { description: 'Día que interesa YYYY-MM-DD (hora de Puerto Rico) para ver el detalle por horas. null = resumen de los próximos días.' }),
   }),
   fn('mostrar_tarjetas', 'Elige qué resultados mostrar como tarjetas debajo de tu respuesta, en orden. Llámala antes de escribir la respuesta final cuando recomiendes lugares concretos.', {
     refs: { type: 'array', items: { type: 'string' }, description: 'Referencias "tipo:id" obtenidas de las búsquedas.' },
@@ -266,7 +271,7 @@ export function createToolbox({ db, weatherKey = null, userLocation = null, know
       };
     },
 
-    async detalle({ ref }) {
+    async detalle({ ref, buscar_en_menu = null }) {
       const [tipo, rawId] = String(ref || '').split(':');
       const id = Number(rawId);
       if (!Number.isFinite(id)) return { error: 'referencia_invalida' };
@@ -302,7 +307,7 @@ export function createToolbox({ db, weatherKey = null, userLocation = null, know
           abierto_ahora: regularHoursState(hours, clock.date, clock.time) ?? 'sin confirmar',
           horario_regular: hours.map((h) => ({ dia: days[Number(h.diaSemana)] || h.diaSemana, abre: h.apertura, cierra: h.cierre, cerrado: h.cerrado })),
           amenidades: extras.amenities.map((a) => a.nombre),
-          menu_muestra: menu, nota: 'Horario regular; feriados y cambios del día no confirmados.',
+          ...menuFacts(menu, buscar_en_menu), nota: 'Horario regular; feriados y cambios del día no confirmados.',
         };
       }
       return { error: 'tipo_desconocido' };
@@ -315,6 +320,23 @@ export function createToolbox({ db, weatherKey = null, userLocation = null, know
       if (!town || !point(town)) return { error: 'municipio_desconocido' };
       const [w] = await collectBeachWeather([{ ...town, id: `town-${town.id}` }], { apiKey: weatherKey, fetchImpl, now });
       return w?.weather ? { municipio: town.nombre, ...weatherFact(w.weather) } : { error: 'clima_no_disponible' };
+    },
+
+    async pronostico({ municipio, fecha = null }) {
+      if (!weatherKey) return { error: 'pronostico_no_disponible' };
+      const { towns } = await loadTowns(db);
+      const town = towns.find((t) => norm(t.nombre) === norm(municipio));
+      if (!town || !point(town)) return { error: 'municipio_desconocido' };
+      const slots = await loadForecast(town, weatherKey, fetchImpl, now);
+      if (!slots) return { error: 'pronostico_no_disponible' };
+      const dias = summarizeForecast(slots);
+      const out = { municipio: town.nombre, fuente: 'OpenWeather (pronóstico, puede cambiar)', dias };
+      if (fecha) {
+        const horas = slots.filter((s) => s.fecha === fecha);
+        if (!horas.length) return { ...out, nota: `No hay pronóstico para ${fecha}; solo cubre unos 5 días desde hoy.` };
+        out.por_horas = horas.map((s) => ({ hora: s.hora, temperatura_f: s.temp, prob_lluvia: `${s.pop}%`, cielo: s.desc, viento_mph: s.wind }));
+      }
+      return out;
     },
 
     async mostrar_tarjetas({ refs }) {
@@ -350,6 +372,73 @@ export function regularHoursState(rows, date, time) {
   if (todayRows.length && todayRows.every((h) => h.cerrado === true || valid(h))) return false;
   return null;
 }
+// ---------- menú ----------
+const MENU_MAX = 60;
+export function menuFacts(menu, query) {
+  if (!menu.length) return { menu: [], menu_nota: 'Este comercio no tiene menú en Findixi.' };
+  let items = menu;
+  let nota = null;
+  if (query) {
+    const words = norm(query).split(/\s+/).filter((w) => w.length > 2);
+    const hits = menu.filter((m) => { const t = norm(`${m.seccion || ''} ${m.nombre} ${m.detalle || ''}`); return words.some((w) => t.includes(w)); });
+    nota = hits.length ? `Coinciden ${hits.length} con "${query}".` : `No encontré "${query}" en el menú; te muestro el menú general.`;
+    if (hits.length) items = hits;
+  }
+  const total = items.length;
+  if (total > MENU_MAX) {
+    // reparte entre secciones para dar una idea completa del menú
+    const bySection = new Map();
+    for (const m of items) { const k = m.seccion || ''; if (!bySection.has(k)) bySection.set(k, []); bySection.get(k).push(m); }
+    const per = Math.max(2, Math.floor(MENU_MAX / bySection.size));
+    items = [...bySection.values()].flatMap((list) => list.slice(0, per)).slice(0, MENU_MAX);
+    nota = `${nota ? nota + ' ' : ''}El menú tiene ${total} productos; muestro ${items.length}. Para algo específico usa buscar_en_menu.`;
+  }
+  return {
+    menu: items.map((m) => ({ seccion: m.seccion, nombre: m.nombre, detalle: m.detalle, precio: m.precio ?? m.precio_texto ?? 'sin precio' })),
+    menu_secciones: [...new Set(menu.map((m) => m.seccion).filter(Boolean))],
+    menu_total: menu.length,
+    ...(nota ? { menu_nota: nota } : {}),
+  };
+}
+
+// ---------- pronóstico ----------
+const forecastCache = new Map();
+async function loadForecast(town, apiKey, fetchImpl, now) {
+  const key = `${Number(town.latitud).toFixed(2)},${Number(town.longitud).toFixed(2)}`;
+  const hit = forecastCache.get(key);
+  if (hit && now - hit.at < 30 * 60 * 1000) return hit.slots;
+  try {
+    const params = new URLSearchParams({ lat: String(town.latitud), lon: String(town.longitud), units: 'imperial', lang: 'es', appid: apiKey });
+    const res = await fetchImpl(`https://api.openweathermap.org/data/2.5/forecast?${params}`, { signal: AbortSignal.timeout(6000) });
+    if (!res.ok) return null;
+    const data = await res.json();
+    const slots = (data.list || []).map((x) => {
+      const c = prClock(new Date(Number(x.dt) * 1000));
+      return { fecha: c.date, hora: c.time, temp: Math.round(x.main?.temp), wind: Math.round(x.wind?.speed), pop: Math.round((x.pop || 0) * 100), desc: String(x.weather?.[0]?.description || '') };
+    }).filter((s) => Number.isFinite(s.temp));
+    if (forecastCache.size > 200) forecastCache.clear();
+    forecastCache.set(key, { at: now, slots });
+    return slots;
+  } catch { return null; }
+}
+export function summarizeForecast(slots) {
+  const days = new Map();
+  for (const s of slots) { if (!days.has(s.fecha)) days.set(s.fecha, []); days.get(s.fecha).push(s); }
+  return [...days.entries()].map(([fecha, list]) => {
+    const desc = new Map(); list.forEach((s) => desc.set(s.desc, (desc.get(s.desc) || 0) + 1));
+    const lluviaHoras = list.filter((s) => s.pop >= 50).map((s) => s.hora);
+    return {
+      fecha,
+      min_f: Math.min(...list.map((s) => s.temp)), max_f: Math.max(...list.map((s) => s.temp)),
+      prob_lluvia_max: `${Math.max(...list.map((s) => s.pop))}%`,
+      lluvia_probable_a_las: lluviaHoras,
+      viento_max_mph: Math.max(...list.map((s) => s.wind)),
+      cielo: [...desc.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || null,
+      horas_cubiertas: `${list[0].hora}–${list[list.length - 1].hora}`,
+    };
+  });
+}
+
 export function prClock(now = new Date()) {
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Puerto_Rico', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(now).map((x) => [x.type, x.value]));
   return { date: `${p.year}-${p.month}-${p.day}`, time: `${p.hour}:${p.minute}` };

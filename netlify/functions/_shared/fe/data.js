@@ -79,7 +79,7 @@ export async function loadMerchantHours(db, ids) {
   return data || [];
 }
 
-export async function loadMerchantMenu(db, id, limit = 25) {
+export async function loadMerchantMenu(db, id, limit = 400) {
   const { data: menus, error } = await db.from('menus').select('id,idComercio,titulo').eq('idComercio', id).eq('activo', true);
   if (error) throw new Error('database_unavailable');
   if (!menus?.length) return [];
@@ -87,8 +87,11 @@ export async function loadMerchantMenu(db, id, limit = 25) {
     .select('idMenu,nombre,descripcion,precio,precio_texto,activo')
     .in('idMenu', menus.map((m) => m.id)).eq('activo', true).limit(limit);
   if (productError) throw new Error('database_unavailable');
+  const seccion = new Map(menus.map((m) => [m.id, String(m.titulo || '').slice(0, 60) || null]));
   return (products || []).map((p) => ({
+    seccion: seccion.get(p.idMenu) || null,
     nombre: String(p.nombre || '').slice(0, 120),
+    detalle: p.descripcion ? String(p.descripcion).replace(/\s+/g, ' ').slice(0, 90) : null,
     precio: Number(p.precio) > 0 ? Number(p.precio) : null,
     precio_texto: p.precio_texto || null,
   }));
