@@ -136,7 +136,10 @@ export function resolverPlanComercio(comercio = {}) {
   const planBase = obtenerPlanPorNivel(nivel);
   const flags = derivarFlagsPorNivel(nivel);
   const ownership = propiedadVerificadaDesdeEstado(comercio);
-  const bloquearPorPropiedad = ownership.hasOwnershipSignals && !ownership.verificado;
+  // Findixi (admin) puede habilitar un comercio aunque el dueño no lo haya reclamado todavía.
+  const enDisputa = toText(comercio.estado_propiedad).toLowerCase() === 'en_disputa';
+  const habilitadoPorAdmin = comercio.habilitado_por_admin === true && !enDisputa;
+  const bloquearPorPropiedad = ownership.hasOwnershipSignals && !ownership.verificado && !habilitadoPorAdmin;
 
   const permitePerfilBase = boolOr(comercio.permite_perfil, flags.permite_perfil);
   const apareceEnCercanosBase = boolOr(comercio.aparece_en_cercanos, flags.aparece_en_cercanos);
@@ -150,6 +153,7 @@ export function resolverPlanComercio(comercio = {}) {
     nombre: toText(comercio.plan_nombre) || planBase.nombre,
     plan_id: comercio.plan_id ?? comercio.planId ?? null,
     status: comercio.plan_status ?? comercio.planStatus ?? null,
+    habilitado_por_admin: habilitadoPorAdmin,
     precio: toNumber(comercio.plan_precio ?? comercio.planPrecio ?? planBase.precio) ?? planBase.precio,
     permite_perfil: bloquearPorPropiedad ? false : permitePerfilBase,
     aparece_en_cercanos: bloquearPorPropiedad ? false : apareceEnCercanosBase,

@@ -70,7 +70,7 @@ export async function renderJangueoCarouselArea(containerId) {
         permite_ordenes,
         estado_propiedad,
         estado_verificacion,
-        propietario_verificado,
+        propietario_verificado, habilitado_por_admin,
         ComercioCategorias ( idCategoria )
       `)
       .eq("activo", true)

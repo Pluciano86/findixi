@@ -16,7 +16,7 @@ export async function mostrarListadoComida() {
     const { data: comercios, error } = await supabase
       .from("Comercios")
       .select(
-        "id, nombre, municipio, activo, idCategoria, logo, categoria, plan_id, plan_nivel, plan_nombre, permite_perfil, aparece_en_cercanos, permite_menu, permite_especiales, permite_ordenes, estado_propiedad, estado_verificacion, propietario_verificado"
+        "id, nombre, municipio, activo, idCategoria, logo, categoria, plan_id, plan_nivel, plan_nombre, permite_perfil, aparece_en_cercanos, permite_menu, permite_especiales, permite_ordenes, estado_propiedad, estado_verificacion, propietario_verificado, habilitado_por_admin"
       )
       .eq("activo", true);
 

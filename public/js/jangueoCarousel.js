@@ -20,7 +20,7 @@ const COMERCIOS_SELECT = `
   permite_ordenes,
   estado_propiedad,
   estado_verificacion,
-  propietario_verificado
+  propietario_verificado, habilitado_por_admin
 `;
 
 function readCategoriaId(relacion) {

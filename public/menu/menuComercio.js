@@ -1086,7 +1086,7 @@ async function cargarDatos() {
 
   const { data: comercio, error: errorComercio } = await supabase
     .from('Comercios')
-    .select('id, nombre, colorPrimario, colorSecundario, logo, telefono, facebook, instagram, plan_id, plan_nivel, plan_nombre, permite_menu, permite_ordenes, estado_propiedad, estado_verificacion, propietario_verificado')
+    .select('id, nombre, colorPrimario, colorSecundario, logo, telefono, facebook, instagram, plan_id, plan_nivel, plan_nombre, permite_menu, permite_ordenes, estado_propiedad, estado_verificacion, propietario_verificado, habilitado_por_admin')
     .eq('id', idComercio)
     .single();
 

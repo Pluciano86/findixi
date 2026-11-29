@@ -171,7 +171,7 @@ async function obtenerPlanComercio(id) {
   const { data, error } = await supabase
     .from('Comercios')
     .select(
-      'id, plan_id, plan_nivel, plan_nombre, permite_menu, estado_propiedad, estado_verificacion, propietario_verificado'
+      'id, plan_id, plan_nivel, plan_nombre, permite_menu, estado_propiedad, estado_verificacion, propietario_verificado, habilitado_por_admin'
     )
     .eq('id', id)
     .maybeSingle();

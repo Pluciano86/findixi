@@ -8,7 +8,15 @@ const id = Number(new URLSearchParams(location.search).get('id'));
 const DIAS = [1, 2, 3, 4, 5, 6, 0];
 const NOMBRE_DIA = { 0: 'Domingo', 1: 'Lunes', 2: 'Martes', 3: 'Miércoles', 4: 'Jueves', 5: 'Viernes', 6: 'Sábado' };
 const CAMPOS = ['nombre', 'nombreSucursal', 'telefono', 'whatsapp', 'descripcion', 'facebook', 'instagram', 'tiktok', 'webpage',
-  'direccion', 'idMunicipio', 'latitud', 'longitud', 'tiendaFisica', 'tiendaOnline', 'colorPrimario', 'colorSecundario', 'activo', 'estado_listing'];
+  'direccion', 'idMunicipio', 'latitud', 'longitud', 'tiendaFisica', 'tiendaOnline', 'colorPrimario', 'colorSecundario', 'activo', 'estado_listing',
+  'habilitado_por_admin', 'permite_perfil', 'aparece_en_cercanos', 'permite_menu', 'permite_especiales', 'permite_ordenes'];
+const PERMISOS = [
+  ['permite_perfil', 'Perfil completo', 'Se puede abrir su perfil desde las tarjetas.'],
+  ['aparece_en_cercanos', 'Aparece en "cerca de"', 'Sale en las secciones de lugares cercanos.'],
+  ['permite_menu', 'Menú', 'Muestra el botón Ver Menú.'],
+  ['permite_especiales', 'Almuerzos y Happy Hours', 'Muestra sus especiales.'],
+  ['permite_ordenes', 'Órdenes en línea', 'Permite ordenar desde Findixi.'],
+];
 const BUCKET = 'galeriacomercios';
 const LOGO_VACIO = 'https://zgjaxanqfkweslkxtayt.supabase.co/storage/v1/object/public/findixi/logoNoActivo.png';
 const BASE_PUBLICA = 'https://test.findixi.com';
@@ -114,6 +122,7 @@ function pintarEncabezado() {
   else if (info.estado_listing) chips.push(['bg-slate-100 text-slate-600', esc(info.estado_listing === 'borrador' ? 'Borrador' : info.estado_listing)]);
   const prop = { no_reclamado: ['bg-amber-100 text-amber-700', 'No reclamado'], verificado: ['bg-green-100 text-green-700', '<i class="fas fa-check mr-1"></i>Verificado'] }[info.estado_propiedad];
   if (prop) chips.push(prop); else if (info.estado_propiedad) chips.push(['bg-slate-100 text-slate-600', esc(info.estado_propiedad)]);
+  if (info.habilitado_por_admin && info.estado_propiedad !== 'verificado') chips.push(['bg-violet-100 text-violet-700', 'Habilitado por Findixi']);
   if (info.plan_nombre) chips.push(['bg-sky-100 text-sky-700', esc(info.plan_nombre.replace(/^Findixi\s+/i, 'Plan '))]);
   $('hEstados').innerHTML = chips.map(([cls, t]) => `<span class="rounded-full px-2 py-0.5 ${cls}">${t}</span>`).join('');
   $('hVer').href = `${BASE_PUBLICA}/perfilComercio.html?id=${info.id}`;
@@ -580,12 +589,22 @@ function pintarPlan() {
       <div class="flex items-center justify-between"><span class="font-medium text-[14px] text-[#023047]">${esc(p.nombre)}</span><span class="text-[13px] text-slate-600">${Number(p.precio) ? `$${Number(p.precio).toFixed(0)}/mes` : 'Gratis'}</span></div>
       <p class="text-[12px] text-slate-500">${esc(p.descripcion_corta || '')}${actualP ? ' <b class="text-[#1e6f86]">· Actual</b>' : ''}${p.activo ? '' : ' · no disponible para la venta'}</p></button>`;
   }).join('');
-  const chips = [
-    [info.estado_propiedad === 'verificado' ? 'Dueño verificado' : 'No reclamado', info.estado_propiedad === 'verificado'],
-    ['Perfil', info.permite_perfil], ['Menú', info.permite_menu], ['Especiales', info.permite_especiales], ['Órdenes', info.permite_ordenes],
-  ];
-  $('infoPropiedad').innerHTML = chips.map(([t, on]) => `<span class="rounded-full px-2 py-0.5 ${on ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-500'}"><i class="fas ${on ? 'fa-check' : 'fa-minus'} mr-1"></i>${t}</span>`).join('');
+  const verificado = info.estado_propiedad === 'verificado';
+  $('infoPropiedad').innerHTML = `<span class="rounded-full px-2 py-0.5 ${verificado ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700'}"><i class="fas ${verificado ? 'fa-check' : 'fa-user-clock'} mr-1"></i>${verificado ? 'Dueño verificado' : esc(String(info.estado_propiedad || 'no_reclamado').replace(/_/g, ' '))}</span>`;
+  document.querySelector('[data-permiso="habilitado_por_admin"]').classList.toggle('on', actual.comercio.habilitado_por_admin === true);
+  const bloqueado = !verificado && actual.comercio.habilitado_por_admin !== true;
+  $('permisos').innerHTML = PERMISOS.map(([k, t, d]) => `<div class="flex items-center justify-between gap-3 py-2.5">
+      <div><p class="text-[14px] font-medium text-slate-700">${t}</p><p class="text-[12px] text-slate-500">${d}</p></div>
+      <button type="button" data-permiso="${k}" class="switch ${actual.comercio[k] === true ? 'on' : ''}"></button></div>`).join('')
+    + (bloqueado ? '<p class="pt-2 text-[12px] text-amber-700"><i class="fas fa-triangle-exclamation mr-1"></i>No está reclamado: el público no verá estos permisos hasta que lo marques "Habilitado por Findixi" o el dueño lo reclame.</p>' : '');
 }
+document.querySelector('[data-panel="plan"]').addEventListener('click', (ev) => {
+  const b = ev.target.closest('[data-permiso]');
+  if (!b) return;
+  const k = b.dataset.permiso;
+  actual.comercio[k] = !(actual.comercio[k] === true);
+  pintarPlan(); revisarCambios();
+});
 $('swActivo').onclick = () => { actual.comercio.activo = !(actual.comercio.activo !== false); pintarPlan(); revisarCambios(); };
 $('swPublicado').onclick = () => { actual.comercio.estado_listing = actual.comercio.estado_listing === 'publicado' ? 'borrador' : 'publicado'; pintarPlan(); revisarCambios(); };
 $('planOpciones').addEventListener('click', (ev) => {
@@ -609,7 +628,10 @@ $('btnCambiarPlan').onclick = async () => {
   delete b.dataset.confirmar; b.textContent = 'Cambiar plan';
   if (error) { b.disabled = false; return toast(`No se pudo cambiar el plan: ${error.message}`, false); }
   const { data } = await supabase.from('Comercios').select('*').eq('id', id).maybeSingle();
-  if (data) info = data;
+  if (data) {
+    info = data;
+    for (const [k] of PERMISOS) { original.comercio[k] = info[k] ?? ''; actual.comercio[k] = info[k] ?? ''; }
+  }
   planElegido = null; $('planAviso').textContent = '';
   pintarPlan(); pintarEncabezado(); toast(`Plan cambiado a ${plan.nombre}`);
 };
