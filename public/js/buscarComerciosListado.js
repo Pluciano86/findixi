@@ -927,6 +927,17 @@ async function actualizarBusquedaPorTexto(texto) {
   estado.filtros.comerciosPorPlato = idsPorProductos;
   estado.filtros.comerciosPorMenus = idsPorMenus;
   estado.filtros.productosRelacionados = productosRelacionados;
+
+  // Comercios cuyo "Ver menú" abre su web (ej. Bahías): los platos encontrados también deben ir ahí.
+  estado.menusWebModo = estado.menusWebModo || new Map();
+  const faltan = idsPorProductos.filter((id) => !estado.menusWebModo.has(id));
+  if (faltan.length) {
+    try {
+      const { data } = await supabase.from('comercio_menu_web').select('comercio_id, modo, url').in('comercio_id', faltan);
+      faltan.forEach((id) => estado.menusWebModo.set(id, null));
+      (data || []).forEach((r) => { if (r.url) estado.menusWebModo.set(Number(r.comercio_id), r.modo); });
+    } catch { /* si falla, se usa el menú de Findixi */ }
+  }
 }
 
 function cleanupCarousels(container) {
@@ -1320,7 +1331,9 @@ function insertarPlatosEncontrados(cardNode, comercio = {}) {
   });
   const mostrar = unicos.slice(0, 2);
   const resto = unicos.length - mostrar.length;
-  const href = `${resolveAppBase()}menu/menuComercio.html?idComercio=${encodeURIComponent(comercio.id)}`;
+  const href = estado.menusWebModo?.get(Number(comercio.id)) === 'web'
+    ? `${resolveAppBase()}webComercio.html?id=${encodeURIComponent(comercio.id)}`
+    : `${resolveAppBase()}menu/menuComercio.html?idComercio=${encodeURIComponent(comercio.id)}`;
   const nombreContainer =
     cardNode.querySelector('a > div.relative.w-full.px-2') ||
     cardNode.querySelector('div.relative.w-full.px-2') ||
