@@ -90,7 +90,7 @@ export async function mostrarCercanosComida(comercioOrigen) {
         permite_ordenes,
         estado_propiedad,
         estado_verificacion,
-        propietario_verificado, habilitado_por_admin,
+        propietario_verificado,
         ComercioCategorias ( idCategoria )
       `)
       .eq('activo', true)
@@ -99,7 +99,15 @@ export async function mostrarCercanosComida(comercioOrigen) {
     if (error) throw error;
 
     // 🔹 Filtrar solo los que pertenecen a las categorías válidas
+    // Las sucursales del mismo comercio ya salen en "Otras sucursales": no se repiten aquí.
+    const { data: rel } = await supabase
+      .from('ComercioSucursales')
+      .select('comercio_id, sucursal_id')
+      .or(`comercio_id.eq.${Number(comercioOrigen.id)},sucursal_id.eq.${Number(comercioOrigen.id)}`);
+    const sucursalesIds = new Set((rel || []).flatMap((r) => [Number(r.comercio_id), Number(r.sucursal_id)]));
+
     const comerciosFiltrados = comercios
+      .filter((c) => !sucursalesIds.has(Number(c.id)))
       .filter((c) => c.ComercioCategorias?.some((cc) => categoriasValidas.includes(cc.idCategoria)))
       .filter((c) => resolverPlanComercio(c).aparece_en_cercanos);
 

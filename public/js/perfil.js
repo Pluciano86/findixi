@@ -11,6 +11,9 @@ import { mostrarLugaresCercanos } from './lugaresCercanos.js';
 import { QR_REDIMIR_URL } from '../shared/runtimeConfig.js';
 import { bindTrackedAnchor, trackAnalyticsEvent } from '../shared/analyticsTracker.js';
 import { initPerfilServicios } from './perfilServicios.js';
+import { t } from './i18n.js';
+import { evaluarHorarioActual } from '../shared/pkg/perfil/comercio.js';
+import { cargarHorariosEspeciales, aplicarEspecialHoy } from '../shared/horarioEspecial.js';
 
 const idComercio = new URLSearchParams(window.location.search).get('id');
 let latUsuario = null;
@@ -1412,49 +1415,72 @@ if (error) {
   seccion.classList.remove('hidden');
 }
 
-async function mostrarSucursales(idComercio, nombreComercio) {
-  const { data: relaciones, error: errorRelaciones } = await supabase
-    .from('ComercioSucursales')
-    .select('comercio_id, sucursal_id')
-    .or(`comercio_id.eq.${idComercio},sucursal_id.eq.${idComercio}`);
-
-  if (errorRelaciones) {
-    console.error('Error consultando relaciones de sucursales:', errorRelaciones);
-    return;
-  }
-
-  if (!relaciones || relaciones.length === 0) return;
-
-  const idsRelacionados = relaciones.flatMap(r => [r.comercio_id, r.sucursal_id]);
-  const idsUnicos = [...new Set(idsRelacionados.filter(id => id !== parseInt(idComercio)))];
-
-  const { data: sucursales, error: errorSucursales } = await supabase
-    .from('Comercios')
-    .select('id, nombre, nombreSucursal')
-    .in('id', idsUnicos);
-
-  if (errorSucursales) {
-    console.error('Error consultando sucursales:', errorSucursales);
-    return;
-  }
-
-  if (!sucursales || sucursales.length === 0) return;
-
+// "Otras sucursales": tarjetas con dirección, abierto/cerrado (incluye feriados) y distancia desde este local.
+async function mostrarSucursales(idComercio, nombreComercio, origen = {}) {
   const contenedor = document.getElementById('listaSucursales');
   const wrapper = document.getElementById('sucursalesContainer');
   if (!contenedor || !wrapper) return;
+  contenedor.innerHTML = '';   // evita que se dupliquen si la página se pinta otra vez
+  wrapper.classList.add('hidden');
 
-  sucursales.forEach(sucursal => {
-    const btn = document.createElement('button');
-    btn.textContent = sucursal.nombreSucursal || sucursal.nombre;
-    btn.className = 'px-3 py-2 m-1 bg-red-600 text-white rounded-full text-base font-medium hover:bg-red-700 transition';
-    btn.onclick = () => window.location.href = `perfilComercio.html?id=${sucursal.id}`;
-    contenedor.appendChild(btn);
-  });
+  const id = Number(idComercio);
+  const { data: relaciones, error: errorRelaciones } = await supabase
+    .from('ComercioSucursales')
+    .select('comercio_id, sucursal_id')
+    .or(`comercio_id.eq.${id},sucursal_id.eq.${id}`);
+  if (errorRelaciones) { console.error('Error consultando relaciones de sucursales:', errorRelaciones); return; }
+  const idsUnicos = [...new Set((relaciones || []).flatMap((r) => [r.comercio_id, r.sucursal_id]).map(Number).filter((x) => x !== id))];
+  if (!idsUnicos.length) return;
 
+  const [{ data: sucursales, error: errorSucursales }, { data: horarios }, especiales] = await Promise.all([
+    supabase.from('Comercios').select('id, nombre, nombreSucursal, municipio, direccion, latitud, longitud')
+      .in('id', idsUnicos).eq('activo', true).eq('estado_listing', 'publicado'),
+    supabase.from('Horarios').select('idComercio, diaSemana, apertura, cierre, cerrado').in('idComercio', idsUnicos),
+    cargarHorariosEspeciales(idsUnicos, 0),
+  ]);
+  if (errorSucursales) { console.error('Error consultando sucursales:', errorSucursales); return; }
+  if (!sucursales?.length) return;
+
+  const ahora = new Date();
+  const hhmm = `${String(ahora.getHours()).padStart(2, '0')}:${String(ahora.getMinutes()).padStart(2, '0')}`;
+  const km = (a, b) => {
+    if (![a?.lat, a?.lng, b?.lat, b?.lng].every((v) => Number.isFinite(Number(v)))) return null;
+    const rad = (x) => (Number(x) * Math.PI) / 180;
+    const h = Math.sin(rad(b.lat - a.lat) / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(rad(b.lng - a.lng) / 2) ** 2;
+    return 2 * 6371 * Math.asin(Math.sqrt(h));
+  };
+  const aqui = { lat: origen.latitud, lng: origen.longitud };
+  const esc = (v) => String(v ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  const filas = sucursales.map((s) => {
+    const hs = aplicarEspecialHoy((horarios || []).filter((h) => Number(h.idComercio) === s.id && h.diaSemana !== null), especiales, s.id, ahora.getDay());
+    const abierto = hs.length ? evaluarHorarioActual(hs, ahora.getDay(), hhmm).abierto : null;
+    return { s, abierto, dist: km(aqui, { lat: s.latitud, lng: s.longitud }) };
+  }).sort((a, b) => (a.dist ?? 999) - (b.dist ?? 999));
+
+  contenedor.className = 'flex flex-col gap-2.5';
+  contenedor.innerHTML = filas.map(({ s, abierto, dist }) => {
+    const estado = abierto === null ? ''
+      : `<span class="font-semibold ${abierto ? 'text-green-600' : 'text-red-600'}">● ${esc(abierto ? t('perfilComercio.abiertoAhoraMin') : t('perfilComercio.cerradoAhoraMin'))}</span>`;
+    const distancia = dist === null ? '' : `<span class="text-gray-400">${estado ? '· ' : ''}a ${dist < 10 ? dist.toFixed(1) : Math.round(dist)} km</span>`;
+    return `<a href="perfilComercio.html?id=${s.id}" class="flex items-center gap-3 rounded-2xl border border-gray-100 bg-white px-3.5 py-3 text-left no-underline shadow-sm active:scale-[.99] transition">
+      <span class="w-11 h-11 shrink-0 rounded-full bg-[#e7f4f8] text-[#1e6f86] flex items-center justify-center"><i class="fas fa-location-dot"></i></span>
+      <span class="flex-1 min-w-0">
+        <span class="block text-[17px] font-semibold text-[#424242] leading-tight">${esc(s.nombreSucursal || s.nombre)}</span>
+        <span class="block text-[13px] text-gray-500 truncate">${esc(s.direccion || s.municipio || '')}</span>
+        <span class="mt-0.5 flex flex-wrap items-center gap-x-2 text-[13px]">${estado}${distancia}</span>
+      </span>
+      <i class="fas fa-chevron-right text-gray-300"></i>
+    </a>`;
+  }).join('');
+
+  const total = sucursales.length + 1;
+  const municipios = [...new Set([origen.municipio, ...sucursales.map((s) => s.municipio)].filter(Boolean))];
   const titulo = document.getElementById('tituloSucursales');
-  if (titulo) titulo.textContent = `Otras Sucursales de ${nombreComercio}`;
-
+  if (titulo) {
+    titulo.removeAttribute('data-i18n');
+    titulo.innerHTML = `${esc(t('perfilComercio.otrasSucursales'))}<span class="block mt-1 text-[14px] font-normal text-gray-500">${esc(nombreComercio)} · ${total} ${total === 1 ? 'local' : 'locales'}${municipios.length === 1 ? ` en ${esc(municipios[0])}` : ''}</span>`;
+  }
   wrapper.classList.remove('hidden');
 }
 
@@ -1717,7 +1743,7 @@ export async function obtenerComercioPorID(idComercio) {
     tiempoVehiculoEl?.classList.add('hidden');
   }
 
-  if (data.tieneSucursales) await mostrarSucursales(idComercio, data.nombre);
+  if (data.tieneSucursales) await mostrarSucursales(idComercio, data.nombre, data);
 
   await cargarCuponesComercio(idComercio);
   await cargarPublicacionesPerfil(idComercio, {
