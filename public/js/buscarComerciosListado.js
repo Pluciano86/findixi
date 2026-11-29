@@ -1793,9 +1793,10 @@ async function renderListado(lista = estado.lista, { omitRefinamiento = false, s
   if (!skipFilter && estado.filtros.subcategoria) {
     const subcategoriaFiltro = Number(estado.filtros.subcategoria);
     if (Number.isFinite(subcategoriaFiltro)) {
+      // La búsqueda en la base de datos ya filtra por subcategoría; aquí solo se filtra si el comercio trae sus subcategorías.
       filtrados = filtrados.filter(
         (c) =>
-          Array.isArray(c.subcategoriaIds) && c.subcategoriaIds.includes(subcategoriaFiltro)
+          !Array.isArray(c.subcategoriaIds) || !c.subcategoriaIds.length || c.subcategoriaIds.includes(subcategoriaFiltro)
       );
     }
   }
@@ -1974,6 +1975,7 @@ function pintarChipMunicipio(municipioActivo, hayBusquedaNombre = false) {
 }
 
 function quitarFiltroMunicipio() {
+  resetSugerencias();
   estado.filtros.municipio = '';
   estado.municipioSeleccionadoManualmente = false;
   const selectMunicipio = getElement('filtro-municipio');
@@ -2068,7 +2070,7 @@ async function mostrarMensajeSinResultados({
   const usarMunicipio = Boolean(municipioActivo) && !tieneBusquedaTexto;
   const queCerca = nombreSubcategoriaActiva() ? escHtml(nombreSubcategoriaActiva()) : '';
   const encabezadoSugerencia = usarMunicipio
-    ? `${queCerca ? `${queCerca} más cerca` : 'Lo más cercano'} a ${escHtml(municipioActivo)}`
+    ? `${queCerca ? `${queCerca} más cerca de` : 'Lo más cercano a'} ${escHtml(municipioActivo)}`
     : `${queCerca || escHtml(categoria)} cerca de ti`;
   const subtextoSugerencia = usarMunicipio
     ? `Ordenado por tiempo en carro desde ${escHtml(municipioActivo)}.`
@@ -2210,6 +2212,7 @@ async function mostrarSugerenciasCercanas({
 }) {
   if (sugerenciasMostradas) return;
   if (document.querySelector('.bloque-sugerencias')) return;
+  sugerenciasMostradas = true;   // se marca antes de esperar, para que no se pinte dos veces
   try {
     const coordsUsuario = await obtenerCoordenadasUsuario();
     let referenciaBusqueda = coordsUsuario || obtenerReferenciaUsuarioParaCalculos();
