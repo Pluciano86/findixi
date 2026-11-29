@@ -1003,7 +1003,8 @@ async function cargarSubcategorias(categoriaId) {
   const { data, error } = await supabase
     .from('subCategoria')
     .select('id, nombre')
-    .eq('idCategoria', parseInt(categoriaId));
+    .eq('idCategoria', parseInt(categoriaId))
+    .eq('activo', true);
 
   if (error) return console.error('Error cargando subcategorías:', error);
 

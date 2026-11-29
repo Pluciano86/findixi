@@ -1159,7 +1159,8 @@ async function cargarSubcategorias(idCategoria) {
         nombre_ko,
         nombre_ja
       `)
-      .eq('idCategoria', idCategoria);
+      .eq('idCategoria', idCategoria)
+      .eq('activo', true);
     if (error) throw error;
     estado.subcategorias = Array.isArray(data) ? data : [];
     renderSubcategoriasDropdown();
@@ -1988,6 +1989,36 @@ function abrirSelectorMunicipio() {
   try { sel.showPicker?.(); } catch { /* algunos navegadores no lo permiten */ }
 }
 
+function nombreSubcategoriaActiva() {
+  if (!estado.filtros.subcategoria) return '';
+  const sel = getElement('filtro-subcategoria');
+  const txt = sel?.selectedOptions?.[0]?.textContent?.trim() || '';
+  if (txt && sel.value) return txt;
+  const s = (estado.subcategorias || []).find((x) => String(x.id) === String(estado.filtros.subcategoria));
+  return s?.nombre_es || s?.nombre || '';
+}
+
+function quitarSubcategoria() {
+  const sel = getElement('filtro-subcategoria');
+  if (sel) { sel.value = ''; sel.dispatchEvent(new Event('change', { bubbles: true })); }
+  else { estado.filtros.subcategoria = ''; cargarComercios({ append: false }); }
+}
+
+// Botones del recuadro "sin resultados": primero quitar el filtro más específico.
+function botonesSinResultados({ municipioActivo, sub, categoria }) {
+  const prim = 'inline-flex items-center gap-1.5 rounded-full bg-[#3ea6c4] px-4 py-2 text-[14px] font-semibold text-white shadow-sm';
+  const sec = 'inline-flex items-center gap-1.5 rounded-full border border-[#3ea6c4] bg-white px-4 py-2 text-[14px] font-semibold text-[#1e6f86]';
+  const btns = [];
+  if (estado.filtros.abiertoAhora) btns.push(`<button type="button" data-accion="abierto" class="${btns.length ? sec : prim}"><i class="fa-regular fa-clock"></i>Ver también cerrados</button>`);
+  if (estado.filtros.favoritos) btns.push(`<button type="button" data-accion="favoritos" class="${btns.length ? sec : prim}"><i class="fas fa-heart"></i>Ver todos, no solo favoritos</button>`);
+  if (sub) btns.push(`<button type="button" data-accion="sub" class="${btns.length ? sec : prim}"><i class="fas fa-utensils"></i>Todos los ${escHtml(categoria.toLowerCase())}${municipioActivo ? ` en ${escHtml(municipioActivo)}` : ''}</button>`);
+  if (municipioActivo) {
+    btns.push(`<button type="button" data-accion="isla" class="${btns.length ? sec : prim}"><i class="fas fa-earth-americas"></i>${sub ? `${escHtml(sub)} en toda la isla` : 'Ver en toda la isla'}</button>`);
+    if (!sub && !estado.filtros.abiertoAhora && !estado.filtros.favoritos) btns.push(`<button type="button" data-accion="municipio" class="${sec}"><i class="fas fa-location-dot"></i>Cambiar municipio</button>`);
+  }
+  return btns.length ? `<div class="mt-3 flex flex-wrap justify-center gap-2">${btns.slice(0, 3).join('')}</div>` : '';
+}
+
 async function mostrarMensajeSinResultados({
   categoriaNombre,
   municipioActivo,
@@ -2005,36 +2036,40 @@ async function mostrarMensajeSinResultados({
   const textoBusquedaLimpio = typeof textoBusqueda === 'string' ? textoBusqueda.trim() : '';
   const tieneBusquedaTexto = textoBusquedaLimpio.length > 0;
 
-  const catMin = categoria.toLowerCase();
+  // Lo que se buscó, con todos los filtros: "Brunch", "restaurantes abiertos ahora", etc.
+  const sub = nombreSubcategoriaActiva();
+  const queBusca = escHtml(sub || categoria.toLowerCase())
+    + (estado.filtros.abiertoAhora ? ' abiertos ahora' : '')
+    + (estado.filtros.favoritos ? ' en tus favoritos' : '');
+  const donde = municipioActivo ? ` en ${escHtml(municipioActivo)}` : ' cerca de tu ubicación';
   let mensajePrincipal = '';
   if (tieneBusquedaTexto) {
-    mensajePrincipal = `No encontramos ${catMin} con "${escHtml(textoBusquedaLimpio)}"${municipioActivo ? ` en ${escHtml(municipioActivo)}` : ''}.`;
-  } else if (municipioActivo) {
-    mensajePrincipal = `Todavía no hay ${catMin} en ${escHtml(municipioActivo)} en Findixi.`;
+    mensajePrincipal = `No encontramos ${queBusca} con "${escHtml(textoBusquedaLimpio)}"${municipioActivo ? ` en ${escHtml(municipioActivo)}` : ''}.`;
+  } else if (estado.filtros.abiertoAhora || estado.filtros.favoritos) {
+    mensajePrincipal = `No hay ${queBusca}${donde}.`;
   } else {
-    mensajePrincipal = `Todavía no hay ${catMin} cerca de tu ubicación en Findixi.`;
+    mensajePrincipal = `Todavía no hay ${queBusca}${donde} en Findixi.`;
   }
 
   const mensajeBase = document.createElement('div');
   mensajeBase.className = 'mensaje-no-resultados mx-4 mt-4 mb-2 rounded-2xl bg-[#f4f9fb] border border-[#d7edf3] px-4 py-4 text-center';
   mensajeBase.innerHTML = `<p class="text-[#023047] font-medium text-[16px]"><i class="fas fa-map-location-dot text-[#3ea6c4] mr-1.5"></i>${mensajePrincipal}</p>`
-    + (municipioActivo
-      ? `<div class="mt-3 flex flex-wrap justify-center gap-2">
-          <button type="button" data-accion="isla" class="inline-flex items-center gap-1.5 rounded-full bg-[#3ea6c4] px-4 py-2 text-[14px] font-semibold text-white shadow-sm"><i class="fas fa-earth-americas"></i>Ver en toda la isla</button>
-          <button type="button" data-accion="municipio" class="inline-flex items-center gap-1.5 rounded-full border border-[#3ea6c4] bg-white px-4 py-2 text-[14px] font-semibold text-[#1e6f86]"><i class="fas fa-location-dot"></i>Cambiar municipio</button>
-        </div>`
-      : '');
+    + botonesSinResultados({ municipioActivo, sub, categoria });
   mensajeBase.querySelector('[data-accion="isla"]')?.addEventListener('click', quitarFiltroMunicipio);
   mensajeBase.querySelector('[data-accion="municipio"]')?.addEventListener('click', abrirSelectorMunicipio);
+  mensajeBase.querySelector('[data-accion="sub"]')?.addEventListener('click', quitarSubcategoria);
+  mensajeBase.querySelector('[data-accion="abierto"]')?.addEventListener('click', () => document.getElementById('pillAbiertoComercios')?.click());
+  mensajeBase.querySelector('[data-accion="favoritos"]')?.addEventListener('click', () => document.getElementById('pillFavoritosComercios')?.click());
   mensajesNode.appendChild(mensajeBase);
 
   // Botón de limpiar municipio se omite en el mensaje de no resultados para evitar duplicar textos.
 
   // Lo más cercano se mide desde el centro del municipio escogido (o desde la persona si no escogió municipio).
   const usarMunicipio = Boolean(municipioActivo) && !tieneBusquedaTexto;
+  const queCerca = nombreSubcategoriaActiva() ? escHtml(nombreSubcategoriaActiva()) : '';
   const encabezadoSugerencia = usarMunicipio
-    ? `Lo más cercano a ${escHtml(municipioActivo)}`
-    : `${categoria} cerca de ti`;
+    ? `${queCerca ? `${queCerca} más cerca` : 'Lo más cercano'} a ${escHtml(municipioActivo)}`
+    : `${queCerca || escHtml(categoria)} cerca de ti`;
   const subtextoSugerencia = usarMunicipio
     ? `Ordenado por tiempo en carro desde ${escHtml(municipioActivo)}.`
     : 'Ordenado por tiempo en carro desde donde estás.';
@@ -2139,7 +2174,7 @@ async function buscarLoMasCercano(ref, { minimo = 6, maximo = 10 } = {}) {
   let filas = [];
   for (const radio of [15, 30, 60, 120]) {
     const { data, error } = await supabase.rpc('buscar_comercios_filtrados', {
-      p_texto: null, p_municipio: null, p_categoria: categoria, p_subcategoria: null, p_activo: null,
+      p_texto: null, p_municipio: null, p_categoria: categoria, p_subcategoria: estado.filtros.subcategoria ? Number(estado.filtros.subcategoria) : null, p_activo: null,
       p_latitud: ref.lat, p_longitud: ref.lon, p_radio: radio, p_limit: 400, p_offset: 0, p_abierto_ahora: abiertoAhora,
     });
     if (error) throw error;

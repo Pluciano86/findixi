@@ -59,7 +59,7 @@ async function cargar() {
   const [c, cats, subs, munis, rc, rs, hs, ams, ra, esp, planes] = await Promise.all([
     supabase.from('Comercios').select('*').eq('id', id).maybeSingle(),
     supabase.from('Categorias').select('id, nombre').order('nombre'),
-    supabase.from('subCategoria').select('id, nombre, idCategoria').order('nombre'),
+    supabase.from('subCategoria').select('id, nombre, idCategoria').eq('activo', true).order('nombre'),
     supabase.from('Municipios').select('id, nombre').order('nombre'),
     supabase.from('ComercioCategorias').select('idCategoria').eq('idComercio', id),
     supabase.from('ComercioSubcategorias').select('idSubcategoria').eq('idComercio', id),
