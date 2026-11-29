@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Comercio · Findixi Admin</title>
+  <link rel="icon" type="image/png" href="https://zgjaxanqfkweslkxtayt.supabase.co/storage/v1/object/public/findixi/loader.png">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    body { font-family: 'Kanit', sans-serif; background: #eef3f6; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { scrollbar-width: none; }
+    .tab-activa { background: #023047; color: #fff; border-color: #023047; }
+    .campo { display: flex; align-items: center; gap: .5rem; border: 1px solid #e2e8f0; background: #fff; border-radius: .75rem; padding: .6rem .75rem; }
+    .campo:focus-within { border-color: #3ea6c4; box-shadow: 0 0 0 3px rgba(62,166,196,.15); }
+    .campo input, .campo select, .campo textarea { width: 100%; background: transparent; outline: none; font-size: 15px; }
+    .etiqueta { font-size: 13px; font-weight: 500; color: #475569; }
+    .tarjeta { background: #fff; border: 1px solid #e2e8f0; border-radius: 1rem; padding: 1rem; box-shadow: 0 1px 2px rgba(0,0,0,.03); }
+    .tarjeta h3 { font-size: 15px; font-weight: 600; color: #023047; }
+    .chip { display: inline-flex; align-items: center; gap: .35rem; border-radius: 999px; padding: .3rem .75rem; font-size: 13px; }
+    .switch { position: relative; width: 42px; height: 24px; border-radius: 999px; background: #cbd5e1; transition: background .15s; flex-shrink: 0; }
+    .switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 999px; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.2); transition: left .15s; }
+    .switch.on { background: #3ea6c4; }
+    .switch.on::after { left: 20px; }
+    .error { border-color: #ef4444 !important; }
+    #mapa { height: 260px; border-radius: .75rem; z-index: 0; }
+  </style>
+</head>
+<body class="pb-28">
+  <!-- Barra superior -->
+  <div class="sticky top-0 z-30 bg-[#023047] text-white px-4 py-3 flex items-center justify-between">
+    <a href="./index.html" class="text-[14px] opacity-90"><i class="fas fa-arrow-left mr-2"></i>Comercios</a>
+    <img src="https://zgjaxanqfkweslkxtayt.supabase.co/storage/v1/object/public/findixi/logoBlanco.png" class="h-5" alt="Findixi">
+    <a id="linkFormViejo" href="#" class="text-[12px] opacity-70 underline">Formulario viejo</a>
+  </div>
+
+  <div id="cargando" class="py-20 text-center text-slate-500"><i class="fas fa-circle-notch fa-spin mr-2"></i>Cargando comercio…</div>
+
+  <div id="app" class="hidden max-w-2xl mx-auto">
+    <!-- Encabezado del comercio -->
+    <div class="relative"><img id="hPortada" class="w-full h-28 sm:h-36 object-cover bg-slate-300" alt=""><div class="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent"></div></div>
+    <div class="px-4 -mt-10 relative">
+      <div class="rounded-2xl bg-white shadow-md p-4 flex gap-3 items-center">
+        <img id="hLogo" class="w-16 h-16 rounded-full object-cover border-4 border-white shadow -mt-8 bg-white" alt="">
+        <div class="min-w-0 flex-1">
+          <h2 id="hNombre" class="text-[18px] font-semibold text-[#023047] leading-tight"></h2>
+          <p id="hSub" class="text-[12px] text-slate-500"></p>
+          <div id="hEstados" class="mt-1.5 flex flex-wrap gap-1.5 text-[11px] font-medium"></div>
+        </div>
+        <a id="hVer" target="_blank" rel="noopener" class="shrink-0 rounded-full border border-[#3ea6c4] text-[#1e6f86] px-3 py-1.5 text-[12px] font-medium"><i class="fas fa-eye mr-1"></i>Ver</a>
+      </div>
+    </div>
+
+    <!-- Pestañas -->
+    <div class="sticky top-[44px] z-20 bg-[#eef3f6] px-4 pt-3 pb-2">
+      <div id="tabs" class="flex gap-1.5 overflow-x-auto no-scrollbar">
+        <button data-tab="general" class="tab shrink-0 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-[13px] font-medium text-slate-600">General</button>
+        <button data-tab="ubicacion" class="tab shrink-0 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-[13px] font-medium text-slate-600">Ubicación</button>
+        <button data-tab="horario" class="tab shrink-0 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-[13px] font-medium text-slate-600">Horario</button>
+        <button data-tab="fotos" class="tab shrink-0 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-[13px] font-medium text-slate-600">Fotos</button>
+        <button data-tab="menu" class="tab shrink-0 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-[13px] font-medium text-slate-600">Menú</button>
+        <button data-tab="plan" class="tab shrink-0 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-[13px] font-medium text-slate-600">Plan</button>
+      </div>
+    </div>
+
+    <div class="px-4 space-y-3">
+      <!-- GENERAL -->
+      <div data-panel="general" class="space-y-3">
+        <section class="tarjeta space-y-3">
+          <h3>Información básica</h3>
+          <label class="block"><span class="etiqueta">Nombre</span><div class="campo mt-1"><input id="fNombre" maxlength="120"></div></label>
+          <label class="block"><span class="etiqueta">Teléfono</span><div class="campo mt-1"><i class="fas fa-phone text-slate-400 w-4 text-center"></i><input id="fTelefono" inputmode="tel" placeholder="787-000-0000"></div></label>
+          <div><span class="etiqueta">Tipo de tienda</span>
+            <div class="mt-1 flex gap-2">
+              <button type="button" id="fTiendaFisica" class="chip border">Física</button>
+              <button type="button" id="fTiendaOnline" class="chip border">Online</button>
+            </div>
+          </div>
+        </section>
+        <section class="tarjeta space-y-2">
+          <h3>Categorías</h3>
+          <div id="catSel" class="flex flex-wrap gap-2"></div>
+          <div id="catOpciones" class="hidden flex-wrap gap-2 rounded-xl bg-slate-50 p-2"></div>
+          <p class="etiqueta pt-1">Subcategorías</p>
+          <div id="subSel" class="flex flex-wrap gap-2"></div>
+          <div id="subOpciones" class="hidden flex-wrap gap-2 rounded-xl bg-slate-50 p-2"></div>
+        </section>
+        <section class="tarjeta space-y-2">
+          <h3>Descripción</h3>
+          <div class="campo"><textarea id="fDescripcion" rows="6" maxlength="2000" class="leading-snug"></textarea></div>
+          <div class="flex justify-between gap-3 text-[12px] text-slate-500"><span><i class="fas fa-lightbulb text-amber-400 mr-1"></i>La primera oración sale destacada en el perfil</span><span id="fDescCont"></span></div>
+        </section>
+        <section class="tarjeta space-y-3">
+          <h3>Redes y web</h3>
+          <label class="block"><span class="etiqueta">Facebook</span><div class="campo mt-1"><i class="fab fa-facebook text-[#1877f2] w-4 text-center"></i><input id="fFacebook" type="url" placeholder="https://facebook.com/..."></div></label>
+          <label class="block"><span class="etiqueta">Instagram</span><div class="campo mt-1"><i class="fab fa-instagram text-[#e1306c] w-4 text-center"></i><input id="fInstagram" type="url" placeholder="https://instagram.com/..."></div></label>
+          <label class="block"><span class="etiqueta">WhatsApp</span><div class="campo mt-1"><i class="fab fa-whatsapp text-[#25d366] w-4 text-center"></i><input id="fWhatsapp" inputmode="tel" placeholder="787-000-0000"></div></label>
+          <label class="block"><span class="etiqueta">TikTok</span><div class="campo mt-1"><i class="fab fa-tiktok w-4 text-center"></i><input id="fTiktok" type="url" placeholder="https://tiktok.com/@..."></div></label>
+          <label class="block"><span class="etiqueta">Página web</span><div class="campo mt-1"><i class="fas fa-globe text-slate-400 w-4 text-center"></i><input id="fWebpage" type="url" placeholder="https://..."></div></label>
+        </section>
+      </div>
+
+      <!-- UBICACIÓN -->
+      <div data-panel="ubicacion" class="space-y-3 hidden">
+        <section class="tarjeta space-y-3">
+          <h3>Ubicación</h3>
+          <label class="block"><span class="etiqueta">Dirección</span><div class="campo mt-1"><i class="fas fa-location-dot text-slate-400 w-4 text-center"></i><input id="fDireccion"></div></label>
+          <label class="block"><span class="etiqueta">Municipio</span><div class="campo mt-1"><select id="fMunicipio"></select></div></label>
+          <div id="mapa"></div>
+          <div class="flex items-center justify-between gap-2 text-[12px] text-slate-500">
+            <span id="fCoords"></span>
+            <button type="button" id="btnBuscarDireccion" class="text-[#1e6f86] font-medium"><i class="fas fa-magnifying-glass-location mr-1"></i>Buscar la dirección</button>
+          </div>
+          <p class="text-[12px] text-slate-500"><i class="fas fa-hand-pointer text-[#3ea6c4] mr-1"></i>Arrastra el pin o toca el mapa para ajustar la ubicación exacta.</p>
+        </section>
+      </div>
+
+      <!-- HORARIO -->
+      <div data-panel="horario" class="space-y-3 hidden">
+        <section class="tarjeta space-y-2">
+          <div><h3>Horario regular</h3><p class="text-[12px] text-slate-500">Toca el interruptor para marcar un día cerrado.</p></div>
+          <div id="horario"></div>
+          <div class="flex flex-wrap gap-2 pt-1">
+            <button type="button" id="btnCopiarDia" class="chip bg-[#f4f9fb] border border-[#d7edf3] text-[#1e6f86]"><i class="fas fa-copy"></i><span>Copiar a todos los días abiertos</span></button>
+            <button type="button" id="btn24h" class="chip bg-slate-100 text-slate-600">Abierto 24 horas</button>
+          </div>
+        </section>
+        <section class="tarjeta space-y-2">
+          <h3>Feriados y cierres especiales</h3>
+          <p class="text-[13px] text-slate-500">Por ahora los feriados se editan en el <a class="linkViejo text-[#1e6f86] underline" href="#">formulario viejo</a>.</p>
+        </section>
+      </div>
+
+      <!-- FOTOS / MENÚ / PLAN (próximamente) -->
+      <div data-panel="fotos" class="hidden"><section class="tarjeta text-[14px] text-slate-600">Logo, portada y galería llegan en la próxima entrega. Mientras tanto: <a class="linkViejo text-[#1e6f86] underline" href="#">formulario viejo</a>.</section></div>
+      <div data-panel="menu" class="hidden"><section class="tarjeta text-[14px] text-slate-600">Menú, menú web y almuerzos/happy hours llegan en la próxima entrega. Mientras tanto: <a class="linkViejo text-[#1e6f86] underline" href="#">formulario viejo</a>.</section></div>
+      <div data-panel="plan" class="hidden"><section class="tarjeta text-[14px] text-slate-600">El plan se rehace junto con las membresías. Mientras tanto: <a class="linkViejo text-[#1e6f86] underline" href="#">formulario viejo</a>.</section></div>
+    </div>
+  </div>
+
+  <!-- Barra de guardar -->
+  <div id="barraGuardar" class="fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-200 px-4 py-3 shadow-[0_-4px_12px_rgba(0,0,0,.06)]">
+    <div class="max-w-2xl mx-auto flex items-center justify-between gap-3">
+      <span id="estadoGuardar" class="text-[13px] text-slate-400">Sin cambios</span>
+      <button id="btnGuardar" disabled class="rounded-full bg-[#fb8500] disabled:bg-slate-300 text-white px-6 py-2.5 text-[15px] font-semibold shadow">Guardar</button>
+    </div>
+  </div>
+
+  <div id="toast" class="hidden fixed top-14 left-1/2 -translate-x-1/2 z-50 rounded-xl px-4 py-2 text-[14px] text-white shadow-lg"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script type="module" src="./js/comercioEditor.js"></script>
+</body>
+</html>
