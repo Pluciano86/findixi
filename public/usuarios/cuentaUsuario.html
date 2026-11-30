@@ -57,7 +57,7 @@
       </button>
 
       <!-- Accesos -->
-      <section id="accesos" class="grid grid-cols-3 gap-2">
+      <section id="accesos" class="grid gap-2" style="grid-template-columns:repeat(auto-fit,minmax(72px,1fr))">
         <button id="btnCupones" type="button" class="tarjeta acceso">
           <i class="fa-solid fa-ticket text-[19px] text-[#023047]"></i>
           <span class="text-[12px] text-slate-700">Cupones</span>
@@ -119,10 +119,10 @@
       </section>
     </main>
 
-    <div id="aviso" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-[70] rounded-xl bg-[#023047] text-white text-[14px] px-4 py-2 shadow-lg"></div>
+    <div id="aviso" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-[10020] rounded-xl bg-[#023047] text-white text-[14px] px-4 py-2 shadow-lg"></div>
 
     <!-- Editar perfil (hoja desde abajo) -->
-    <div id="modalEditar" class="hidden fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center">
+    <div id="modalEditar" class="hidden fixed inset-0 z-[10000] bg-black/50 flex items-end sm:items-center justify-center">
       <div class="hoja w-full max-w-md bg-[#eef3f6] rounded-t-3xl sm:rounded-3xl">
         <form id="formEditarPerfil" class="p-3.5 space-y-3">
           <div class="flex items-center justify-between px-1">
@@ -165,7 +165,7 @@
     </div>
 
     <!-- Mensajes -->
-    <div id="modalMensajes" class="fixed inset-0 bg-black/50 hidden z-50 items-end sm:items-center justify-center">
+    <div id="modalMensajes" class="fixed inset-0 bg-black/50 hidden z-[10000] items-end sm:items-center justify-center">
       <div class="hoja w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-4 space-y-3">
         <div class="flex items-center justify-between">
           <h3 class="text-[17px] font-semibold text-[#023047]">Mensajes</h3>
@@ -178,7 +178,7 @@
     </div>
 
     <!-- Cupones -->
-    <div id="modalCupones" class="hidden fixed inset-0 bg-black/50 z-50 flex items-end sm:items-center justify-center">
+    <div id="modalCupones" class="hidden fixed inset-0 bg-black/50 z-[10000] flex items-end sm:items-center justify-center">
       <div class="hoja w-full max-w-md bg-[#eef3f6] rounded-t-3xl sm:rounded-3xl p-3.5 space-y-3">
         <div class="flex items-center justify-between px-1">
           <h3 class="text-[17px] font-semibold text-[#023047]">Mis cupones</h3>
@@ -212,7 +212,7 @@
     </div>
 
     <!-- QR del cupón -->
-    <div id="modalCuponQr" class="hidden fixed inset-0 bg-black/60 z-[60] flex items-center justify-center p-4">
+    <div id="modalCuponQr" class="hidden fixed inset-0 bg-black/60 z-[10010] flex items-center justify-center p-4">
       <div class="w-full max-w-xs bg-white rounded-3xl p-5 text-center space-y-2 relative">
         <button id="btnCerrarCuponQr" type="button" class="absolute top-3 right-3 w-8 h-8 rounded-full bg-slate-100 text-slate-500" aria-label="Cerrar"><i class="fa-solid fa-xmark"></i></button>
         <img id="modalCuponQrLogo" alt="" class="hidden w-12 h-12 rounded-full object-cover mx-auto border">
@@ -225,7 +225,7 @@
     </div>
 
     <!-- Pedir que borren la cuenta -->
-    <div id="modalBorrar" class="hidden fixed inset-0 bg-black/50 z-50 flex items-end sm:items-center justify-center">
+    <div id="modalBorrar" class="hidden fixed inset-0 bg-black/50 z-[10000] flex items-end sm:items-center justify-center">
       <div class="hoja w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-4 space-y-3">
         <div class="flex items-center justify-between">
           <h3 class="text-[17px] font-semibold text-[#023047]">Borrar mi cuenta</h3>
