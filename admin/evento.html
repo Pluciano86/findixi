@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Evento · Findixi Admin</title>
+  <link rel="icon" type="image/png" href="https://zgjaxanqfkweslkxtayt.supabase.co/storage/v1/object/public/findixi/loader.png">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    body { font-family: 'Kanit', sans-serif; background: #eef3f6; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { scrollbar-width: none; }
+    .tab-activa { background: #023047 !important; color: #fff !important; border-color: #023047 !important; }
+    .campo { display: flex; align-items: center; gap: .5rem; border: 1px solid #e2e8f0; background: #fff; border-radius: .75rem; padding: .6rem .75rem; }
+    .campo:focus-within { border-color: #3ea6c4; box-shadow: 0 0 0 3px rgba(62,166,196,.15); }
+    .campo input, .campo select, .campo textarea { width: 100%; background: transparent; outline: none; font-size: 15px; }
+    .etiqueta { font-size: 13px; font-weight: 500; color: #475569; }
+    .tarjeta { background: #fff; border: 1px solid #e2e8f0; border-radius: 1rem; padding: 1rem; box-shadow: 0 1px 2px rgba(0,0,0,.03); }
+    .tarjeta h3 { font-size: 15px; font-weight: 600; color: #023047; }
+    .chip { display: inline-flex; align-items: center; gap: .35rem; border-radius: 999px; padding: .3rem .75rem; font-size: 13px; }
+    .switch { position: relative; width: 42px; height: 24px; border-radius: 999px; background: #cbd5e1; transition: background .15s; flex-shrink: 0; }
+    .switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 999px; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.2); transition: left .15s; }
+    .switch.on { background: #3ea6c4; }
+    .switch.on::after { left: 20px; }
+    .error { border-color: #ef4444 !important; }
+    #mapa { height: 260px; border-radius: .75rem; z-index: 0; }
+  </style>
+</head>
+<body class="pb-28">
+  <div class="sticky top-0 z-30 bg-[#023047] text-white px-4 py-3 flex items-center justify-between">
+    <a href="./adminEventos.html" class="text-[14px] opacity-90"><i class="fas fa-arrow-left mr-2"></i>Eventos</a>
+    <img src="https://zgjaxanqfkweslkxtayt.supabase.co/storage/v1/object/public/findixi/logoBlanco.png" class="h-5" alt="Findixi">
+    <a href="./eventosViejo.html" class="text-[12px] opacity-70 underline">Página vieja</a>
+  </div>
+  <div id="cargando" class="py-20 text-center text-slate-500"><i class="fas fa-circle-notch fa-spin mr-2"></i>Cargando evento…</div>
+  <div id="app" class="hidden max-w-2xl mx-auto">
+    <div class="px-4 pt-4">
+      <div class="rounded-2xl bg-white shadow-md overflow-hidden">
+        <div class="relative w-full aspect-[16/9] bg-slate-200 overflow-hidden">
+          <img id="hFondo" class="absolute inset-0 w-full h-full object-cover hidden" style="filter:blur(16px);transform:scale(1.15)" alt="" aria-hidden="true">
+          <img id="hFlyer" class="relative w-full h-full object-contain hidden" alt="">
+          <div id="hSinFlyer" class="absolute inset-0 flex items-center justify-center text-slate-400 text-[13px]"><i class="fas fa-image mr-2"></i>Sin flyer</div>
+        </div>
+        <div class="p-4 flex gap-3 items-center">
+          <div class="min-w-0 flex-1">
+            <h2 id="hNombre" class="text-[18px] font-semibold text-[#023047] leading-tight"></h2>
+            <p id="hSub" class="text-[12px] text-slate-500"></p>
+            <div id="hEstados" class="mt-1.5 flex flex-wrap gap-1.5 text-[11px] font-medium"></div>
+          </div>
+          <a id="hVer" target="_blank" rel="noopener" class="hidden shrink-0 rounded-full border border-[#3ea6c4] text-[#1e6f86] px-3 py-1.5 text-[12px] font-medium"><i class="fas fa-eye mr-1"></i>Ver</a>
+        </div>
+      </div>
+    </div>
+    <div class="sticky top-[44px] z-20 bg-[#eef3f6] px-4 pt-3 pb-2">
+      <div id="tabs" class="flex gap-1.5 overflow-x-auto no-scrollbar">
+        <button data-tab="general" class="tab shrink-0 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-[13px] font-medium text-slate-600">General</button>
+        <button data-tab="fechas" class="tab shrink-0 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-[13px] font-medium text-slate-600">Fechas y lugares</button>
+        <button data-tab="boletos" class="tab shrink-0 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-[13px] font-medium text-slate-600">Boletos</button>
+        <button data-tab="publicacion" class="tab shrink-0 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-[13px] font-medium text-slate-600">Publicación</button>
+      </div>
+    </div>
+    <div class="px-4 space-y-3">
+      <div data-panel="general" class="space-y-3">
+        <section class="tarjeta space-y-3">
+          <h3>Información básica</h3>
+          <label class="block"><span class="etiqueta">Nombre del evento</span><div class="campo mt-1"><input id="fNombre" maxlength="200"></div></label>
+          <label class="block"><span class="etiqueta">Categoría</span><div class="campo mt-1"><select id="fCategoria"></select></div></label>
+        </section>
+        <section class="tarjeta space-y-2">
+          <h3>Descripción</h3>
+          <div class="campo"><textarea id="fDescripcion" rows="6" maxlength="4000" class="leading-snug"></textarea></div>
+          <div class="text-right text-[12px] text-slate-500"><span id="fDescCont"></span></div>
+        </section>
+        <section class="tarjeta space-y-3">
+          <div class="flex items-center justify-between gap-2"><div><h3>Flyer</h3><p class="text-[12px] text-slate-500">Se ve completo en la app, con el mismo flyer difuminado de fondo.</p></div>
+            <label class="chip bg-[#023047] text-white cursor-pointer shrink-0"><i class="fas fa-upload"></i>Cambiar<input type="file" id="inputFlyer" accept="image/*" class="hidden"></label></div>
+          <p id="subiendo" class="hidden text-[13px] text-slate-500"><i class="fas fa-circle-notch fa-spin mr-1"></i>Subiendo…</p>
+        </section>
+      </div>
+      <div data-panel="fechas" class="space-y-3 hidden">
+        <div id="sedes" class="space-y-3"></div>
+        <button type="button" id="btnAgregarSede" class="w-full rounded-2xl border-2 border-dashed border-[#3ea6c4] text-[#1e6f86] py-3 text-[14px] font-medium"><i class="fas fa-plus mr-1"></i>Añadir otro pueblo o lugar</button>
+      </div>
+      <div data-panel="boletos" class="space-y-3 hidden">
+        <section class="tarjeta space-y-3">
+          <h3>Precio</h3>
+          <div class="flex items-center justify-between gap-3"><div><p class="text-[14px] font-medium text-slate-700">Gratis</p><p class="text-[12px] text-slate-500">La entrada no cuesta.</p></div><button type="button" id="swGratis" class="switch"></button></div>
+          <label id="filaCosto" class="block"><span class="etiqueta">Costo</span><div class="campo mt-1"><i class="fas fa-ticket text-slate-400 w-4 text-center"></i><input id="fCosto" maxlength="160" placeholder="Ej. Desde $35"></div></label>
+        </section>
+        <section class="tarjeta space-y-3">
+          <h3>Dónde comprar</h3>
+          <div class="flex items-center justify-between gap-3"><div><p class="text-[14px] font-medium text-slate-700">Un enlace distinto por pueblo</p><p class="text-[12px] text-slate-500">Para giras: cada pueblo tiene su propio enlace de boletos (se pone en "Fechas y lugares").</p></div><button type="button" id="swPorLocalidad" class="switch"></button></div>
+          <label id="filaEnlace" class="block"><span class="etiqueta">Enlace para comprar boletos</span><div class="campo mt-1"><i class="fas fa-link text-slate-400 w-4 text-center"></i><input id="fEnlace" type="url" placeholder="https://..."></div></label>
+        </section>
+      </div>
+      <div data-panel="publicacion" class="space-y-3 hidden">
+        <section class="tarjeta space-y-3">
+          <h3>Visibilidad</h3>
+          <div class="flex items-center justify-between gap-3"><div><p class="text-[14px] font-medium text-slate-700">Activo</p><p class="text-[12px] text-slate-500">Si lo apagas, el evento deja de salir en Findixi (no se borra nada). Cuando pasa su última fecha se apaga solo.</p></div><button type="button" id="swActivo" class="switch"></button></div>
+        </section>
+      </div>
+    </div>
+  </div>
+  <!-- Barra de guardar -->
+  <div id="barraGuardar" class="fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-200 px-4 py-3 shadow-[0_-4px_12px_rgba(0,0,0,.06)]">
+    <div class="max-w-2xl mx-auto flex items-center justify-between gap-3">
+      <span id="estadoGuardar" class="text-[13px] text-slate-400">Sin cambios</span>
+      <button id="btnGuardar" disabled class="rounded-full bg-[#fb8500] disabled:bg-slate-300 text-white px-6 py-2.5 text-[15px] font-semibold shadow">Guardar</button>
+    </div>
+  </div>
+  <div id="toast" class="hidden fixed top-14 left-1/2 -translate-x-1/2 z-50 rounded-xl px-4 py-2 text-[14px] text-white shadow-lg"></div>
+    <script type="module" src="./js/eventoEditor.js"></script>
+  <script type="module" src="./js/asistenteAdmin.js"></script>
+</body>
+</html>
