@@ -310,7 +310,7 @@ function renderBanners(lista) {
       ? `Área ${areaMap.get(banner.idArea) || '—'}`
       : banner.tipo === 'municipio'
         ? (municipioMap.get(banner.idMunicipio) || '—')
-        : 'Toda la isla';
+        : 'Todo PR';
     const vencido = banner.fechaFin && String(banner.fechaFin).slice(0, 10) < hoy;
     const media = banner.imagenUrl
       ? `<img src="${safeText(banner.imagenUrl)}" alt="" loading="lazy" class="w-full h-full object-cover">`

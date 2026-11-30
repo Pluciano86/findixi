@@ -51,7 +51,7 @@ export const CRUD_TOOLS = [
   fn('proponer_crear', 'Prepara crear un registro NUEVO (banner, evento, comercio, lugar, playa o categoría) para que el admin lo apruebe. Comercios, lugares y playas se crean apagados (para revisarlos antes de publicar). Un evento necesita pueblo, lugar y al menos una fecha. Un banner necesita título, fechas y una foto (adjunta o enlace).', {
     tipo: { type: 'string', enum: Object.keys(CREABLES) },
     datos: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['campo', 'valor'], properties: {
-      campo: { type: 'string', enum: TODOS_CAMPOS_CREAR, description: 'municipio/sede_pueblo: nombre del pueblo. alcance (banner): "isla", "area:<Área>" o "pueblo:<Pueblo>". comercio (banner): ID del comercio al que lleva. categoria: nombre de la categoría.' },
+      campo: { type: 'string', enum: TODOS_CAMPOS_CREAR, description: 'municipio/sede_pueblo: nombre del pueblo. alcance (banner): "todo pr" (toda la isla), "area:<Área>" o "pueblo:<Pueblo>". comercio (banner): ID del comercio al que lleva. categoria: nombre de la categoría.' },
       valor: nullable('string'),
     } } },
     fechas: { type: 'array', description: 'Solo eventos: fechas con hora de inicio. [] para otros tipos.', items: { type: 'object', additionalProperties: false, required: ['fecha', 'hora'], properties: {
@@ -110,7 +110,7 @@ export function crearCrud({ db, nueva, fotos = 0 }) {
       }
       if (t === 'alcance') {
         const s = norm(v);
-        if (!s || /^(isla|toda la isla|global)$/.test(s)) { ok({ tipo: 'global', idArea: null, idMunicipio: null }, 'Toda la isla'); continue; }
+        if (!s || /^(isla|toda la isla|global|todo pr|todo puerto rico|puerto rico|pr)$/.test(s)) { ok({ tipo: 'global', idArea: null, idMunicipio: null }, 'Todo PR'); continue; }
         const [clase, ...resto] = s.split(':'); const nom = resto.join(':').trim();
         if (clase === 'area') { const ar = buscarPor(cat.areas, 'nombre', nom); if (!ar) { errores.push(`alcance: no encontré el área "${nom}"`); continue; } ok({ tipo: 'area', idArea: ar.idArea, idMunicipio: null }, `Área ${ar.nombre}`); continue; }
         if (clase === 'pueblo' || clase === 'municipio') { const m = buscarPor(cat.municipios, 'nombre', nom); if (!m) { errores.push(`alcance: no encontré el pueblo "${nom}"`); continue; } ok({ tipo: 'municipio', idArea: null, idMunicipio: m.id }, `Pueblo ${m.nombre}`); continue; }

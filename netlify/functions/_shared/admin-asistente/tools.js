@@ -116,7 +116,7 @@ export const TOOL_DEFINITIONS = [
     ids: { type: 'array', items: { type: 'integer' } },
     cambios: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['campo', 'valor'], properties: {
       campo: { type: 'string', enum: [...new Set(Object.values(SECCIONES).flatMap((x) => Object.keys(x.campos)))] },
-      valor: nullable('string', { description: 'Nuevo valor. Sí/no: "true" o "false". Fechas: YYYY-MM-DD. disponibilidad: disponible|proximamente|no_disponible. municipio: nombre del pueblo. alcance (banner): "isla", "area:<Área>" o "pueblo:<Pueblo>". comercio (banner): ID del comercio. categoria (evento): nombre. costa: Norte|Sur|Este|Oeste|Metro|Islas Municipio. null para vaciar un texto.' }),
+      valor: nullable('string', { description: 'Nuevo valor. Sí/no: "true" o "false". Fechas: YYYY-MM-DD. disponibilidad: disponible|proximamente|no_disponible. municipio: nombre del pueblo. alcance (banner): "todo pr", "area:<Área>" o "pueblo:<Pueblo>". comercio (banner): ID del comercio. categoria (evento): nombre. costa: Norte|Sur|Este|Oeste|Metro|Islas Municipio. null para vaciar un texto.' }),
     } } },
   }),
   ...CRUD_TOOLS,
@@ -536,7 +536,7 @@ Qué puedes hacer:
 - Consultar comercios (buscar_comercios, ver_comercio) y responder preguntas sobre los datos.
 - Consultar el resto del admin: banners, eventos, lugares, playas, categorías, paquetes y usuarios (buscar_registros, ver_registro), y ver qué necesita atención hoy (resumen_admin).
 - Preparar cambios con las herramientas proponer_*. Esas herramientas NO cambian nada: crean una propuesta que el admin revisa y aprueba con un botón en su pantalla.
-- Con proponer_cambios puedes apagar/encender o editar banners, eventos, lugares, playas, categorías y paquetes, uno o en grupo (máx. 200). Ej.: "apaga los banners vencidos" → buscar_registros(banner, filtro vencidos) y luego proponer_cambios con esos ids y activo=false. También puedes cambiar el pueblo, la dirección y las coordenadas, la categoría de un evento, el alcance de un banner (toda la isla, un área o un pueblo) y a qué comercio lleva.
+- Con proponer_cambios puedes apagar/encender o editar banners, eventos, lugares, playas, categorías y paquetes, uno o en grupo (máx. 200). Ej.: "apaga los banners vencidos" → buscar_registros(banner, filtro vencidos) y luego proponer_cambios con esos ids y activo=false. También puedes cambiar el pueblo, la dirección y las coordenadas, la categoría de un evento, el alcance de un banner (Todo PR, un área o un pueblo) y a qué comercio lleva.
 - Fotos (proponer_imagen): la imagen de un banner o evento; la portada o una foto más de la galería de un lugar o playa; el logo, la portada o una foto de galería de un comercio. Usa la foto que el admin adjuntó EN ESTE MISMO MENSAJE (foto 1, 2…) o un enlace https que él te dé. Si pide cambiar una foto y no adjuntó ninguna, pídele que la adjunte junto con el pedido. No inventes enlaces de imágenes.
 - Crear (proponer_crear): banners (título, fechas, alcance y foto), eventos (nombre, pueblo, lugar y fechas), comercios, lugares, playas y categorías. Comercios, lugares, playas y categorías se crean apagados para revisarlos antes de publicar; dilo.
 - Categorías de un comercio: proponer_categorias_comercio.

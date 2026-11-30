@@ -71,39 +71,113 @@ function inferMedia(item) {
   };
 }
 
+// ---------- ¿De qué pueblo es esta visita? ----------
+// Los banners de "toda la isla" salen siempre. Los de un área o un pueblo salen cuando sabemos
+// dónde está la persona: la página lo dice (window.__findixiBannerContexto o la URL),
+// su ubicación (solo si ya dio permiso; nunca se pregunta por esto) o el pueblo de su perfil.
+let municipiosPromise = null;
+function cargarMunicipios() {
+  if (!municipiosPromise) {
+    municipiosPromise = supabase.from('Municipios').select('id, nombre, idArea, latitud, longitud')
+      .then(({ data }) => data || [])
+      .catch(() => []);
+  }
+  return municipiosPromise;
+}
+
+async function ubicacionSiYaDioPermiso() {
+  try {
+    const permiso = await navigator.permissions?.query({ name: 'geolocation' });
+    if (permiso?.state !== 'granted') return null;
+    return await new Promise((ok) => navigator.geolocation.getCurrentPosition(
+      (p) => ok({ lat: p.coords.latitude, lon: p.coords.longitude }),
+      () => ok(null),
+      { timeout: 3000, maximumAge: 15 * 60 * 1000 },
+    ));
+  } catch { return null; }
+}
+
+let contextoPromise = null;
+function contextoBanners() {
+  if (contextoPromise) return contextoPromise;
+  contextoPromise = (async () => {
+    const municipios = await cargarMunicipios();
+    const porId = (id) => municipios.find((m) => Number(m.id) === Number(id)) || null;
+    const conArea = (m) => (m ? { idMunicipio: Number(m.id), idArea: m.idArea != null ? Number(m.idArea) : null } : null);
+
+    const dado = window.__findixiBannerContexto;
+    if (dado?.idMunicipio) return conArea(porId(dado.idMunicipio)) || { idMunicipio: Number(dado.idMunicipio), idArea: dado.idArea ?? null };
+    if (dado?.idArea) return { idMunicipio: null, idArea: Number(dado.idArea) };
+
+    const q = new URLSearchParams(location.search);
+    const idMun = q.get('idMunicipio') || q.get('municipio_id');
+    if (idMun && porId(idMun)) return conArea(porId(idMun));
+    if (q.get('idArea')) return { idMunicipio: null, idArea: Number(q.get('idArea')) };
+
+    const pos = await ubicacionSiYaDioPermiso();
+    if (pos) {
+      let mejor = null, dist = Infinity;
+      for (const m of municipios) {
+        const la = Number(m.latitud), lo = Number(m.longitud);
+        if (!Number.isFinite(la) || !Number.isFinite(lo)) continue;
+        const d = (la - pos.lat) ** 2 + ((lo - pos.lon) * Math.cos((pos.lat * Math.PI) / 180)) ** 2;
+        if (d < dist) { dist = d; mejor = m; }
+      }
+      // Solo si está en Puerto Rico (a menos de ~40 km del pueblo más cercano)
+      if (mejor && Math.sqrt(dist) * 111 < 40) return conArea(mejor);
+    }
+
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session?.user?.id) {
+        const { data: u } = await supabase.from('usuarios').select('municipio').eq('id', session.user.id).maybeSingle();
+        if (u?.municipio && porId(u.municipio)) return conArea(porId(u.municipio));
+      }
+    } catch { /* sin perfil */ }
+    return { idMunicipio: null, idArea: null };
+  })();
+  return contextoPromise;
+}
+
 async function fetchGlobalBanners() {
   if (bannersCache) return bannersCache;
   if (bannersPromise) return bannersPromise;
 
   bannersPromise = withLoader(async () => {
-    const { data, error } = await supabase
-      .from('banners')
-      .select('id, titulo, descripcion, tipo, idArea, idMunicipio, imagenurl, videourl, activo, fechaInicio, fechaFin, created_at, urlExterna, idComercio')
-      .eq('tipo', 'global')
-      .eq('activo', true);
-
-    console.log('[bannerCarousel] fetchGlobalBanners result:', { data, error });
+    const [{ data, error }, ctx] = await Promise.all([
+      supabase
+        .from('banners')
+        .select('id, titulo, descripcion, tipo, idArea, idMunicipio, imagenurl, videourl, activo, fechaInicio, fechaFin, created_at, urlExterna, idComercio')
+        .in('tipo', ['global', 'area', 'municipio'])
+        .eq('activo', true),
+      contextoBanners(),
+    ]);
 
     if (error) {
-      console.error('Error obteniendo banners globales:', error);
+      console.error('Error obteniendo banners:', error);
       return [];
     }
 
-    const hoy = new Date();
+    // Fechas en hora de Puerto Rico (el banner dura todo su último día)
+    const hoy = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Puerto_Rico' });
+    const aplica = (b) => {
+      if (b.tipo === 'global') return true;
+      if (b.tipo === 'municipio') return ctx.idMunicipio != null && Number(b.idMunicipio) === ctx.idMunicipio;
+      if (b.tipo === 'area') return ctx.idArea != null && Number(b.idArea) === ctx.idArea;
+      return false;
+    };
+    const cercania = { municipio: 0, area: 1, global: 2 };
 
     const normalized = (data ?? [])
       .filter((banner) => {
-        const inicio = banner.fechaInicio ? new Date(banner.fechaInicio) : null;
-        if (inicio && Number.isNaN(inicio.getTime())) return false;
-
-        const fin = banner.fechaFin ? new Date(banner.fechaFin) : null;
-        if (fin && Number.isNaN(fin.getTime())) return false;
-
+        const inicio = banner.fechaInicio ? String(banner.fechaInicio).slice(0, 10) : null;
+        const fin = banner.fechaFin ? String(banner.fechaFin).slice(0, 10) : null;
         if (inicio && inicio > hoy) return false;
         if (fin && fin < hoy) return false;
-
-        return true;
+        return aplica(banner);
       })
+      // Primero los del pueblo, luego los del área, luego los de toda la isla
+      .sort((a, b) => (cercania[a.tipo] ?? 3) - (cercania[b.tipo] ?? 3))
       .map(inferMedia)
       .filter(Boolean);
 
