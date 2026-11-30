@@ -537,7 +537,7 @@ const DICTS = {
     'time.inMinutes': 'a {n} minutos',
     'time.inHour': 'a {n} hora',
     'time.inHours': 'a {n} horas',
-    'time.inHoursMinutes': 'a {h} horas {m} minutos',
+    'time.inHoursMinutes': 'a {h} h {m} min',
 
     // cerca de mi / filtros
     'cerca.placeholder': 'Buscar en Restaurantes',
@@ -1341,7 +1341,7 @@ const DICTS = {
     'time.inMinutes': 'in {n} minutes',
     'time.inHour': 'in {n} hour',
     'time.inHours': 'in {n} hours',
-    'time.inHoursMinutes': 'in {h} hours {m} minutes',
+    'time.inHoursMinutes': 'in {h} h {m} min',
 
     // categories
     'categoria.sin': 'Uncategorized',
@@ -2967,7 +2967,7 @@ const DICTS = {
     'time.inMinutes': 'dans {n} minutes',
     'time.inHour': 'dans {n} heure',
     'time.inHours': 'dans {n} heures',
-    'time.inHoursMinutes': 'dans {h} heures {m} minutes',
+    'time.inHoursMinutes': 'dans {h} h {m} min',
 
     // categories
     'categoria.sin': 'Sans catégorie',
@@ -3780,7 +3780,7 @@ const DICTS = {
     'time.inMinutes': 'em {n} minutos',
     'time.inHour': 'em {n} hora',
     'time.inHours': 'em {n} horas',
-    'time.inHoursMinutes': 'em {h} horas {m} minutos',
+    'time.inHoursMinutes': 'em {h} h {m} min',
 
     // categorias
     'categoria.sin': 'Sem categoria',
@@ -4595,7 +4595,7 @@ const DICTS = {
     'time.inMinutes': 'in {n} Minuten',
     'time.inHour': 'in {n} Stunde',
     'time.inHours': 'in {n} Stunden',
-    'time.inHoursMinutes': 'in {h} Stunden {m} Minuten',
+    'time.inHoursMinutes': 'in {h} Std. {m} Min.',
 
     // kategorien
     'categoria.sin': 'Ohne Kategorie',
@@ -5406,7 +5406,7 @@ const DICTS = {
     'time.inMinutes': 'tra {n} minuti',
     'time.inHour': 'tra {n} ora',
     'time.inHours': 'tra {n} ore',
-    'time.inHoursMinutes': 'tra {h} ore {m} minuti',
+    'time.inHoursMinutes': 'tra {h} h {m} min',
 
     // categorie
     'categoria.sin': 'Senza categoria',

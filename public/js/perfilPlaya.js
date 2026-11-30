@@ -40,7 +40,7 @@ function obtenerCoordenadasUsuario() {
           lon: pos.coords.longitude,
         }),
       () => resolve(null),
-      { enableHighAccuracy: true, timeout: 8000 }
+      { enableHighAccuracy: false, timeout: 8000, maximumAge: 300000 }
     );
   });
 }
@@ -265,8 +265,15 @@ if (direccionSpan) {
 
 
     // === Distancia y tiempo en vehículo ===
-    const coordsUsuario = await obtenerCoordenadasUsuario();
-    if (coordsUsuario && data.latitud && data.longitud) {
+    // No se espera por la ubicación (puede tardar o la persona no la da):
+    // el resto de la página sigue cargando y, si no hay ubicación, se quita el "Calculando...".
+    (async () => {
+      const tiempoVehiculoEl = document.getElementById("tiempoVehiculo");
+      const coordsUsuario = await obtenerCoordenadasUsuario();
+      if (!coordsUsuario || !data.latitud || !data.longitud) {
+        if (tiempoVehiculoEl) tiempoVehiculoEl.classList.add("hidden");
+        return;
+      }
       const lista = [data];
       await calcularTiemposParaLista(lista, coordsUsuario);
       const minutosCrudos = lista[0]?.minutosCrudos;
@@ -275,11 +282,11 @@ if (direccionSpan) {
         : (lista[0]?.tiempoTexto || t("area.noDisponible"));
       playaActual.minutosCrudos = minutosCrudos;
       playaActual.tiempoTexto = tiempo;
-
-      const tiempoVehiculoEl = document.getElementById("tiempoVehiculo");
-      if (tiempoVehiculoEl)
+      if (tiempoVehiculoEl) {
+        tiempoVehiculoEl.classList.remove("hidden");
         tiempoVehiculoEl.innerHTML = `<i class="fas fa-car"></i> ${tiempo}`;
-    }
+      }
+    })();
 
     // === Botones de navegación ===
     if (data.latitud && data.longitud) {
