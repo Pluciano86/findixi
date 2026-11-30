@@ -188,10 +188,12 @@ export function createToolbox({ db, weatherKey = null, userLocation = null, know
       return {
         zona: scope?.label || null,
         resultados: scored.map(({ r }) => {
-          const ref = remember(`lugar:${r.id}`, { ...placeCard(r), gratis: r.gratis, ...travel(r, origin) });
+          // Solo los lugares verificados tienen tarjeta y perfil. Los otros se pueden mencionar, sin tarjeta.
+          const ref = remember(`lugar:${r.id}`, { ...placeCard(r), gratis: r.gratis, ...travel(r, origin), ...(r.verificado ? {} : { sinTarjeta: true }) });
           return {
             ref, nombre: r.nombre, municipio: r.municipio, descripcion: trim(r.descripcion),
             verificado: r.verificado ? 'sí' : 'no: info general; horario, precio y acceso sin confirmar',
+            ...(r.verificado ? {} : { tarjeta: 'no: no está verificado, no tiene tarjeta ni perfil en Findixi; menciónalo solo en el texto' }),
             gratis: r.gratis ?? 'sin confirmar', precio_entrada: r.precioEntrada ?? null,
             horario: r.abiertoSiempre ? 'abierto siempre' : (r.horario ? trim(typeof r.horario === 'string' ? r.horario : JSON.stringify(r.horario), 200) : 'sin confirmar'),
             ...travel(r, origin),
@@ -246,7 +248,10 @@ export function createToolbox({ db, weatherKey = null, userLocation = null, know
       }).filter((s) => s.match > 0).sort((a, b) => b.score - a.score).slice(0, 12);
       const hours = await loadMerchantHours(db, scored.map((s) => s.r.id)).catch(() => []);
       const clock = prClock(new Date(now));
-      const specials = await loadMerchantSpecials(db, scored.map((s) => s.r.id), clock.date, 0).catch(() => []);
+      const [specials, platos] = await Promise.all([
+        loadMerchantSpecials(db, scored.map((s) => s.r.id), clock.date, 0).catch(() => []),
+        loadDailySpecials(db, scored.map((s) => s.r.id), clock.date).catch(() => []),
+      ]);
       let withHours = scored.map((s) => {
         const h = hours.filter((x) => x.idComercio === s.r.id);
         const sp = specials.find((x) => x.comercio_id === s.r.id && x.fecha === clock.date);
@@ -268,6 +273,7 @@ export function createToolbox({ db, weatherKey = null, userLocation = null, know
             municipio: r.municipio, categoria: r.categoria || null, cocina: exp.tipos_cocina || [],
             abierto_ahora: abierto === null ? 'sin confirmar' : abierto, descripcion: trim(r.descripcion, 200),
             ...(especialHoy ? { horario_especial_hoy: specialFact(especialHoy) } : {}),
+            ...(platos.some((p) => p.idcomercio === r.id) ? { especiales_hoy: platos.filter((p) => p.idcomercio === r.id).slice(0, 4).map(dailySpecialFact) } : {}),
             tiene_menu_en_findixi: r.permite_menu === true, ...travel(r, origin),
           };
         }),
@@ -289,7 +295,7 @@ export function createToolbox({ db, weatherKey = null, userLocation = null, know
       if (tipo === 'lugar') {
         const row = (await loadPlaces(db)).find((r) => r.id === id);
         if (!row) return { error: 'no_encontrado' };
-        remember(ref, placeCard(row));
+        remember(ref, { ...placeCard(row), ...(row.verificado ? {} : { sinTarjeta: true }) });
         return { nombre: row.nombre, municipio: row.municipio, descripcion: trim(row.descripcion, 900), verificado: row.verificado ? 'sí' : 'no: info general; horario, precio y acceso sin confirmar', telefono: row.telefono, gratis: row.gratis ?? 'sin confirmar', precio_entrada: row.precioEntrada ?? null, horario: row.horario ?? 'sin confirmar', abierto_siempre: row.abiertoSiempre ?? null, dato_consultado: row.fecha_consulta || null };
       }
       if (tipo === 'evento') {
@@ -345,8 +351,9 @@ export function createToolbox({ db, weatherKey = null, userLocation = null, know
     },
 
     async mostrar_tarjetas({ refs }) {
-      const accepted = [...new Set(refs || [])].filter((r) => known.has(r)).slice(0, 4);
-      return { mostradas: accepted, ignoradas: (refs || []).filter((r) => !accepted.includes(r)) };
+      const accepted = [...new Set(refs || [])].filter((r) => known.has(r) && !known.get(r)?.sinTarjeta).slice(0, 4);
+      const sinTarjeta = (refs || []).filter((r) => known.get(r)?.sinTarjeta);
+      return { mostradas: accepted, ignoradas: (refs || []).filter((r) => !accepted.includes(r)), ...(sinTarjeta.length ? { nota: 'Los lugares no verificados no llevan tarjeta; si los recomiendas, aclara en el texto que su información no está verificada.' } : {}) };
     },
   };
 
@@ -374,6 +381,24 @@ export function specialHoursState(sp, time) {
   if (a === null || c === null || at === null || a === c) return null;
   return a < c ? at >= a && at < c : at >= a || at < c;
 }
+
+// Especiales del día (almuerzos y happy hours) que el comercio publicó para hoy.
+async function loadDailySpecials(db, ids, date) {
+  if (!ids.length || !/^\d{4}-\d{2}-\d{2}$/.test(date || '')) return [];
+  const dia = new Date(date + 'T12:00:00Z').getUTCDay();
+  const { data, error } = await db.from('especialesDia')
+    .select('idcomercio,nombre,descripcion,precio,tipo')
+    .in('idcomercio', ids).eq('activo', true).eq('diasemana', dia)
+    .or(`permanente.eq.true,fecha.is.null,fecha.eq.${date}`);
+  if (error) return [];
+  return data || [];
+}
+const dailySpecialFact = (p) => ({
+  tipo: p.tipo === 'happyhour' ? 'happy hour' : 'almuerzo',
+  nombre: String(p.nombre || '').trim().slice(0, 80),
+  precio: Number(p.precio) > 0 ? Number(p.precio) : null,
+  detalle: p.descripcion ? String(p.descripcion).replace(/\s+/g, ' ').slice(0, 90) : null,
+});
 
 function specialFact(sp) {
   return { fecha: sp.fecha, cerrado: !!sp.cerrado, abre: sp.cerrado ? null : sp.apertura, cierra: sp.cerrado ? null : sp.cierre, motivo: sp.motivo || null };

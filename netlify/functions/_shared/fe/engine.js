@@ -42,10 +42,10 @@ export async function runTurn({ provider, instructions, history = [], question, 
   if (!chosen.length && text) {
     const said = norm(text);
     chosen = [...toolbox.known.entries()]
-      .filter(([, card]) => card?.nombre && norm(card.nombre).length > 3 && said.includes(norm(card.nombre)))
+      .filter(([, card]) => card?.nombre && !card.sinTarjeta && norm(card.nombre).length > 3 && said.includes(norm(card.nombre)))
       .map(([ref]) => ref).slice(0, 3);
   }
-  const cards = chosen.map((ref) => ({ ref, ...toolbox.known.get(ref) })).filter((c) => c.tipo);
+  const cards = chosen.map((ref) => ({ ref, ...toolbox.known.get(ref) })).filter((c) => c.tipo && !c.sinTarjeta);
   if (cards.length) emit('cards', cards);
   return { text: text.trim(), cards, toolLog, usage };
 }

@@ -7,7 +7,7 @@ export const EJEMPLOS_FE = [
   '¿Qué eventos hay este fin de semana?',
   'Un charco pa’ bañarme cerca de Utuado',
   'Brunch abierto ahora cerca de mí',
-  'Arma mi día por el Sur',
+  'Planifica mi día por el Sur',
   'Algo gratis pa’ hacer con los nenes',
   '¿Dónde venden churrasco cerca de mí?',
   'Un coffee shop tranquilo pa’ trabajar',

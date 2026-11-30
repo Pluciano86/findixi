@@ -71,8 +71,11 @@ function card(c) {
   a.append(badge || el('span'));
   const foot = el('div', 'pv-card-foot');
   const id = el('div', 'pv-id');
-  const logoUrl = safeUrl(c.logo);
-  if (logoUrl) { const l = el('img', 'pv-logo'); l.src = logoUrl; l.alt = ''; id.append(l); } else id.append(el('span', 'pv-logo'));
+  // El círculo del logo es solo para comercios; playas, lugares y eventos no lo llevan.
+  if (c.tipo === 'comercio') {
+    const logoUrl = safeUrl(c.logo);
+    if (logoUrl) { const l = el('img', 'pv-logo'); l.src = logoUrl; l.alt = ''; l.onerror = () => l.replaceWith(el('span', 'pv-logo')); id.append(l); } else id.append(el('span', 'pv-logo'));
+  }
   const names = el('div');
   names.append(el('strong', null, c.nombre + (c.nombreSucursal ? ` · ${c.nombreSucursal}` : '')));
   names.append(el('span', null, [c.municipio, c.minutos_aprox ? `${c.minutos_aprox} min` : null].filter(Boolean).join(' · ')));
@@ -195,7 +198,7 @@ async function ask(text) {
     answer.textContent = t('pv.err.internet');
   } finally {
     answer.classList.remove('pv-typing'); status.remove();
-    busy = false; send.disabled = false; persist(); input.focus();
+    busy = false; send.disabled = false; persist(); syncReset(); input.focus();
   }
 }
 
@@ -206,7 +209,17 @@ translateDom(document.querySelector('.pv-main') || document);
 window.addEventListener('lang:changed', () => translateDom(document.querySelector('.pv-main') || document));
 rotarEjemplos(input);
 document.querySelectorAll('#pv-examples button').forEach((b) => { b.onclick = () => ask(b.textContent); });
-$('#pv-reset').onclick = () => { session = null; messages = []; persist(); log.replaceChildren(); intro.hidden = false; lastChips = null; };
+// La X termina la conversación: borra lo hablado y vuelve al principio.
+// Si no hay conversación, la X cierra la guía y regresa al Inicio.
+const resetBtn = $('#pv-reset');
+const syncReset = () => { resetBtn.dataset.vacio = messages.length ? '' : '1'; };
+resetBtn.onclick = () => {
+  if (busy) return;
+  if (!messages.length) { if (history.length > 1 && document.referrer.startsWith(location.origin)) history.back(); else location.href = '/index.html'; return; }
+  session = null; messages = []; persist(); log.replaceChildren(); intro.hidden = false; lastChips = null;
+  input.value = ''; input.style.height = 'auto'; scroller.scrollTop = 0; syncReset();
+};
+syncReset();
 
 // Restore a conversation (e.g. after logging in) and accept ?q= from the home page.
 if (messages.length) {
