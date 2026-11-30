@@ -119,7 +119,11 @@ export async function leerConAI({ imagenB64, caption, hoy, cuenta, pueblo, fecha
     }),
     signal: AbortSignal.timeout(Math.max(2000, timeoutMs)),
   });
-  if (!r.ok) throw new Error(`AI ${r.status}`);
+  if (!r.ok) {
+    const j = await r.json().catch(() => ({}));
+    const msg = String(j?.error?.code || j?.error?.type || '').slice(0, 60);
+    throw new Error(`AI ${r.status}${msg ? ` (${msg})` : ''}`);
+  }
   const data = await r.json();
   const texto = data.output_text || (data.output || []).flatMap((o) => o.content || []).find((c) => c.type === 'output_text')?.text;
   return JSON.parse(texto);
