@@ -135,6 +135,19 @@ async function cargarDisputas(estado) {
   return data || [];
 }
 
+function mostrarValor(valor, clases) {
+  const v = { ...(valor || {}) };
+  Object.keys(v).forEach((k) => { if (/^s0\d$/i.test(k)) delete v[k]; });
+  const claves = Object.keys(v);
+  const esImagen = (x) => typeof x === 'string' && /^https?:\/\/.+\.(png|jpe?g|webp|gif|avif|svg)(\?.*)?$/i.test(x);
+  if (claves.length && claves.every((k) => esImagen(v[k]) || v[k] == null)) {
+    return claves.map((k) => v[k]
+      ? `<a href="${escapeHtml(v[k])}" target="_blank" rel="noopener" class="block rounded-lg border ${clases} p-2"><img src="${escapeHtml(v[k])}" alt="${escapeHtml(k)}" class="max-h-48 mx-auto object-contain"></a>`
+      : `<div class="rounded-lg border ${clases} p-4 text-sm text-gray-500 text-center">Sin ${escapeHtml(k)}</div>`).join('');
+  }
+  return `<pre class="text-[11px] border ${clases} rounded p-2 whitespace-pre-wrap break-all">${escapeHtml(prettyJson(v))}</pre>`;
+}
+
 function renderSolicitudes(items = [], comercioMap = new Map()) {
   if (!solicitudesList) return;
   solicitudesCount.textContent = String(items.length);
@@ -160,11 +173,11 @@ function renderSolicitudes(items = [], comercioMap = new Map()) {
           <div class="grid md:grid-cols-2 gap-3 mt-3">
             <div>
               <p class="text-xs font-semibold text-gray-600 mb-1">Valor actual</p>
-              <pre class="text-[11px] bg-gray-50 border border-gray-200 rounded p-2">${escapeHtml(prettyJson(req.valor_actual))}</pre>
+              ${mostrarValor(req.valor_actual, 'bg-gray-50 border-gray-200')}
             </div>
             <div>
               <p class="text-xs font-semibold text-gray-600 mb-1">Valor solicitado</p>
-              <pre class="text-[11px] bg-sky-50 border border-sky-100 rounded p-2">${escapeHtml(prettyJson(req.valor_solicitado))}</pre>
+              ${mostrarValor(req.valor_solicitado, 'bg-sky-50 border-sky-100')}
             </div>
           </div>
 
