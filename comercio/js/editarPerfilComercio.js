@@ -1617,7 +1617,10 @@ firstPortadaInput?.addEventListener('change', () => {
   clearFirstPortadaFeedback();
 });
 
-document.addEventListener('DOMContentLoaded', async () => {
+// Arranca aunque la página ya haya terminado de cargar (si no, se quedaba en "Cargando...")
+async function iniciarEditarPerfil() {
   applyStoreModeUI(readStoreModeFromForm());
   await cargarDatos();
-});
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciarEditarPerfil, { once: true });
+else iniciarEditarPerfil();

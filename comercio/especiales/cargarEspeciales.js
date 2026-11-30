@@ -77,4 +77,5 @@ async function cargarEspecialesDelDia() {
   renderizarEspeciales(listaAgrupada);
 }
 
-document.addEventListener('DOMContentLoaded', cargarEspecialesDelDia);
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', cargarEspecialesDelDia, { once: true });
+else cargarEspecialesDelDia();

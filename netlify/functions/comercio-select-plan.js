@@ -61,7 +61,7 @@ async function resolvePlanCatalogInfo(supabaseAdmin, nivel) {
   try {
     const { data, error } = await supabaseAdmin
       .from('planes')
-      .select('id, nombre, nivel, plan_nivel, precio, plan_precio, activo')
+      .select('*')
       .eq('activo', true)
       .order('orden', { ascending: true });
 
@@ -70,15 +70,22 @@ async function resolvePlanCatalogInfo(supabaseAdmin, nivel) {
       const rowNivel = clampPlanNivel(plan?.nivel ?? plan?.plan_nivel ?? 0);
       return rowNivel === nivel;
     });
-    if (!row) return { ...PLAN_DEFAULTS[nivel], id: null };
+    // Solo se puede escoger un plan que esté activo (el mismo que se ve en la página de planes)
+    if (!row) return { ...PLAN_DEFAULTS[nivel], id: null, disponible: nivel === 0, gratis: nivel === 0 };
 
+    const precio = Number(row.precio ?? row.plan_precio ?? PLAN_DEFAULTS[nivel]?.precio ?? 0) || 0;
+    const disponibilidad = String(row.disponibilidad || row.estado_disponibilidad || 'disponible').trim().toLowerCase();
+    const ofertaGratis = row.oferta_activa === true
+      && (String(row.oferta_tipo || '').trim() === 'gratis_limitado' || row.oferta_gratis === true);
     return {
       id: row.id ?? null,
       nombre: String(row.nombre || PLAN_DEFAULTS[nivel]?.nombre || 'Findixi Plan').trim(),
-      precio: Number(row.precio ?? row.plan_precio ?? PLAN_DEFAULTS[nivel]?.precio ?? 0) || 0,
+      precio,
+      disponible: !['no_disponible', 'proximamente'].includes(disponibilidad),
+      gratis: precio === 0 || ofertaGratis,
     };
   } catch (_error) {
-    return { ...PLAN_DEFAULTS[nivel], id: null };
+    return { ...PLAN_DEFAULTS[nivel], id: null, disponible: false, gratis: false };
   }
 }
 
@@ -115,7 +122,19 @@ export const handler = async (event) => {
     const planPrecio = Number(planInfo.precio || 0);
     const isPaidPlan = nivel > 0;
 
-    if (isPaidPlan && !isDemoPaymentsMode) {
+    if (!planInfo.disponible) {
+      return jsonResponse(403, { ok: false, code: 'plan_no_disponible', error: 'Ese plan todavía no está disponible.' });
+    }
+    // Mientras no haya cobro real, solo se pueden escoger planes gratis (o en oferta gratis)
+    if (isPaidPlan && !planInfo.gratis) {
+      return jsonResponse(402, {
+        ok: false,
+        code: 'payments_required',
+        error: 'Este plan requiere pago. Escríbenos y te ayudamos a activarlo.',
+      });
+    }
+
+    if (isPaidPlan && !planInfo.gratis && !isDemoPaymentsMode) {
       return jsonResponse(402, {
         ok: false,
         code: 'payments_required',

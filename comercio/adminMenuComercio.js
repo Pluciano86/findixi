@@ -1942,7 +1942,8 @@ btnGuardarProducto.onclick = async () => {
   await cargarSecciones();
 };
 
-document.addEventListener('DOMContentLoaded', cargarDatos);
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', cargarDatos, { once: true });
+else cargarDatos();
 
 // Mostrar preview al seleccionar nueva imagen
 inputImagenProducto.addEventListener('change', () => {
