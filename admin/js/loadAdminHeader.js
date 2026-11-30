@@ -54,6 +54,7 @@ export async function loadAdminHeader(containerId = 'headerContainer') {
   }));
 
   pintarPendientesModeracion(container).catch(() => {});
+  pintarEventosPorAprobar(container).catch(() => {});
 
   // Asegurar que otros elementos con data-resolve-path en el documento también se actualicen.
   applyResolvedPaths(document);
@@ -170,3 +171,16 @@ export { resolvePath };
 
 // Asistente de IA (botón flotante) en todas las páginas del admin.
 import('./asistenteAdmin.js').catch((e) => console.warn('Asistente no disponible', e));
+
+async function pintarEventosPorAprobar(container) {
+  const { count, error } = await supabase
+    .from('eventos_sugeridos')
+    .select('id', { count: 'exact', head: true })
+    .eq('estado', 'pendiente');
+  if (error) return;
+  container.querySelectorAll('[data-badge-eventos]').forEach((el) => {
+    el.textContent = count > 99 ? '99+' : String(count || '');
+    el.hidden = !count;
+    el.setAttribute('aria-label', `${count} por aprobar`);
+  });
+}

@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <link rel="icon" type="image/png" href="https://zgjaxanqfkweslkxtayt.supabase.co/storage/v1/object/public/findixi/loader.png">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Eventos por aprobar · Findixi Admin</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Kanit', sans-serif; background: #eef3f6; }
+    .tab { border-radius: 999px; border: 1px solid #e2e8f0; background: #fff; padding: .5rem 1rem; font-size: 14px; font-weight: 500; color: #475569; min-height: 40px; }
+    .tab[aria-selected="true"] { background: #023047; border-color: #023047; color: #fff; }
+    .chip { border-radius: 999px; padding: 2px 10px; font-size: 12px; font-weight: 600; }
+    .campo { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; color: #334155; }
+    .campo input, .campo select, .campo textarea { border: 1px solid #cbd5e1; border-radius: 10px; padding: 9px 11px; font: 400 15px 'Kanit', sans-serif; color: #0f172a; background: #fff; }
+    .campo.falta input, .campo.falta select { border: 2px solid #fb923c; background: #fff7ed; }
+    .campo.falta > span { color: #c2410c; }
+    .btn-negro { background: #023047; color: #fff; border-radius: 10px; padding: 10px 18px; font-weight: 600; font-size: 14px; min-height: 44px; }
+    .btn-borde { background: #fff; color: #023047; border: 1px solid #cbd5e1; border-radius: 10px; padding: 10px 18px; font-weight: 600; font-size: 14px; min-height: 44px; }
+    .btn-suave { color: #475569; border-radius: 10px; padding: 10px 14px; font-weight: 500; font-size: 14px; min-height: 44px; }
+    button:disabled { opacity: .55; }
+  </style>
+</head>
+<body>
+  <div id="headerContainer"></div>
+  <script type="module">
+    import { loadAdminHeader } from './js/loadAdminHeader.js';
+    loadAdminHeader();
+  </script>
+
+  <main class="max-w-5xl mx-auto px-4 py-5 pb-24 space-y-4">
+    <header class="flex flex-wrap items-end justify-between gap-3">
+      <div>
+        <h1 class="text-[24px] font-semibold text-[#023047] leading-tight">Eventos por aprobar</h1>
+        <p class="text-[14px] text-slate-600">La AI leyó los posts nuevos de las cuentas que vigilas. Nada sale al público hasta que tú lo apruebes.</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <a href="./eventosCuentas.html" class="btn-borde inline-flex items-center">Cuentas que vigilo</a>
+        <button id="btnRevisar" type="button" class="btn-negro">Revisar ahora</button>
+      </div>
+    </header>
+    <p id="ultimaRevision" class="text-[13px] text-slate-500"></p>
+
+    <div role="tablist" aria-label="Estado" class="flex flex-wrap items-center gap-2">
+      <button type="button" role="tab" class="tab" data-estado="pendiente" aria-selected="true">Por aprobar <span data-n="pendiente"></span></button>
+      <button type="button" role="tab" class="tab" data-estado="publicado" aria-selected="false">Publicados <span data-n="publicado"></span></button>
+      <button type="button" role="tab" class="tab" data-estado="descartado" aria-selected="false">Descartados <span data-n="descartado"></span></button>
+      <button type="button" role="tab" class="tab" data-estado="no_evento" aria-selected="false">No eran eventos <span data-n="no_evento"></span></button>
+    </div>
+
+    <div id="lista" class="space-y-4"><p class="text-slate-500">Cargando…</p></div>
+  </main>
+
+  <dialog id="editor" class="rounded-2xl p-0 w-[min(1000px,96vw)] max-h-[94vh] backdrop:bg-slate-900/50">
+    <form id="formEditor" method="dialog" class="p-5 md:p-6 space-y-4">
+      <div class="flex items-center justify-between gap-3">
+        <h2 class="text-[20px] font-semibold text-[#023047]">Revisar antes de publicar</h2>
+        <button type="button" data-cerrar class="btn-suave" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="flex flex-wrap gap-5 items-start">
+        <section class="w-full md:w-[300px] shrink-0 space-y-3">
+          <img id="edImagen" alt="Flyer del post" class="w-full rounded-xl bg-slate-100 object-contain max-h-[380px]">
+          <p id="edFuente" class="text-[12px] text-slate-500"></p>
+          <p id="edCaption" class="text-[13px] text-slate-700 bg-slate-50 rounded-xl p-3 whitespace-pre-line max-h-[180px] overflow-auto"></p>
+        </section>
+        <div class="flex-1 min-w-[260px] space-y-3">
+          <p id="edAviso" class="text-[13px] text-slate-600"></p>
+          <label class="campo" data-c="nombre"><span>Nombre del evento</span><input id="edNombre" required maxlength="140"></label>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <label class="campo" data-c="fecha"><span>Fecha</span><input id="edFecha" type="date" required></label>
+            <label class="campo"><span>Hora</span><input id="edHora" type="time"></label>
+            <label class="campo"><span>Costo</span><input id="edCosto" placeholder="Ej. $10 o vacío"></label>
+          </div>
+          <label class="flex items-center gap-2 text-[14px] text-slate-700"><input id="edGratis" type="checkbox" class="w-5 h-5"> Es gratis</label>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label class="campo" data-c="lugar"><span>Lugar</span><input id="edLugar" required maxlength="140" placeholder="Ej. Plaza Las Delicias"></label>
+            <label class="campo" data-c="pueblo"><span>Pueblo</span><select id="edPueblo" required></select></label>
+          </div>
+          <label class="campo"><span>Dirección (opcional)</span><input id="edDireccion" maxlength="200"></label>
+          <label class="campo"><span>Categoría</span><select id="edCategoria" required></select></label>
+          <label class="campo"><span>Otras fechas (opcional, separadas por coma, AAAA-MM-DD)</span><input id="edOtras" placeholder="2026-12-12, 2026-12-13"></label>
+          <label class="campo"><span>Descripción</span><textarea id="edDescripcion" rows="3" maxlength="600"></textarea></label>
+          <label class="flex items-center gap-2 text-[14px] text-slate-700"><input id="edUsarFlyer" type="checkbox" class="w-5 h-5" checked> Usar el flyer del post como imagen del evento</label>
+          <div class="flex flex-wrap gap-2 pt-1">
+            <button type="button" id="edPublicar" class="btn-negro">Publicar evento</button>
+            <button type="button" id="edGuardar" class="btn-borde">Guardar para después</button>
+            <button type="button" id="edDescartar" class="btn-suave ml-auto">Descartar</button>
+          </div>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="hidden"></div>
+  <script type="module" src="./js/eventosSugeridos.js"></script>
+</body>
+</html>

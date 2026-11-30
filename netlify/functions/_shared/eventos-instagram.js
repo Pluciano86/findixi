@@ -1,0 +1,244 @@
+// Eventos desde Instagram: lee los posts nuevos de las cuentas que Findixi vigila
+// (Business Discovery de Meta, desde la cuenta findixipr), la AI decide si el post
+// es un evento y saca sus datos, y queda en "eventos_sugeridos" como pendiente.
+// Nada se publica aquí: un admin lo aprueba en el panel.
+import { DEFAULT_FE_MODEL, modelRequestOptions } from './experience-model.js';
+
+const GRAPH = 'https://graph.facebook.com/v25.0';
+const BUCKET = 'galeriaeventos';
+const IG_USER_POR_DEFECTO = '17841424625817402'; // findixipr
+const POSTS_POR_CUENTA = 12;
+const DIAS_ATRAS = 10;
+
+export const CATEGORIAS = {
+  1: 'Concierto', 2: 'Festival', 3: 'Deportivo', 4: 'Feria', 5: 'Actividad Familiar', 6: 'Party / Discoteca',
+  7: 'Cultura / Teatro', 8: 'Gastronómico', 9: 'Otro', 10: 'Comedia', 12: 'Horror', 13: 'Charla / Conferencia',
+  14: 'Comicon / Cosplay', 15: 'Experiencia', 16: 'Magia / Ilusionismo',
+};
+
+export const norm = (v) => String(v ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+
+export function hoyPR(now = new Date()) {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Puerto_Rico' }).format(now);
+}
+
+// ---------- Instagram ----------
+export async function postsDeCuenta(usuario, { token, igUserId = IG_USER_POR_DEFECTO, fetchImpl = fetch, timeoutMs = 8000 }) {
+  const campos = `business_discovery.username(${usuario}){username,name,media_count,media.limit(${POSTS_POR_CUENTA}){id,caption,media_type,media_url,thumbnail_url,permalink,timestamp,children{media_type,media_url}}}`;
+  const url = `${GRAPH}/${igUserId}?fields=${encodeURIComponent(campos)}&access_token=${encodeURIComponent(token)}`;
+  const r = await fetchImpl(url, { signal: AbortSignal.timeout(Math.max(2000, timeoutMs)) });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok || data.error) {
+    const msg = data?.error?.message || `HTTP ${r.status}`;
+    const e = new Error(/business|professional|Invalid user id|cannot be found/i.test(msg) ? 'No se puede leer: no es una cuenta de negocio o creador, o no existe.' : /token|session|OAuth/i.test(msg) ? 'La conexión con Instagram venció. Hay que renovar el acceso.' : msg);
+    e.codigo = data?.error?.code;
+    throw e;
+  }
+  const bd = data.business_discovery || {};
+  return { nombre: bd.name || null, total: bd.media_count ?? null, posts: bd.media?.data || [] };
+}
+
+export function imagenDelPost(p) {
+  if (p.media_type === 'IMAGE') return p.media_url;
+  if (p.media_type === 'VIDEO') return p.thumbnail_url || null;
+  if (p.media_type === 'CAROUSEL_ALBUM') {
+    const hijo = (p.children?.data || []).find((c) => c.media_type === 'IMAGE');
+    return hijo?.media_url || p.media_url || null;
+  }
+  return p.media_url || null;
+}
+
+// ---------- AI ----------
+const ESQUEMA = {
+  type: 'object', additionalProperties: false,
+  required: ['es_evento', 'nombre', 'fecha', 'hora', 'otras_fechas', 'lugar', 'direccion', 'municipio', 'gratis', 'costo', 'categoria_id', 'descripcion', 'confianza'],
+  properties: {
+    es_evento: { type: 'boolean' },
+    nombre: { type: 'string' },
+    fecha: { type: 'string', description: 'YYYY-MM-DD o vacío' },
+    hora: { type: 'string', description: 'HH:MM en 24 horas o vacío' },
+    otras_fechas: { type: 'array', items: { type: 'string' }, maxItems: 10 },
+    lugar: { type: 'string' },
+    direccion: { type: 'string' },
+    municipio: { type: 'string' },
+    gratis: { type: 'string', enum: ['si', 'no', 'no_dice'] },
+    costo: { type: 'string' },
+    categoria_id: { type: 'integer', enum: Object.keys(CATEGORIAS).map(Number) },
+    descripcion: { type: 'string' },
+    confianza: { type: 'string', enum: ['alta', 'media', 'baja'] },
+  },
+};
+
+function instrucciones({ hoy, cuenta, pueblo, fechaPost }) {
+  return `Lees posts de Instagram de cuentas de turismo y municipios de Puerto Rico para Findixi, una guía de lo que hay que hacer en la isla.
+Mira la imagen (muchas veces es un flyer) y el texto del post, y decide si anuncia UN evento con fecha al que la gente puede ir (concierto, festival, feria, clase, actividad familiar, deporte, charla, etc.).
+NO es evento: fotos bonitas del pueblo, promociones de negocios sin fecha, recordatorios generales, felicitaciones, resúmenes de algo que ya pasó, sorteos, avisos de servicio.
+Hoy es ${hoy} (Puerto Rico). El post se publicó el ${fechaPost}. La cuenta es @${cuenta}${pueblo ? `, que casi siempre habla de ${pueblo}` : ''}.
+Reglas:
+- Saca solo lo que dice el post o el flyer. Si un dato no aparece, déjalo vacío (""). No inventes.
+- fecha en YYYY-MM-DD. Si dice "hoy", "este sábado" o "mañana", calcúlala a partir de la fecha del post. Si hay varias fechas, la primera en fecha y las demás en otras_fechas.
+- hora en 24 horas HH:MM (6:00pm = 18:00).
+- municipio: el pueblo de Puerto Rico donde es. Si no lo dice pero el lugar es claramente de ${pueblo || 'un pueblo'}, usa ese.
+- gratis: "si" si dice gratis, libre de costo o entrada libre; "no" si da un precio; si no dice nada, "no_dice". costo: el precio tal como lo dice (ej. "$10", "$15 en la puerta"), o "".
+- nombre: corto y claro, sin hashtags ni emojis.
+- descripcion: 1 o 2 oraciones en español, tono amigable, sin emojis ni hashtags, sin inventar.
+- confianza: "alta" si la fecha, la hora y el lugar están claros; "media" si falta algo; "baja" si dudas que sea un evento.
+Si no es un evento, es_evento false y lo demás vacío (categoria_id 9, gratis "no_dice", confianza "alta").`;
+}
+
+export async function leerConAI({ imagenB64, caption, hoy, cuenta, pueblo, fechaPost, apiKey, model, fetchImpl = fetch, timeoutMs = 20000 }) {
+  const content = [{ type: 'input_text', text: `Texto del post:\n${String(caption || '(sin texto)').slice(0, 2500)}` }];
+  if (imagenB64) content.push({ type: 'input_image', image_url: `data:image/jpeg;base64,${imagenB64}`, detail: 'auto' });
+  const m = model || DEFAULT_FE_MODEL;
+  const r = await fetchImpl('https://api.openai.com/v1/responses', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: m, store: false, ...modelRequestOptions(m),
+      instructions: instrucciones({ hoy, cuenta, pueblo, fechaPost }),
+      input: [{ role: 'user', content }],
+      text: { format: { type: 'json_schema', name: 'evento_instagram', schema: ESQUEMA, strict: true } },
+    }),
+    signal: AbortSignal.timeout(Math.max(2000, timeoutMs)),
+  });
+  if (!r.ok) throw new Error(`AI ${r.status}`);
+  const data = await r.json();
+  const texto = data.output_text || (data.output || []).flatMap((o) => o.content || []).find((c) => c.type === 'output_text')?.text;
+  return JSON.parse(texto);
+}
+
+// ---------- limpiar lo que devolvió la AI ----------
+const FECHA = /^\d{4}-\d{2}-\d{2}$/;
+const HORA = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+export function limpiarDatos(ai, { municipios, municipioFuente }) {
+  const t = (v, max = 200) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
+  const muni = municipios.find((m) => norm(m.nombre) === norm(ai.municipio)) || null;
+  const datos = {
+    nombre: t(ai.nombre, 140),
+    fecha: FECHA.test(ai.fecha) ? ai.fecha : '',
+    hora: HORA.test(ai.hora) ? ai.hora : '',
+    otras_fechas: (ai.otras_fechas || []).filter((f) => FECHA.test(f)).slice(0, 10),
+    lugar: t(ai.lugar, 140),
+    direccion: t(ai.direccion, 200),
+    municipio_id: muni?.id ?? municipioFuente ?? null,
+    municipio_por_defecto: !muni && municipioFuente != null,
+    gratis: ai.gratis === 'si' ? true : ai.gratis === 'no' ? false : null,
+    costo: t(ai.costo, 80),
+    categoria: CATEGORIAS[ai.categoria_id] ? ai.categoria_id : 9,
+    descripcion: t(ai.descripcion, 600),
+  };
+  const faltan = [];
+  if (!datos.nombre) faltan.push('nombre');
+  if (!datos.fecha) faltan.push('fecha');
+  if (!datos.lugar) faltan.push('lugar');
+  if (!datos.municipio_id) faltan.push('pueblo');
+  return { datos, faltan };
+}
+
+// Un evento ya publicado con un nombre parecido el mismo día.
+export async function buscarDuplicado(db, datos) {
+  if (!datos.fecha || !datos.nombre) return null;
+  const { data } = await db.from('eventoFechas').select('fecha, eventos_municipios!inner(event_id, eventos!inner(id, nombre, activo))').eq('fecha', datos.fecha).limit(200);
+  const palabras = new Set(norm(datos.nombre).split(' ').filter((w) => w.length > 3));
+  if (!palabras.size) return null;
+  for (const f of data || []) {
+    const ev = f.eventos_municipios?.eventos;
+    if (!ev) continue;
+    const otras = norm(ev.nombre).split(' ').filter((w) => w.length > 3);
+    const comunes = otras.filter((w) => palabras.has(w)).length;
+    if (comunes && comunes / Math.min(palabras.size, otras.length || 1) >= 0.6) return ev.id;
+  }
+  return null;
+}
+
+// ---------- una pasada completa ----------
+export async function revisarCuentas(db, { token, apiKey, model, igUserId, soloFuenteId = null, presupuestoMs = 24000, sharp, now = Date.now(), fetchImpl = fetch, log = () => {} }) {
+  const inicio = Date.now();
+  const quedaTiempo = (ms) => Date.now() - inicio < presupuestoMs - ms;
+  const restante = () => presupuestoMs - (Date.now() - inicio);
+  const hoy = hoyPR(new Date(now));
+  const limite = new Date(now - DIAS_ATRAS * 864e5).toISOString();
+
+  let q = db.from('fuentes_eventos').select('*').eq('activo', true).order('ultima_revision', { ascending: true, nullsFirst: true });
+  if (soloFuenteId) q = db.from('fuentes_eventos').select('*').eq('id', soloFuenteId);
+  const [{ data: fuentes }, { data: municipios }] = await Promise.all([q, db.from('Municipios').select('id,nombre')]);
+  const resumen = { cuentas: 0, nuevos: 0, eventos: 0, no_eventos: 0, pendientes_por_tiempo: 0, errores: [] };
+
+  for (const f of fuentes || []) {
+    if (!quedaTiempo(4000)) { resumen.pendientes_por_tiempo++; break; }
+    resumen.cuentas++;
+    let lista;
+    try {
+      lista = await postsDeCuenta(f.usuario, { token, igUserId, fetchImpl, timeoutMs: Math.min(8000, restante() - 3000) });
+      await db.from('fuentes_eventos').update({ nombre: f.nombre || lista.nombre, total_posts: lista.total, ultimo_error: null }).eq('id', f.id);
+    } catch (e) {
+      resumen.errores.push(`@${f.usuario}: ${e.message}`);
+      await db.from('fuentes_eventos').update({ ultima_revision: new Date().toISOString(), ultimo_error: e.message }).eq('id', f.id);
+      continue;
+    }
+    const recientes = lista.posts.filter((p) => p.timestamp >= limite);
+    const ids = recientes.map((p) => p.id);
+    const { data: vistos } = ids.length ? await db.from('eventos_sugeridos').select('post_id').in('post_id', ids) : { data: [] };
+    const yaVistos = new Set((vistos || []).map((v) => v.post_id));
+    const nuevos = recientes.filter((p) => !yaVistos.has(p.id));
+    const pueblo = municipios?.find((m) => m.id === f.municipio_id)?.nombre || null;
+
+    let terminados = 0;
+    // de 3 en 3 para no pasarnos del tiempo
+    for (let i = 0; i < nuevos.length; i += 3) {
+      if (!quedaTiempo(6500)) { resumen.pendientes_por_tiempo += nuevos.length - i; break; }
+      await Promise.all(nuevos.slice(i, i + 3).map(async (p) => {
+        try {
+          const fila = await procesarPost(db, p, { f, pueblo, municipios: municipios || [], hoy, apiKey, model, sharp, fetchImpl, restante });
+          resumen.nuevos++;
+          if (fila.estado === 'no_evento') resumen.no_eventos++; else if (fila.estado === 'pendiente') resumen.eventos++;
+          terminados++;
+        } catch (e) {
+          log(`post ${p.id}: ${e.message}`);
+          resumen.errores.push(`@${f.usuario} post: ${e.message}`);
+        }
+      }));
+    }
+    if (terminados === nuevos.length) await db.from('fuentes_eventos').update({ ultima_revision: new Date().toISOString() }).eq('id', f.id);
+  }
+  return resumen;
+}
+
+async function procesarPost(db, p, { f, pueblo, municipios, hoy, apiKey, model, sharp, fetchImpl, restante }) {
+  const src = imagenDelPost(p);
+  let buf = null;
+  if (src) {
+    const r = await fetchImpl(src, { signal: AbortSignal.timeout(Math.min(8000, Math.max(1500, restante() - 5000))) });
+    if (r.ok) buf = Buffer.from(await r.arrayBuffer());
+  }
+  let vista = null, guardada = null;
+  if (buf && sharp) {
+    vista = await sharp(buf, { failOn: 'none' }).rotate().resize(900, 900, { fit: 'inside', withoutEnlargement: true }).flatten({ background: '#ffffff' }).jpeg({ quality: 82 }).toBuffer();
+    guardada = await sharp(buf, { failOn: 'none' }).rotate().resize(1600, 1600, { fit: 'inside', withoutEnlargement: true }).flatten({ background: '#ffffff' }).jpeg({ quality: 85 }).toBuffer();
+  }
+  const fechaPost = p.timestamp ? hoyPR(new Date(p.timestamp)) : hoy;
+  const ai = await leerConAI({ imagenB64: vista?.toString('base64'), caption: p.caption, hoy, cuenta: f.usuario, pueblo, fechaPost, apiKey, model, fetchImpl, timeoutMs: restante() - 1200 });
+
+  const base = { fuente_id: f.id, post_id: p.id, permalink: p.permalink || null, post_fecha: p.timestamp || null, caption: String(p.caption || '').slice(0, 4000) };
+  if (!ai.es_evento) {
+    const { data } = await db.from('eventos_sugeridos').insert({ ...base, estado: 'no_evento', confianza: ai.confianza }).select('estado').single();
+    return data || { estado: 'no_evento' };
+  }
+  const { datos, faltan } = limpiarDatos(ai, { municipios, municipioFuente: f.municipio_id });
+  const ultima = [datos.fecha, ...datos.otras_fechas].filter(Boolean).sort().pop();
+  const estado = ultima && ultima < hoy ? 'pasado' : 'pendiente';
+
+  let imagen = null;
+  if (guardada && estado === 'pendiente') {
+    const nombre = `instagram/${f.usuario}_${p.id}.jpg`;
+    const { error } = await db.storage.from(BUCKET).upload(nombre, guardada, { contentType: 'image/jpeg', upsert: true, cacheControl: '31536000' });
+    if (!error) imagen = db.storage.from(BUCKET).getPublicUrl(nombre).data.publicUrl;
+  }
+  const duplicado = estado === 'pendiente' ? await buscarDuplicado(db, datos).catch(() => null) : null;
+  const { data, error } = await db.from('eventos_sugeridos').insert({
+    ...base, estado, imagen, datos, faltan, confianza: ai.confianza, duplicado_evento_id: duplicado,
+  }).select('estado').single();
+  if (error) throw new Error(error.message);
+  return data;
+}

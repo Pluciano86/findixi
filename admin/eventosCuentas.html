@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <link rel="icon" type="image/png" href="https://zgjaxanqfkweslkxtayt.supabase.co/storage/v1/object/public/findixi/loader.png">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cuentas que vigilo · Findixi Admin</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Kanit', sans-serif; background: #eef3f6; }
+    .tab { border-radius: 999px; border: 1px solid #e2e8f0; background: #fff; padding: .5rem 1rem; font-size: 14px; font-weight: 500; color: #475569; min-height: 40px; }
+    .tab[aria-selected="true"] { background: #023047; border-color: #023047; color: #fff; }
+    .chip { border-radius: 999px; padding: 2px 10px; font-size: 12px; font-weight: 600; }
+    .campo { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; color: #334155; }
+    .campo input, .campo select, .campo textarea { border: 1px solid #cbd5e1; border-radius: 10px; padding: 9px 11px; font: 400 15px 'Kanit', sans-serif; color: #0f172a; background: #fff; }
+    .campo.falta input, .campo.falta select { border: 2px solid #fb923c; background: #fff7ed; }
+    .campo.falta > span { color: #c2410c; }
+    .btn-negro { background: #023047; color: #fff; border-radius: 10px; padding: 10px 18px; font-weight: 600; font-size: 14px; min-height: 44px; }
+    .btn-borde { background: #fff; color: #023047; border: 1px solid #cbd5e1; border-radius: 10px; padding: 10px 18px; font-weight: 600; font-size: 14px; min-height: 44px; }
+    .btn-suave { color: #475569; border-radius: 10px; padding: 10px 14px; font-weight: 500; font-size: 14px; min-height: 44px; }
+    button:disabled { opacity: .55; }
+  </style>
+</head>
+<body>
+  <div id="headerContainer"></div>
+  <script type="module">
+    import { loadAdminHeader } from './js/loadAdminHeader.js';
+    loadAdminHeader();
+  </script>
+
+  <main class="max-w-5xl mx-auto px-4 py-5 pb-24 space-y-4">
+    <a href="./eventosSugeridos.html" class="text-[14px] text-orange-700 inline-flex items-center gap-1">← Volver a Eventos por aprobar</a>
+    <div>
+      <h1 class="text-[24px] font-semibold text-[#023047] leading-tight">Cuentas que Findixi vigila</h1>
+      <p class="text-[14px] text-slate-600">Cada 3 horas Findixi revisa los posts nuevos de estas cuentas de Instagram. Solo funcionan cuentas de negocio o creador.</p>
+    </div>
+
+    <form id="formNueva" class="bg-white border border-slate-100 rounded-2xl shadow-sm p-4 flex flex-wrap gap-3 items-end">
+      <label class="campo flex-[2_1_240px]"><span>Cuenta de Instagram</span><input id="nuevoUsuario" placeholder="@municipiodemayaguez" required autocomplete="off"></label>
+      <label class="campo flex-[1_1_180px]"><span>Pueblo que casi siempre cubre</span><select id="nuevoPueblo"></select></label>
+      <button type="submit" class="btn-negro">Añadir cuenta</button>
+      <p class="basis-full text-[12px] text-slate-500 m-0">El pueblo ayuda a la AI cuando el flyer no dice dónde es. Después de añadirla, dale a "Revisar" para probarla.</p>
+    </form>
+
+    <div class="bg-white border border-slate-100 rounded-2xl shadow-sm overflow-x-auto">
+      <table class="w-full min-w-[720px] text-[14px]">
+        <thead><tr class="text-left text-slate-500 text-[12px]"><th class="px-4 py-3 font-semibold">Cuenta</th><th class="px-4 py-3 font-semibold">Pueblo</th><th class="px-4 py-3 font-semibold">Última revisión</th><th class="px-4 py-3 font-semibold">Eventos encontrados</th><th class="px-4 py-3 font-semibold">Estado</th><th class="px-4 py-3"><span class="sr-only">Acciones</span></th></tr></thead>
+        <tbody id="tabla"><tr><td class="px-4 py-4 text-slate-500" colspan="6">Cargando…</td></tr></tbody>
+      </table>
+    </div>
+
+    <section class="bg-white border border-slate-100 rounded-2xl shadow-sm p-4 flex flex-wrap gap-4 items-center">
+      <div class="flex-[1_1_360px]">
+        <h2 class="text-[16px] font-semibold text-[#023047] m-0">Para lo que solo está en Facebook</h2>
+        <p class="text-[14px] text-slate-600 m-0 mt-1">Pronto: compartir el flyer a Findixi desde el celular, y que llegue a "Eventos por aprobar".</p>
+      </div>
+      <span class="chip bg-slate-100 text-slate-700">Fase 2</span>
+    </section>
+  </main>
+
+  <div id="toast" class="hidden"></div>
+  <script type="module" src="./js/eventosCuentas.js"></script>
+</body>
+</html>
