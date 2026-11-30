@@ -10,95 +10,75 @@
   <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <style>
     body { font-family: 'Kanit', sans-serif; }
-    .publicacion-media-frame {
-      max-height: 60vh;
-      min-height: 180px;
-    }
-    .publicacion-media-content {
-      max-height: 60vh;
-      max-width: 100%;
-      width: auto;
-      height: auto;
-      object-fit: contain;
-      margin: 0 auto;
-      display: block;
-    }
-    .clip-timeline {
-      touch-action: none;
-      user-select: none;
-    }
-    .clip-handle {
-      touch-action: none;
-      user-select: none;
-    }
+    .tarjeta { background: #fff; border-radius: 18px; padding: 18px 20px; box-shadow: 0 1px 3px rgba(2,48,71,.06); }
+    .campo { width: 100%; border: 1px solid #cfd8de; border-radius: 12px; padding: 10px 12px; font-size: 14px; background: #fff; }
+    .campo:focus { outline: 2px solid #8ecae6; border-color: #3ea6c4; }
+    .publicacion-media-frame { max-height: 60vh; min-height: 180px; }
+    .publicacion-media-content { max-height: 60vh; max-width: 100%; width: auto; height: auto; object-fit: contain; margin: 0 auto; display: block; }
+    .clip-timeline, .clip-handle { touch-action: none; user-select: none; }
+    #inputArchivo { position: absolute; width: 1px; height: 1px; opacity: 0; }
+    #inputArchivo:focus-visible + label { outline: 2px solid #3ea6c4; outline-offset: 2px; }
   </style>
 </head>
-<body class="bg-gray-100 text-gray-900">
+<body class="bg-[#eef3f6] text-[#023047]">
   <div id="businessChromeHeader"></div>
 
-  <main class="max-w-5xl mx-auto px-4 py-6 space-y-6">
-    <section class="bg-white border border-gray-200 rounded-2xl shadow-sm p-5 space-y-2">
-      <h1 class="text-2xl font-semibold">Publicaciones del día</h1>
-      <p id="subtituloComercio" class="text-sm text-gray-600">Gestiona las publicaciones que verá el usuario en <strong>Lo de Hoy</strong>.</p>
-      <p class="text-xs text-gray-500">Las publicaciones se vencen automáticamente todos los días a las 5:00 AM (hora de Puerto Rico).</p>
-      <p id="estadoAcceso" class="hidden text-sm"></p>
+  <main class="max-w-[880px] mx-auto px-4 py-6 space-y-4">
+    <section>
+      <h1 class="text-[26px] font-semibold leading-tight">Lo de Hoy</h1>
+      <p id="subtituloComercio" class="text-[14px] text-[#4b6476]">Cuéntale a la gente qué hay hoy en tu negocio.</p>
+      <p class="text-[13px] text-[#4b6476]"><i class="fa-regular fa-clock mr-1"></i>Lo que publiques se borra solo a las 5:00 AM.</p>
+      <p id="estadoAcceso" class="hidden text-sm mt-1"></p>
     </section>
 
-    <section class="bg-white border border-gray-200 rounded-2xl shadow-sm p-5">
-      <form id="formPublicacion" class="space-y-4">
-        <div>
-          <label for="inputArchivo" class="block text-sm font-semibold text-gray-700 mb-1">Imagen o video</label>
-          <input
-            id="inputArchivo"
-            type="file"
-            accept=".jpg,.jpeg,.png,.gif,.mp4,.mov,.m4v,image/jpeg,image/png,image/gif,video/mp4,video/quicktime,video/x-m4v"
-            required
-            class="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm"
-          >
-          <p class="mt-1 text-xs text-gray-500">Permitidos: JPG, PNG, GIF, MP4 o MOV. Video final máximo 30 segundos y 50MB. Se respeta la proporción original; en vertical se limita a un máximo de 60% de pantalla.</p>
+    <form id="formPublicacion" class="grid gap-4 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] items-start">
+      <section class="tarjeta space-y-3">
+        <div class="relative">
+          <input id="inputArchivo" type="file" required
+            accept=".jpg,.jpeg,.png,.gif,.mp4,.mov,.m4v,image/jpeg,image/png,image/gif,video/mp4,video/quicktime,video/x-m4v">
+          <label for="inputArchivo" class="block cursor-pointer rounded-2xl border-[1.5px] border-dashed border-[#b9c6d0] px-4 py-6 text-center hover:bg-[#f7fafc]">
+            <i class="fa-solid fa-arrow-up-from-bracket text-[22px] text-[#fb8500]"></i>
+            <span class="mt-2 block text-[15px] font-medium">Sube una foto o un video</span>
+            <span id="nombreArchivo" class="block text-[12px] text-[#4b6476]">JPG, PNG, GIF, MP4 o MOV · video de 30 segundos máximo</span>
+          </label>
         </div>
 
-        <div>
-          <label for="inputTitulo" class="block text-sm font-semibold text-gray-700 mb-1">Título</label>
-          <input id="inputTitulo" type="text" maxlength="50" placeholder="Ej: Oferta especial del día" class="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm">
-          <p id="contadorTitulo" class="text-xs text-gray-500 mt-1">0 / 50</p>
-        </div>
+        <label class="block">
+          <span class="text-[13px] font-medium">Título</span>
+          <input id="inputTitulo" type="text" maxlength="50" placeholder="Ej: Música en vivo esta noche" class="campo mt-1">
+          <span id="contadorTitulo" class="block text-right text-[11px] text-[#4b6476] mt-0.5">0 / 50</span>
+        </label>
 
-        <div>
-          <label for="inputTexto" class="block text-sm font-semibold text-gray-700 mb-1">Texto de la publicación</label>
-          <textarea id="inputTexto" rows="3" maxlength="280" placeholder="Ej: Hoy tenemos música en vivo desde las 8PM y ofertas especiales en tragos clásicos." class="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm resize-y"></textarea>
-          <p id="contadorTexto" class="text-xs text-gray-500 mt-1">0 / 280</p>
-        </div>
+        <label class="block">
+          <span class="text-[13px] font-medium">Texto</span>
+          <textarea id="inputTexto" rows="3" maxlength="280" placeholder="Ej: Desde las 8 PM con música en vivo y especiales en tragos." class="campo mt-1 resize-y"></textarea>
+          <span id="contadorTexto" class="block text-right text-[11px] text-[#4b6476] mt-0.5">0 / 280</span>
+        </label>
 
-        <div>
-          <p class="text-sm font-semibold text-gray-700 mb-2">Vista previa (proporción original, máx. 60% pantalla)</p>
-          <div class="relative max-w-[280px] w-full publicacion-media-frame rounded-xl border border-gray-200 bg-gray-50 overflow-hidden flex items-center justify-center">
-            <div id="previewMedia" class="w-full h-full flex items-center justify-center text-gray-400 text-xs px-3 text-center">
-              Selecciona un archivo para ver la vista previa.
+        <div class="flex flex-wrap items-center gap-3">
+          <button id="btnPublicar" type="submit" class="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#fb8500] px-5 font-semibold text-white hover:bg-[#e07600]">
+            <i class="fa-solid fa-paper-plane"></i>Publicar
+          </button>
+          <span id="estadoGuardado" class="text-sm text-[#4b6476]"></span>
+        </div>
+      </section>
+
+      <section class="space-y-2">
+        <p class="text-[13px] text-[#4b6476]">Así se ve en Findixi</p>
+        <div class="overflow-hidden rounded-[18px] bg-white shadow-[0_4px_16px_rgba(2,48,71,.12)]">
+          <div class="relative w-full publicacion-media-frame bg-[#f1f5f8] overflow-hidden flex items-center justify-center">
+            <div id="previewMedia" class="w-full h-full flex items-center justify-center text-[#4b6476] text-xs px-3 text-center">
+              Escoge una foto o un video para ver cómo queda.
             </div>
             <div id="videoClipEditor" class="hidden absolute left-2 right-2 bottom-2 rounded-xl bg-transparent p-2">
-              <p class="text-[11px] font-semibold text-white text-center [text-shadow:0_1px_3px_rgba(0,0,0,0.95)]">Recorte automático (máx. 30s)</p>
-
+              <p class="text-[11px] font-semibold text-white text-center [text-shadow:0_1px_3px_rgba(0,0,0,0.95)]">Escoge el pedazo del video (máx. 30 s)</p>
               <div class="space-y-2">
                 <div class="relative h-9 clip-timeline" id="clipTimeline" aria-label="Selector de recorte de video">
-                  <div class="absolute left-0 right-0 top-1/2 -translate-y-1/2 h-2 rounded-full bg-fuchsia-100"></div>
-                  <div id="clipTimelineWindow" class="absolute top-1/2 -translate-y-1/2 h-3 rounded-full bg-fuchsia-500/75 border border-fuchsia-700 shadow-sm cursor-grab"></div>
-                  <button
-                    id="clipHandleStart"
-                    type="button"
-                    data-handle="start"
-                    class="clip-handle absolute top-1/2 -translate-y-1/2 -ml-2.5 w-5 h-5 rounded-full border border-fuchsia-700 bg-white shadow cursor-ew-resize"
-                    aria-label="Ajustar inicio del recorte"
-                  ></button>
-                  <button
-                    id="clipHandleEnd"
-                    type="button"
-                    data-handle="end"
-                    class="clip-handle absolute top-1/2 -translate-y-1/2 -ml-2.5 w-5 h-5 rounded-full border border-fuchsia-700 bg-white shadow cursor-ew-resize"
-                    aria-label="Ajustar final del recorte"
-                  ></button>
+                  <div class="absolute left-0 right-0 top-1/2 -translate-y-1/2 h-2 rounded-full bg-orange-100"></div>
+                  <div id="clipTimelineWindow" class="absolute top-1/2 -translate-y-1/2 h-3 rounded-full bg-[#fb8500]/80 border border-[#c2570c] shadow-sm cursor-grab"></div>
+                  <button id="clipHandleStart" type="button" data-handle="start" class="clip-handle absolute top-1/2 -translate-y-1/2 -ml-2.5 w-5 h-5 rounded-full border border-[#c2570c] bg-white shadow cursor-ew-resize" aria-label="Ajustar inicio del recorte"></button>
+                  <button id="clipHandleEnd" type="button" data-handle="end" class="clip-handle absolute top-1/2 -translate-y-1/2 -ml-2.5 w-5 h-5 rounded-full border border-[#c2570c] bg-white shadow cursor-ew-resize" aria-label="Ajustar final del recorte"></button>
                 </div>
-
                 <div class="flex items-center justify-center gap-4 text-[11px] text-white [text-shadow:0_1px_3px_rgba(0,0,0,0.95)]">
                   <span><span class="font-medium">Inicio:</span> <span id="clipStartValue">0.0s</span></span>
                   <span><span class="font-medium">Duración:</span> <span id="clipDurationValue">30.0s</span></span>
@@ -106,27 +86,27 @@
               </div>
             </div>
           </div>
-          <p class="mt-2 text-xs text-gray-600">Si el video supera 30 segundos, usa la barra sobre el preview para escoger el fragmento (1s a 30s).</p>
+          <div class="px-4 py-3">
+            <div class="flex items-center gap-2">
+              <img id="previewLogo" alt="" class="h-7 w-7 rounded-full object-contain bg-white ring-1 ring-black/5 hidden">
+              <p id="previewNegocio" class="text-[13px] font-semibold">Tu negocio</p>
+              <span class="ml-auto text-[11px] text-[#4b6476]">Hoy</span>
+            </div>
+            <p id="previewTitulo" class="mt-2 text-[15px] font-semibold text-[#9aaab6]">Tu título</p>
+            <p id="previewTexto" class="text-[13px] text-[#9aaab6]">Lo que escribas sale aquí.</p>
+          </div>
         </div>
+      </section>
+    </form>
 
-        <div class="flex flex-wrap items-center gap-2">
-          <button id="btnPublicar" type="submit" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-fuchsia-600 text-white font-semibold hover:bg-fuchsia-700 transition">
-            <i class="fa-solid fa-upload"></i>
-            Publicar en Lo de Hoy
-          </button>
-          <span id="estadoGuardado" class="text-sm text-gray-500"></span>
-        </div>
-      </form>
-    </section>
-
-    <section class="bg-white border border-gray-200 rounded-2xl shadow-sm p-5">
+    <section class="tarjeta">
       <div class="flex items-center justify-between gap-2 mb-3">
-        <h2 class="text-lg font-semibold">Publicaciones activas</h2>
-        <button id="btnRecargar" type="button" class="px-3 py-1.5 rounded-lg border border-gray-200 text-sm hover:bg-gray-100">Recargar</button>
+        <h2 class="text-[17px] font-semibold">Publicado hoy</h2>
+        <button id="btnRecargar" type="button" class="rounded-xl border border-[#d6dee5] px-3 py-1.5 text-[13px] hover:bg-[#f7fafc]"><i class="fa-solid fa-rotate mr-1"></i>Recargar</button>
       </div>
-      <p id="estadoLista" class="text-sm text-gray-500">Cargando publicaciones...</p>
-      <p id="estadoListaVacia" class="hidden text-sm text-gray-500">Todavía no has publicado contenido para hoy.</p>
-      <div id="listaPublicacionesComercio" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      <p id="estadoLista" class="text-sm text-[#4b6476]">Cargando…</p>
+      <p id="estadoListaVacia" class="hidden text-sm text-[#4b6476]">Todavía no has publicado nada hoy.</p>
+      <div id="listaPublicacionesComercio" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
     </section>
   </main>
 
@@ -134,13 +114,28 @@
   <script type="module">
     import { renderBusinessChrome } from "./shared/businessChrome.js";
     const idComercio = Number(new URLSearchParams(window.location.search).get('id') || 0);
-    void renderBusinessChrome({
-      active: 'today',
-      idComercio,
-      basePath: '.',
-      title: 'Lo de Hoy',
-      showBack: true,
+    void renderBusinessChrome({ active: 'today', idComercio, basePath: '.', title: 'Lo de Hoy', showBack: true });
+
+    // Vista previa en vivo del título y el texto
+    const $ = (i) => document.getElementById(i);
+    const vivo = (input, salida, vacio) => {
+      const pintar = () => {
+        const v = input.value.trim();
+        salida.textContent = v || vacio;
+        salida.classList.toggle('text-[#9aaab6]', !v);
+      };
+      input.addEventListener('input', pintar);
+      $('formPublicacion').addEventListener('reset', () => setTimeout(pintar));
+      pintar();
+    };
+    vivo($('inputTitulo'), $('previewTitulo'), 'Tu título');
+    vivo($('inputTexto'), $('previewTexto'), 'Lo que escribas sale aquí.');
+    const AYUDA = 'JPG, PNG, GIF, MP4 o MOV · video de 30 segundos máximo';
+    $('inputArchivo').addEventListener('change', (e) => {
+      const f = e.target.files?.[0];
+      $('nombreArchivo').textContent = f ? f.name : AYUDA;
     });
+    $('formPublicacion').addEventListener('reset', () => { $('nombreArchivo').textContent = AYUDA; });
   </script>
   <script type="module" src="./js/publicacionesHoy.js"></script>
 </body>

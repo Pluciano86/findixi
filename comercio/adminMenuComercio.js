@@ -331,28 +331,42 @@ function renderPlanBadge(info) {
   }
 }
 
-function mostrarOverlayPlan({ titulo, mensaje }) {
-  const existente = document.getElementById('planOverlay');
-  if (existente) return;
-  const overlay = document.createElement('div');
-  overlay.id = 'planOverlay';
-  overlay.className = 'fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4';
-  overlay.innerHTML = `
-    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 text-center space-y-3">
-      <h2 class="text-xl font-semibold text-gray-900">${titulo}</h2>
-      <p class="text-sm text-gray-600">${mensaje}</p>
-      <a href="./paquetes.html?id=${idComercio}" class="inline-flex items-center justify-center px-4 py-2 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700">
-        Cambiar Plan
-      </a>
-    </div>
-  `;
-  document.body.appendChild(overlay);
+// El plan no incluye el menú: tarjeta arriba y el resto apagado (sin ventana que tape la pantalla)
+function mostrarOverlayPlan({ titulo, mensaje, etiqueta = '', boton = 'Ver planes', href = `./paquetes.html?id=${idComercio}` }) {
+  const aviso = document.getElementById('avisoPlanMenu');
+  if (!aviso || aviso.dataset.listo) return;
+  aviso.dataset.listo = '1';
+  aviso.innerHTML = `<section class="flex flex-wrap items-center gap-4 rounded-[18px] bg-[#023047] px-5 py-[18px] text-white">
+      <div class="min-w-[240px] flex-1">
+        ${etiqueta ? `<p class="text-[12px] font-semibold tracking-[.08em] text-[#ffb703]">${etiqueta}</p>` : ''}
+        <h2 class="mt-1 text-[22px] font-semibold">${titulo}</h2>
+        <p class="mt-1 text-[14px] leading-relaxed text-[#cfe3ee]">${mensaje}</p>
+      </div>
+      <a href="${href}" class="inline-flex min-h-[44px] items-center whitespace-nowrap rounded-xl bg-[#fb8500] px-4 font-semibold text-white">${boton}</a>
+    </section>
+    <p class="mt-3 text-[13px] text-[#4b6476]">Así se vería tu menú:</p>`;
+  aviso.classList.remove('hidden');
+  document.getElementById('tabsMenu')?.classList.add('hidden');
+  document.getElementById('cloverBar')?.classList.add('hidden');
+  document.getElementById('panelDiseno')?.classList.add('hidden');
+  const sec = document.getElementById('panelSecciones');
+  if (sec) {
+    sec.classList.remove('hidden');
+    sec.classList.add('opacity-60', 'pointer-events-none', 'select-none');
+    sec.setAttribute('aria-hidden', 'true');
+    document.getElementById('btnAgregarSeccion')?.classList.add('hidden');
+    sec.querySelector('p')?.classList.add('hidden');
+  }
+  menuBloqueado = true;
 }
+let menuBloqueado = false;
 
 function bloquearMenuPorPlan() {
   mostrarOverlayPlan({
-    titulo: 'Menú disponible en Findixi Plus',
-    mensaje: 'Actualiza tu plan para administrar menú, secciones y productos.',
+    titulo: 'Pon tu menú completo en Findixi',
+    mensaje: 'Secciones, productos con foto y precio, y tus almuerzos y happy hours del día. La gente decide más rápido cuando ve el menú.',
+    etiqueta: 'FINDIXI PLUS · $95/MES',
+    boton: 'Ver planes',
   });
 }
 
@@ -408,8 +422,10 @@ async function cargarPlanComercio() {
       bloquearMenuPorPlan();
     } else {
       mostrarOverlayPlan({
-        titulo: 'Propiedad pendiente de verificación',
-        mensaje: 'Completa la verificación del comercio para habilitar menú, especiales y visibilidad completa.',
+        titulo: 'Primero confirmamos que el negocio es tuyo',
+        mensaje: 'El menú se prende cuando terminas la verificación del negocio.',
+        boton: 'Ver mi negocio',
+        href: `./index.html?id=${idComercio}`,
       });
     }
   }
@@ -1019,7 +1035,7 @@ async function cargarDatos() {
   }
 
   nombreEl.textContent = comercio.nombre;
-  linkLogo.href = `${getPublicBase()}perfilComercio.html?id=${idComercio}`;
+  linkLogo.href = `https://test.findixi.com/menu/menuComercio.html?id=${idComercio}`;
   tieneSucursales = comercio.tieneSucursales === true;
   if (tieneSucursales) {
     await cargarSucursalesRelacionadas();
@@ -1098,7 +1114,7 @@ async function cargarSucursalesRelacionadas() {
 
 function crearProductoCard(idSeccion, producto) {
   const contenedor = document.createElement('div');
-  contenedor.className = 'bg-white border rounded p-3 flex justify-between gap-3 hover:shadow-sm transition cursor-pointer';
+  contenedor.className = 'bg-white border border-[#e3e9ee] rounded-xl p-3 flex justify-between gap-3 hover:border-[#b9c6d0] transition cursor-pointer';
   contenedor.addEventListener('click', (e) => {
     e.stopPropagation();
     window.abrirEditarProducto(idSeccion, producto);
@@ -1111,7 +1127,7 @@ function crearProductoCard(idSeccion, producto) {
     const img = document.createElement('img');
     img.src = `https://zgjaxanqfkweslkxtayt.supabase.co/storage/v1/object/public/galeriacomercios/${producto.imagen}`;
     img.alt = producto.nombre || 'Producto';
-    img.className = 'w-14 h-14 object-cover rounded';
+    img.className = 'w-12 h-12 object-cover rounded-[10px]';
     info.appendChild(img);
   }
 
@@ -1119,11 +1135,11 @@ function crearProductoCard(idSeccion, producto) {
   texto.className = 'space-y-1 text-left';
 
   const nombre = document.createElement('p');
-  nombre.className = 'text-sm font-semibold text-gray-900';
+  nombre.className = 'text-[15px] font-medium text-[#023047]';
   nombre.textContent = producto?.nombre || 'Sin nombre';
 
   const descripcion = document.createElement('p');
-  descripcion.className = 'text-xs text-gray-600';
+  descripcion.className = 'text-[13px] text-[#4b6476]';
   descripcion.textContent = producto?.descripcion || 'Sin descripción';
 
   texto.appendChild(nombre);
@@ -1134,15 +1150,15 @@ function crearProductoCard(idSeccion, producto) {
   acciones.className = 'flex flex-col items-end gap-2';
 
   const precio = document.createElement('p');
-  precio.className = 'text-sm font-semibold text-blue-600';
+  precio.className = 'text-[15px] font-semibold text-[#023047]';
   const precioTexto = String(producto?.precio_texto || '').trim();
   const precioNumber = Number.parseFloat(producto?.precio);
   precio.textContent = precioTexto || (Number.isFinite(precioNumber) ? `$${precioNumber.toFixed(2)}` : '');
 
   const eliminar = document.createElement('button');
   eliminar.type = 'button';
-  eliminar.className = 'text-xs text-red-600 hover:text-red-700 underline';
-  eliminar.textContent = 'Eliminar';
+  eliminar.className = 'text-[12px] text-[#a3261b] hover:underline';
+  eliminar.textContent = 'Quitar';
   eliminar.addEventListener('click', (e) => {
     e.stopPropagation();
     window.eliminarProducto(producto.id, producto.nombre, producto.imagen ?? '');
@@ -1227,13 +1243,13 @@ async function guardarNuevoOrdenSecciones() {
 function crearSeccionAccordion(seccion, productos = [], expandir = false) {
   const totalProductos = productos?.length || 0;
   const wrapper = document.createElement('article');
-  wrapper.className = 'border border-gray-200 rounded-lg shadow-sm overflow-hidden bg-white cursor-grab';
+  wrapper.className = 'rounded-[18px] shadow-[0_1px_3px_rgba(2,48,71,.06)] overflow-hidden bg-white';
   wrapper.dataset.idSeccion = seccion.id;
   const bodyId = `seccion-body-${seccion.id}`;
 
   const toggle = document.createElement('button');
   toggle.type = 'button';
-  toggle.className = 'w-full flex justify-between items-center px-4 py-3 text-left hover:bg-gray-50 transition';
+  toggle.className = 'w-full flex justify-between items-center px-5 py-4 text-left hover:bg-[#f7fafc] transition';
   toggle.setAttribute('aria-expanded', expandir ? 'true' : 'false');
   toggle.setAttribute('aria-controls', bodyId);
 
@@ -1241,32 +1257,33 @@ function crearSeccionAccordion(seccion, productos = [], expandir = false) {
   izquierda.className = 'flex flex-col';
 
   const titulo = document.createElement('span');
-  titulo.className = 'text-base font-semibold text-gray-900';
+  titulo.className = 'text-[17px] font-semibold text-[#023047]';
   titulo.textContent = seccion.titulo;
 
   const subtituloTexto = (seccion.subtitulo || '').trim();
+  let subtitulo = null;
   if (subtituloTexto) {
-    const subtitulo = document.createElement('span');
-    subtitulo.className = 'text-sm text-gray-600 leading-tight';
+    subtitulo = document.createElement('span');
+    subtitulo.className = 'text-[13px] text-[#4b6476] leading-tight';
     subtitulo.textContent = subtituloTexto;
-    izquierda.appendChild(subtitulo);
   }
 
   const meta = document.createElement('span');
-  meta.className = 'text-xs text-gray-500';
+  meta.className = 'text-[13px] text-[#4b6476]';
   meta.dataset.infoOrden = 'true';
   meta.dataset.productos = totalProductos;
   meta.textContent = `${totalProductos} producto${totalProductos === 1 ? '' : 's'}`;
 
   izquierda.appendChild(titulo);
+  if (subtitulo) izquierda.appendChild(subtitulo);
   izquierda.appendChild(meta);
 
   const derecha = document.createElement('div');
   derecha.className = 'flex items-center gap-3';
 
   const estado = document.createElement('span');
-  estado.className = `text-xs px-2 py-1 rounded-full ${seccion.activo ? 'bg-green-100 text-green-700' : 'bg-gray-200 text-gray-700'}`;
-  estado.textContent = seccion.activo ? 'Activa' : 'Inactiva';
+  estado.className = `text-[12px] px-2.5 py-0.5 rounded-full ${seccion.activo ? 'bg-[#e8f6ee] text-[#1f7a45]' : 'bg-[#eef2f5] text-[#4b6476]'}`;
+  estado.textContent = seccion.activo ? 'Visible' : 'Escondida';
 
   const handle = document.createElement('div');
   handle.className = 'flex items-center gap-2 text-gray-400 hover:text-gray-600 cursor-grab drag-handle select-none px-2 py-1 rounded hover:bg-gray-100';
@@ -1278,7 +1295,7 @@ function crearSeccionAccordion(seccion, productos = [], expandir = false) {
   iconoGrip.className = 'fa-solid fa-grip-vertical text-lg';
 
   const ordenBadge = document.createElement('span');
-  ordenBadge.className = 'text-xs font-semibold text-gray-700 px-2 py-1 bg-gray-100 rounded';
+  ordenBadge.className = 'hidden';
   ordenBadge.dataset.ordenLabel = 'true';
   ordenBadge.textContent = `#${seccion.orden}`;
 
@@ -1296,25 +1313,25 @@ function crearSeccionAccordion(seccion, productos = [], expandir = false) {
   toggle.appendChild(derecha);
 
   const body = document.createElement('div');
-  body.className = 'border-t border-gray-200 bg-gray-50 hidden';
+  body.className = 'border-t border-[#eef2f5] hidden';
   body.id = bodyId;
 
   const contenido = document.createElement('div');
-  contenido.className = 'p-4 space-y-3';
+  contenido.className = 'px-5 pb-5 pt-3 space-y-3';
 
   const acciones = document.createElement('div');
   acciones.className = 'flex items-center justify-between gap-2 flex-wrap';
 
   const copy = document.createElement('p');
-  copy.className = 'text-sm text-gray-600';
-  copy.textContent = 'Abre la sección para editar productos o ajustes. Arrastra el grip para reordenar.';
+  copy.className = 'hidden';
+  copy.textContent = '';
 
   const botones = document.createElement('div');
   botones.className = 'flex gap-2';
 
   const btnEditarSeccion = document.createElement('button');
   btnEditarSeccion.type = 'button';
-  btnEditarSeccion.className = 'px-3 py-2 rounded border border-gray-300 text-sm hover:bg-gray-100';
+  btnEditarSeccion.className = 'px-3 py-2 rounded-xl border border-[#d6dee5] text-[13px] font-medium text-[#23415a] hover:bg-[#f7fafc]';
   btnEditarSeccion.textContent = 'Editar sección';
   btnEditarSeccion.addEventListener('click', (e) => {
     e.stopPropagation();
@@ -1331,8 +1348,8 @@ function crearSeccionAccordion(seccion, productos = [], expandir = false) {
 
   const btnAgregarProducto = document.createElement('button');
   btnAgregarProducto.type = 'button';
-  btnAgregarProducto.className = 'px-3 py-2 rounded bg-blue-600 text-white text-sm hover:bg-blue-700';
-  btnAgregarProducto.textContent = '+ Producto';
+  btnAgregarProducto.className = 'px-3 py-2 rounded-xl bg-[#023047] text-white text-[13px] font-medium hover:bg-[#0b3c58]';
+  btnAgregarProducto.textContent = '+ Añadir producto';
   btnAgregarProducto.addEventListener('click', (e) => {
     e.stopPropagation();
     window.abrirEditarProducto(seccion.id);
@@ -1348,12 +1365,12 @@ function crearSeccionAccordion(seccion, productos = [], expandir = false) {
 
   if (!productos || productos.length === 0) {
     const vacio = document.createElement('p');
-    vacio.className = 'text-sm text-gray-500 bg-white border rounded p-3 flex items-center justify-between';
+    vacio.className = 'text-[14px] text-[#4b6476] border border-dashed border-[#b9c6d0] rounded-xl p-3 flex items-center justify-between';
     vacio.textContent = 'Aún no hay productos en esta sección.';
     const ctaProd = document.createElement('button');
     ctaProd.type = 'button';
-    ctaProd.className = 'ml-2 bg-blue-600 text-white px-3 py-1 rounded text-xs hover:bg-blue-700';
-    ctaProd.textContent = '+ Producto';
+    ctaProd.className = 'ml-2 bg-[#023047] text-white px-3 py-1.5 rounded-lg text-[12px]';
+    ctaProd.textContent = '+ Añadir producto';
     ctaProd.addEventListener('click', (e) => {
       e.stopPropagation();
       window.abrirEditarProducto(seccion.id);
@@ -1410,17 +1427,24 @@ async function cargarSecciones() {
   }
 
   seccionesEl.innerHTML = '';
+  if ((!data || data.length === 0) && menuBloqueado) {
+    // Plan sin menú: un ejemplo de cómo se vería
+    const ej = (n, p) => `<li class="flex items-center gap-3 border-t border-[#eef2f5] py-2.5"><div class="h-12 w-12 shrink-0 rounded-[10px] bg-[#f1e3cf]"></div><p class="flex-1 text-[15px] font-medium">${n}</p><p class="text-[15px] font-semibold">${p}</p></li>`;
+    seccionesEl.innerHTML = `<section class="tarjeta-menu"><h2 class="text-[17px] font-semibold">Desayunos</h2><ul class="mt-2">${ej('Mallorca con jamón y queso', '$4.50')}${ej('Revoltillo con tostadas', '$6.95')}</ul></section>
+      <section class="tarjeta-menu"><h2 class="text-[17px] font-semibold">Almuerzos</h2><ul class="mt-2">${ej('Arroz con habichuelas y chuleta', '$11.95')}</ul></section>`;
+    return;
+  }
   if (!data || data.length === 0) {
     seccionesEl.innerHTML = '';
     const empty = document.createElement('div');
-    empty.className = 'border border-dashed border-gray-300 rounded-lg p-6 text-center text-sm text-gray-600 bg-gray-50';
+    empty.className = 'tarjeta-menu text-center text-[14px] text-[#4b6476]';
     empty.innerHTML = `
-      <p class="font-semibold text-gray-700 mb-2">Aún no hay secciones creadas.</p>
-      <p class="mb-4">Crea tu primera sección para añadir productos.</p>
+      <p class="font-semibold text-[#023047] mb-1">Todavía no tienes secciones.</p>
+      <p class="mb-3">Empieza con una, por ejemplo “Desayunos” o “Bebidas”, y luego le añades productos.</p>
     `;
     const cta = document.createElement('button');
-    cta.className = 'bg-blue-600 text-white px-4 py-2 rounded shadow hover:bg-blue-700';
-    cta.textContent = '+ Nueva Sección';
+    cta.className = 'rounded-xl bg-[#023047] px-4 py-2.5 font-semibold text-white';
+    cta.textContent = '+ Nueva sección';
     cta.onclick = () => btnAgregarSeccion?.click();
     empty.appendChild(cta);
     seccionesEl.appendChild(empty);

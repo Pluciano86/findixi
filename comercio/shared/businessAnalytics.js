@@ -591,3 +591,10 @@ export async function fetchBusinessAnalyticsDashboard(idComercio, days = 7) {
     hasData,
   };
 }
+
+// Números rápidos para el Inicio del panel (últimos N días)
+export async function fetchResumenInicio(idComercio, days = 30) {
+  const today = new Date();
+  const todayUtc = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate()));
+  return fetchKpisRange(Number(idComercio), toISODate(addDays(todayUtc, -(days - 1))), toISODate(todayUtc));
+}

@@ -4,114 +4,92 @@
   <link rel="icon" type="image/png" href="https://zgjaxanqfkweslkxtayt.supabase.co/storage/v1/object/public/findixi/loader.png">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Administrar Especiales</title>
+  <title>Especiales · Comercio</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <style>
-    body { font-family: sans-serif; }
+    body { font-family: 'Kanit', sans-serif; }
+    .tarjeta { background: #fff; border-radius: 18px; padding: 18px 20px; box-shadow: 0 1px 3px rgba(2,48,71,.06); }
+    .campo { width: 100%; border: 1px solid #cfd8de; border-radius: 12px; padding: 10px 12px; font-size: 14px; background: #fff; }
+    .campo:focus { outline: 2px solid #8ecae6; border-color: #3ea6c4; }
+    .chip { border-radius: 999px; padding: 7px 14px; font-size: 13px; font-weight: 500; border: 1px solid #d6dee5; background: #fff; color: #4b6476; }
+    .chip[aria-pressed="true"] { background: #023047; border-color: #023047; color: #fff; }
+    .dia { width: 44px; height: 44px; border-radius: 12px; font-weight: 600; font-size: 14px; border: 1px solid #d6dee5; background: #fff; color: #23415a; }
+    .dia[aria-pressed="true"] { background: #fb8500; border-color: #fb8500; color: #fff; }
+    dialog::backdrop { background: rgba(2,48,71,.45); }
   </style>
 </head>
-<body class="bg-gray-50">
+<body class="bg-[#eef3f6] text-[#023047]">
   <div id="businessChromeHeader"></div>
-  <div class="max-w-5xl mx-auto px-4 py-6">
-    <h1 class="text-2xl font-semibold text-center mb-4">Especiales del Comercio</h1>
-    <div id="planInfoBar" class="mb-6 flex flex-wrap items-center justify-center gap-3">
-      <span id="planBadge" class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-700">—</span>
-      <a id="btnCambiarPlan" href="#" class="inline-flex items-center gap-2 px-3 py-2 text-xs font-semibold rounded-lg bg-blue-600 text-white hover:bg-blue-700">
-        Cambiar Plan
-      </a>
+
+  <main class="max-w-[760px] mx-auto px-4 py-6 space-y-3.5">
+    <section>
+      <h1 class="text-[26px] font-semibold leading-tight">Especiales</h1>
+      <p class="text-[14px] text-[#4b6476]">Almuerzos y happy hours que salen en tu perfil el día que tú digas.</p>
+    </section>
+
+    <div id="avisoPlan" class="hidden"></div>
+
+    <div id="zonaEspeciales" class="space-y-3.5">
+      <div class="flex gap-1.5" role="group" aria-label="Tipo de especial">
+        <button id="btnAlmuerzo" type="button" class="chip" aria-pressed="true">Almuerzo</button>
+        <button id="btnHappy" type="button" class="chip" aria-pressed="false">Happy Hour</button>
+      </div>
+
+      <section class="tarjeta">
+        <p class="mb-2 text-[14px] font-medium">¿Qué día?</p>
+        <div id="dias" class="flex flex-wrap gap-1.5" role="group" aria-label="Día de la semana"></div>
+        <p id="textoDia" class="mt-2.5 text-[13px] text-[#4b6476]"></p>
+      </section>
+
+      <div id="listaEspeciales" class="space-y-3">
+        <p class="text-[14px] text-[#4b6476]">Cargando…</p>
+      </div>
+
+      <section id="tarjetaFrecuentes" class="tarjeta hidden">
+        <p class="text-[15px] font-semibold">Tus especiales de siempre</p>
+        <p class="mt-0.5 mb-2.5 text-[13px] text-[#4b6476]">Toca uno para ponerlo este día sin volver a escribirlo.</p>
+        <div id="frecuentes" class="flex flex-wrap gap-2"></div>
+      </section>
+
+      <button id="btnNuevo" type="button" class="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#023047] px-4 font-semibold text-white hover:bg-[#0b3c58]">
+        <i class="fa-solid fa-plus"></i>Añadir especial
+      </button>
     </div>
+  </main>
 
-    <!-- Botones tipo tabs -->
-    <div class="flex justify-center mb-6 gap-2">
-      <button id="btnAlmuerzo" class="px-4 py-2 rounded bg-blue-600 text-white">Almuerzo</button>
-      <button id="btnHappy" class="px-4 py-2 rounded bg-gray-200 text-gray-700">Happy Hour</button>
-    </div>
-
-    <!-- Contenedor de especiales frecuentes -->
-    <div id="contenedorFrecuentes" class="mb-6">
-      <h3 class="text-lg font-bold mb-2">Especiales Frecuentes</h3>
-      <!-- Las tarjetas frecuentes se insertan desde JS -->
-    </div>
-
-    <!-- Contenedor de especiales por día -->
-    <div id="contenedorDias" class="space-y-4 px-4"></div>
-  </div>
-
-  <!-- Modal para añadir o editar especial -->
-<div id="modalEditarEspecial" class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center z-50">
-  <div class="bg-white p-6 rounded-lg w-full max-w-md relative">
-    <button id="cerrarModal" class="absolute top-2 right-2 text-gray-500 hover:text-black">&times;</button>
-
-    <form id="formEditarEspecial" class="space-y-4">
-      <!-- ID oculto -->
-      <input type="hidden" id="editarIdEspecial">
-
-      <!-- Imagen actual + input para nueva imagen debajo -->
-      <div>
-        <label class="block text-sm font-medium text-gray-700 mb-1">Imagen actual:</label>
-        <img id="editarImagenActual" src="" alt="Preview" class="w-28 h-28 rounded object-cover border border-gray-300 mb-2" />
-        <label class="block text-sm font-medium text-gray-700 mb-1">Subir nueva imagen</label>
-        <input type="file" id="editarNuevaImagen" accept="image/*" class="w-full border border-gray-300 rounded px-2 py-1 text-sm" />
-      </div>
-
-      <!-- Nombre -->
-      <div>
-        <label class="block text-sm font-medium text-gray-700 mb-1">Nombre</label>
-        <input id="editarNombre" class="w-full border border-gray-300 rounded px-3 py-2" required />
-      </div>
-
-      <!-- Descripción -->
-      <div>
-        <label class="block text-sm font-medium text-gray-700 mb-1">Descripción</label>
-        <textarea id="editarDescripcion" rows="3" class="w-full border border-gray-300 rounded px-3 py-2"></textarea>
-      </div>
-
-      <!-- Precio -->
-      <div>
-        <label class="block text-sm font-medium text-gray-700 mb-1">Precio</label>
-        <input id="editarPrecio" type="number" step="0.01" class="w-full border border-gray-300 rounded px-3 py-2" required />
-      </div>
-
-      <!-- Checkboxes -->
-      <div class="flex flex-wrap gap-4 items-center">
-        <label class="inline-flex items-center text-sm">
-          <input type="checkbox" id="editarPermanente" class="mr-2">
-          Permanente
-        </label>
-        <label class="inline-flex items-center text-sm">
-          <input type="checkbox" id="guardarComoFrecuente" class="mr-2">
-          Guardar como frecuente
+  <dialog id="modalEspecial" class="rounded-2xl p-0 w-[min(460px,calc(100%-24px))]">
+    <form id="formEspecial" method="dialog" class="p-5 space-y-3">
+      <h2 id="tituloModal" class="text-[18px] font-semibold text-[#023047]">Añadir especial</h2>
+      <p id="subtituloModal" class="-mt-2 text-[13px] text-[#4b6476]"></p>
+      <div class="flex items-center gap-3">
+        <img id="fotoEspecial" alt="" class="hidden h-20 w-20 rounded-xl object-cover bg-[#f1f5f8]">
+        <div id="fotoVacia" class="grid h-20 w-20 place-items-center rounded-xl bg-[#f1f5f8] text-[#9aaab6]"><i class="fa-regular fa-image text-xl"></i></div>
+        <label class="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[#d6dee5] px-3 py-2 text-[14px] hover:bg-[#f7fafc]">
+          <i class="fa-solid fa-arrow-up-from-bracket"></i><span id="textoFoto">Subir foto</span>
+          <input id="inputFoto" type="file" accept="image/*" class="sr-only">
         </label>
       </div>
-
-      <!-- Selector de frecuentes -->
-      <div>
-        <label class="block text-sm font-medium text-gray-700 mb-1">Seleccionar frecuente</label>
-        <select id="selectFrecuentes" class="w-full border border-gray-300 rounded px-2 py-1 text-sm">
-          <option value="">-- Elige una opción frecuente --</option>
-        </select>
-      </div>
-
-      <!-- Botón Guardar -->
-      <div class="pt-2">
-        <button type="submit" class="w-full bg-blue-600 text-white font-semibold py-2 px-4 rounded hover:bg-blue-700 transition">
-          Guardar cambios
-        </button>
+      <label class="block"><span class="text-[13px] font-medium">Nombre</span><input id="inputNombre" required maxlength="80" class="campo mt-1" placeholder="Ej: Carne guisada"></label>
+      <label class="block"><span class="text-[13px] font-medium">Descripción</span><textarea id="inputDescripcion" rows="2" maxlength="200" class="campo mt-1" placeholder="Ej: Con arroz blanco y amarillos"></textarea></label>
+      <label class="block"><span class="text-[13px] font-medium">Precio</span><input id="inputPrecio" type="number" min="0" step="0.01" required class="campo mt-1" placeholder="0.00"></label>
+      <label class="flex items-center gap-2 text-[14px]"><input id="inputPermanente" type="checkbox" class="h-4 w-4 accent-[#fb8500]">Repetir todas las semanas este día</label>
+      <label class="flex items-center gap-2 text-[14px]"><input id="inputFrecuente" type="checkbox" class="h-4 w-4 accent-[#fb8500]">Guardar en mis especiales de siempre</label>
+      <div class="flex justify-end gap-2 pt-1">
+        <button value="cancelar" formnovalidate class="rounded-xl border border-[#d6dee5] px-4 py-2 text-[14px] text-[#4b6476]">Cancelar</button>
+        <button id="btnGuardar" value="guardar" class="rounded-xl bg-[#fb8500] px-4 py-2 text-[14px] font-semibold text-white">Guardar</button>
       </div>
     </form>
-  </div>
-</div>
+  </dialog>
+
+  <div id="toast" class="hidden fixed bottom-24 left-1/2 z-[70] -translate-x-1/2 rounded-xl px-4 py-2.5 text-[14px] font-medium text-white shadow-lg"></div>
+
   <div id="businessChromeFooter"></div>
   <script type="module">
     import { renderBusinessChrome } from "../shared/businessChrome.js";
     const idComercio = Number(new URLSearchParams(window.location.search).get('id') || 0);
-    void renderBusinessChrome({
-      active: 'specials',
-      idComercio,
-      basePath: '..',
-      title: 'Administrar Especiales',
-      showBack: true,
-    });
+    void renderBusinessChrome({ active: 'specials', idComercio, basePath: '..', title: 'Especiales', showBack: true });
   </script>
   <script type="module" src="./adminEspeciales.js"></script>
 </body>

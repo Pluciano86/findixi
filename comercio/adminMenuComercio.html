@@ -4,7 +4,7 @@
   <link rel="icon" type="image/png" href="https://zgjaxanqfkweslkxtayt.supabase.co/storage/v1/object/public/findixi/loader.png">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Administrar Menú del Comercio</title>
+  <title>Menú · Comercio</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
@@ -12,26 +12,30 @@
     body { font-family: 'Kanit', sans-serif; }
     /* Evita zoom en móviles al enfocar inputs numéricos/texto */
     input, select, textarea { font-size: 16px; }
+    .tarjeta-menu { background: #fff; border-radius: 18px; padding: 18px 20px; box-shadow: 0 1px 3px rgba(2,48,71,.06); }
+    .tab-menu { border-radius: 999px; padding: 7px 14px; font-size: 13px; font-weight: 500; border: 1px solid #d6dee5; background: #fff; color: #4b6476; }
+    .tab-menu[aria-selected="true"] { background: #023047; border-color: #023047; color: #fff; }
   </style>
 </head>
-<body class="text-gray-800 pb-20">
+<body class="bg-[#eef3f6] text-[#023047] pb-20">
   <div id="businessChromeHeader"></div>
-  <header class="text-center pt-4">
-    <div class="flex justify-center mb-2">
-      <a id="linkPerfilDelLogo" href="#">
-        <img id="logoComercio" src="" alt="Logo Comercio" class="h-40 object-contain" />
-      </a>
+  <main class="max-w-[880px] mx-auto px-4 pt-6 space-y-3.5">
+    <div class="flex flex-wrap items-end justify-between gap-2">
+      <div>
+        <h1 class="text-[26px] font-semibold leading-tight">Menú</h1>
+        <p class="text-[14px] text-[#4b6476]">Lo que la gente ve cuando toca “Menú” en el perfil de <span id="nombreComercio">tu negocio</span>.</p>
+      </div>
+      <a id="linkPerfilDelLogo" href="#" target="_blank" rel="noopener" class="text-[14px] font-medium text-[#c2570c] hover:underline"><i class="fa-solid fa-arrow-up-right-from-square mr-1"></i>Ver mi menú</a>
     </div>
-    <h1 class="text-2xl font-bold">Administrar Menú</h1>
-    <p id="nombreComercio" class="text-xl font-semibold text-[#424242]"></p>
-    <div id="planInfoBar" class="mt-3 flex flex-wrap items-center justify-center gap-3">
-      <span id="planBadge" class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-700">—</span>
-      <a id="btnCambiarPlan" href="#" class="inline-flex items-center gap-2 px-3 py-2 text-xs font-semibold rounded-lg bg-blue-600 text-white hover:bg-blue-700">
-        Cambiar Plan
-      </a>
+    <img id="logoComercio" src="" alt="" class="hidden" />
+    <span id="planBadge" class="hidden"></span><a id="btnCambiarPlan" href="#" class="hidden"></a>
+    <div id="avisoPlanMenu" class="hidden"></div>
+    <div id="cloverBar"></div>
+    <div id="tabsMenu" class="flex flex-wrap gap-1.5" role="tablist">
+      <button type="button" data-tab-menu="secciones" role="tab" aria-selected="true" class="tab-menu">Secciones y productos</button>
+      <button type="button" data-tab-menu="diseno" role="tab" aria-selected="false" class="tab-menu">Cómo se ve</button>
     </div>
-    <div id="cloverBar" class="mt-4"></div>
-  </header>
+  </main>
 
   <style>
     /* Aplica la fuente de cada option si el navegador lo permite */
@@ -40,28 +44,23 @@
     }
   </style>
 
-  <section class="bg-white shadow rounded-lg px-4 py-4 mx-4 mt-4 space-y-4 max-w-6xl mx-auto">
-    <details class="space-y-4">
-      <summary class="cursor-pointer text-lg font-semibold flex items-center gap-2 py-2 select-none">
-        <i class="fa-solid fa-sliders text-blue-600"></i>
-        Personalización del Menú
-        <span class="text-sm text-gray-500 font-normal">Opcional</span>
-      </summary>
+  <section id="panelDiseno" data-panel-menu="diseno" class="hidden tarjeta-menu mx-4 mt-3.5 space-y-4 md:mx-auto md:max-w-[848px]">
+
 
     <div class="flex items-center justify-between flex-wrap gap-3">
       <div>
-        <h2 class="text-lg font-semibold text-gray-800">Personalización del Menú</h2>
-        <p class="text-sm text-gray-500">Ajusta portada, fondos y PDF.</p>
+        <h2 class="text-[17px] font-semibold">Cómo se ve tu menú</h2>
+        <p class="text-[13px] text-[#4b6476]">Portada, colores, letras y el menú en PDF. Es opcional.</p>
       </div>
-      <button id="btnGuardarTema" class="bg-blue-600 text-white px-4 py-2 rounded shadow hover:bg-blue-700 text-sm">
-        Guardar Diseño
+      <button id="btnGuardarTema" class="rounded-xl bg-[#fb8500] px-4 py-2.5 text-[14px] font-semibold text-white hover:bg-[#e07600]">
+        Guardar diseño
       </button>
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
       <div class="space-y-3">
         <label class="block text-sm font-medium text-gray-700">URL del menú en PDF</label>
-        <input id="pdfUrl" type="url" placeholder="https://..." class="w-full border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring focus:border-blue-400" />
+        <input id="pdfUrl" type="url" placeholder="https://..." class="w-full border border-[#cfd8de] rounded-xl px-3 py-2 focus:outline-none focus:ring focus:border-blue-400" />
 
         <label class="block text-sm font-medium text-gray-700">Portada horizontal (portadaimagen)</label>
         <div class="flex items-center gap-3">
@@ -298,23 +297,15 @@
         </div>
       </div>
     </div>
-    </details>
   </section>
 
-  <section class="py-6 px-4 mb-16">
-    <div class="max-w-6xl mx-auto bg-white shadow rounded-lg p-4 space-y-3">
-      <div class="flex items-center justify-between flex-wrap gap-3">
-        <div>
-          <h2 class="text-lg font-semibold text-gray-800">Secciones y productos</h2>
-          <p class="text-sm text-gray-500">Abre la sección que quieras editar, añade o ajusta productos desde el mismo panel.</p>
-        </div>
-        <button id="btnAgregarSeccion" class="bg-blue-600 text-white px-4 py-2 rounded shadow hover:bg-blue-700 transition text-sm">
-          + Nueva Sección
-        </button>
-      </div>
-      <div id="seccionesMenu" class="flex flex-col gap-3">
-        <!-- Secciones del menú -->
-      </div>
+  <section id="panelSecciones" data-panel-menu="secciones" class="px-4 mt-3.5 mb-16">
+    <div class="max-w-[848px] mx-auto space-y-3">
+      <p class="text-[13px] text-[#4b6476]">Toca una sección para ver y editar sus productos. Arrastra <i class="fa-solid fa-grip-vertical"></i> para cambiar el orden.</p>
+      <div id="seccionesMenu" class="flex flex-col gap-3"></div>
+      <button id="btnAgregarSeccion" class="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#023047] px-4 font-semibold text-white hover:bg-[#0b3c58]">
+        <i class="fa-solid fa-plus"></i>Nueva sección
+      </button>
     </div>
   </section>
 
@@ -324,39 +315,39 @@
   </div>
 
   <!-- Modal Sección -->
-  <div id="modalSeccion" class="fixed inset-0 bg-black/60 hidden items-center justify-center z-50">
-    <div class="bg-white rounded-lg shadow-lg p-6 w-[90%] max-w-md relative">
-      <h2 class="text-xl font-bold mb-4">Editar Sección</h2>
+  <div id="modalSeccion" class="fixed inset-0 bg-[#023047]/45 hidden flex items-center justify-center z-50 p-3">
+    <div class="bg-white rounded-2xl shadow-xl p-5 w-full max-w-md relative max-h-[92vh] overflow-y-auto">
+      <h2 class="text-[18px] font-semibold mb-3">Sección</h2>
       <label class="block mb-2 text-sm font-medium">Nombre de la sección</label>
-      <input id="inputTitulo" type="text" class="w-full border border-gray-300 rounded px-3 py-2 mb-4" />
+      <input id="inputTitulo" type="text" class="w-full border border-[#cfd8de] rounded-xl px-3 py-2 mb-4" />
       <label class="flex items-center gap-2 mb-4 text-sm font-medium">
         <input id="menuNoTraducirTitulo" type="checkbox" class="h-4 w-4 text-blue-600">
         <span>No traducir título</span>
       </label>
       <label class="block mb-2 text-sm font-medium">Subtítulo (opcional)</label>
-      <input id="inputSubtitulo" type="text" class="w-full border border-gray-300 rounded px-3 py-2 mb-4" placeholder="Ej. Solo lunes" />
+      <input id="inputSubtitulo" type="text" class="w-full border border-[#cfd8de] rounded-xl px-3 py-2 mb-4" placeholder="Ej. Solo lunes" />
       <label class="block mb-2 text-sm font-medium">Descripción (se muestra antes de los productos)</label>
-      <textarea id="menuDescripcion" class="w-full border border-gray-300 rounded px-3 py-2 mb-4" rows="3" placeholder="Texto breve antes de los productos"></textarea>
+      <textarea id="menuDescripcion" class="w-full border border-[#cfd8de] rounded-xl px-3 py-2 mb-4" rows="3" placeholder="Texto breve antes de los productos"></textarea>
       <label class="block mb-2 text-sm font-medium">Orden</label>
-      <input id="inputOrden" type="number" class="w-full border border-gray-300 rounded px-3 py-2 mb-4" />
+      <input id="inputOrden" type="number" class="w-full border border-[#cfd8de] rounded-xl px-3 py-2 mb-4" />
       <div class="flex items-center gap-2 mb-4">
         <input id="inputActivo" type="checkbox" class="form-checkbox h-4 w-4 text-blue-600" />
-        <label for="inputActivo" class="text-sm">Activo</label>
+        <label for="inputActivo" class="text-sm">Visible en el menú</label>
       </div>
       <div class="flex justify-end gap-2">
-        <button id="btnCancelarSeccion" class="px-4 py-2 rounded bg-gray-200 hover:bg-gray-300">Cancelar</button>
-        <button id="btnGuardarSeccion" class="px-4 py-2 rounded bg-blue-600 text-white hover:bg-blue-700">Guardar</button>
+        <button id="btnCancelarSeccion" class="rounded-xl border border-[#d6dee5] px-4 py-2 text-[#4b6476]">Cancelar</button>
+        <button id="btnGuardarSeccion" class="rounded-xl bg-[#fb8500] px-4 py-2 font-semibold text-white">Guardar</button>
       </div>
     </div>
   </div>
 
   <!-- Modal Producto -->
-<div id="modalProducto" class="fixed inset-0 bg-black/60 hidden items-center justify-center z-50">
-  <div class="bg-white rounded-lg shadow-lg p-6 w-[90%] max-w-md relative">
-    <h2 class="text-xl font-bold mb-4">Editar Producto</h2>
+<div id="modalProducto" class="fixed inset-0 bg-[#023047]/45 hidden flex items-center justify-center z-50 p-3">
+  <div class="bg-white rounded-2xl shadow-xl p-5 w-full max-w-md relative max-h-[92vh] overflow-y-auto">
+    <h2 class="text-[18px] font-semibold mb-3">Producto</h2>
 
     <label class="block mb-2 text-sm font-medium">Nombre del Producto</label>
-    <input id="inputNombreProducto" type="text" class="w-full border border-gray-300 rounded px-3 py-2 mb-3" />
+    <input id="inputNombreProducto" type="text" class="w-full border border-[#cfd8de] rounded-xl px-3 py-2 mb-3" />
 
     <label class="flex items-center gap-2 mb-3 text-sm font-medium">
       <input id="productoNoTraducirNombre" type="checkbox" class="h-4 w-4 text-blue-600">
@@ -364,30 +355,30 @@
     </label>
 
     <label class="block mb-2 text-sm font-medium">Descripción</label>
-    <textarea id="inputDescripcionProducto" class="w-full border border-gray-300 rounded px-3 py-2 mb-3"></textarea>
+    <textarea id="inputDescripcionProducto" class="w-full border border-[#cfd8de] rounded-xl px-3 py-2 mb-3"></textarea>
 
     <label class="block mb-2 text-sm font-medium">Precio</label>
-    <input id="inputPrecioProducto" type="number" step="0.01" class="w-full border border-gray-300 rounded px-3 py-2 mb-3" />
+    <input id="inputPrecioProducto" type="number" step="0.01" class="w-full border border-[#cfd8de] rounded-xl px-3 py-2 mb-3" />
 
     <label class="block mb-2 text-sm font-medium">Texto de precio (opcional)</label>
-    <input id="inputPrecioTextoProducto" type="text" class="w-full border border-gray-300 rounded px-3 py-2 mb-3" placeholder="Ej. Precio segun peso" />
+    <input id="inputPrecioTextoProducto" type="text" class="w-full border border-[#cfd8de] rounded-xl px-3 py-2 mb-3" placeholder="Ej. Precio segun peso" />
 
     <label class="block mb-2 text-sm font-medium">Orden</label>
-    <input id="inputOrdenProducto" type="number" class="w-full border border-gray-300 rounded px-3 py-2 mb-3" />
+    <input id="inputOrdenProducto" type="number" class="w-full border border-[#cfd8de] rounded-xl px-3 py-2 mb-3" />
 
     <label class="block mb-2 text-sm font-medium">Imagen (opcional)</label>
     <img id="previewImagenProducto" src="" alt="Preview Imagen" class="w-24 h-24 object-cover rounded mt-2 hidden" />
     <input id="inputImagenProducto" type="file" accept="image/*" class="w-full mb-4" />
 
     <div class="flex justify-end gap-2">
-      <button id="btnCancelarProducto" class="px-4 py-2 rounded bg-gray-200 hover:bg-gray-300">Cancelar</button>
-      <button id="btnGuardarProducto" class="px-4 py-2 rounded bg-blue-600 text-white hover:bg-blue-700">Guardar</button>
+      <button id="btnCancelarProducto" class="rounded-xl border border-[#d6dee5] px-4 py-2 text-[#4b6476]">Cancelar</button>
+      <button id="btnGuardarProducto" class="rounded-xl bg-[#fb8500] px-4 py-2 font-semibold text-white">Guardar</button>
     </div>
   </div>
 </div>
 
   <!-- Toast -->
-  <div id="toast" class="fixed top-4 right-4 px-4 py-3 rounded shadow-lg text-white bg-black/80 hidden z-50"></div>
+  <div id="toast" class="fixed bottom-24 left-1/2 -translate-x-1/2 px-4 py-2.5 rounded-xl shadow-lg text-white bg-[#023047] hidden z-50"></div>
 
   <div id="businessChromeFooter"></div>
 
@@ -398,11 +389,19 @@
       active: 'primary',
       idComercio,
       basePath: '.',
-      title: 'Administrar Menu del Comercio',
+      title: 'Menú',
       showBack: true,
     });
   </script>
-  <script type="module" src="../shared/supabaseClient.js"></script>
+  <script>
+    // Pestañas del menú
+    document.getElementById('tabsMenu').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-tab-menu]');
+      if (!b) return;
+      document.querySelectorAll('[data-tab-menu]').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
+      document.querySelectorAll('[data-panel-menu]').forEach((p) => p.classList.toggle('hidden', p.dataset.panelMenu !== b.dataset.tabMenu));
+    });
+  </script>
   <script type="module" src="./adminMenuComercio.js"></script>
 </body>
 </html>

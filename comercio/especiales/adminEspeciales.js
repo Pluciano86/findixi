@@ -1,496 +1,260 @@
-// adminEspeciales.js
+// Especiales (almuerzos y happy hours) del panel del comercio
 import { supabase } from '../shared/supabaseClient.js';
 import { resolverPlanComercio } from '../shared/planes.js';
 
-const dias = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sabado'];
-let tipoActual = 'almuerzo';
-let diaSeleccionado = null;
-const idComercio = new URLSearchParams(window.location.search).get('id');
-const planBadge = document.getElementById('planBadge');
-const btnCambiarPlan = document.getElementById('btnCambiarPlan');
+const BUCKET = 'galeriacomercios';
+const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+const CORTOS = ['Do', 'Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sá'];
+const ORDEN = [1, 2, 3, 4, 5, 6, 0]; // la semana empieza el lunes
+const HORARIO = { almuerzo: 'el almuerzo sale de 11:00 AM a 3:00 PM', happyhour: 'el happy hour sale desde las 3:00 PM' };
 
-// Elementos DOM
-const contenedorDias = document.getElementById('contenedorDias');
-const contenedorFrecuentes = document.getElementById('contenedorFrecuentes');
-const btnAlmuerzo = document.getElementById('btnAlmuerzo');
-const btnHappy = document.getElementById('btnHappy');
-const modal = document.getElementById('modalEditarEspecial');
-const form = document.getElementById('formEditarEspecial');
-const cerrarModal = document.getElementById('cerrarModal');
-const imgPreview = document.getElementById('editarImagenActual');
+const idComercio = Number(new URLSearchParams(location.search).get('id') || 0);
+const hoy = new Date().getDay();
+let tipo = 'almuerzo';
+let dia = hoy;
+let editando = null; // fila que se está editando (null = nueva)
+let fotoNueva = null;
 
-const inputId = document.getElementById('editarIdEspecial');
-const inputNombre = document.getElementById('editarNombre');
-const inputDescripcion = document.getElementById('editarDescripcion');
-const inputPrecio = document.getElementById('editarPrecio');
-const inputPermanente = document.getElementById('editarPermanente');
-const inputFrecuente = document.getElementById('guardarComoFrecuente');
-const inputNuevaImagen = document.getElementById('editarNuevaImagen');
-const selectFrecuentes = document.getElementById('selectFrecuentes');
+const $ = (i) => document.getElementById(i);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const urlFoto = (img) => (img ? supabase.storage.from(BUCKET).getPublicUrl(img).data.publicUrl : '');
+const precio = (p) => (Number.isFinite(Number(p)) ? `$${Number(p).toFixed(2)}` : '');
 
-inputNuevaImagen.addEventListener('change', () => {
-  const file = inputNuevaImagen.files[0];
-  if (file) {
-    const reader = new FileReader();
-    reader.onload = () => {
-      imgPreview.src = reader.result;
-    };
-    reader.readAsDataURL(file);
-  }
-});
-
-btnAlmuerzo.addEventListener('click', () => {
-  tipoActual = 'almuerzo';
-  actualizarBotones();
-  cargarEspeciales();
-});
-
-btnHappy.addEventListener('click', () => {
-  tipoActual = 'happyhour';
-  actualizarBotones();
-  cargarEspeciales();
-});
-
-function actualizarBotones() {
-  btnAlmuerzo.classList.toggle('bg-blue-600', tipoActual === 'almuerzo');
-  btnAlmuerzo.classList.toggle('text-white', tipoActual === 'almuerzo');
-  btnAlmuerzo.classList.toggle('bg-gray-200', tipoActual !== 'almuerzo');
-  btnAlmuerzo.classList.toggle('text-gray-700', tipoActual !== 'almuerzo');
-  btnHappy.classList.toggle('bg-blue-600', tipoActual === 'happyhour');
-  btnHappy.classList.toggle('text-white', tipoActual === 'happyhour');
-  btnHappy.classList.toggle('bg-gray-200', tipoActual !== 'happyhour');
-  btnHappy.classList.toggle('text-gray-700', tipoActual !== 'happyhour');
-}
-function mostrarOverlayPlan() {
-  const existente = document.getElementById('planOverlay');
-  if (existente) return;
-  const overlay = document.createElement('div');
-  overlay.id = 'planOverlay';
-  overlay.className = 'fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4';
-  overlay.innerHTML = `
-    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 text-center space-y-3">
-      <h2 class="text-xl font-semibold text-gray-900">Especiales disponibles en Findixi Plus</h2>
-      <p class="text-sm text-gray-600">Actualiza tu plan para administrar almuerzos y happy hours.</p>
-      <a href="../paquetes.html?id=${idComercio}" class="inline-flex items-center justify-center px-4 py-2 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700">
-        Cambiar Plan
-      </a>
-    </div>
-  `;
-  document.body.appendChild(overlay);
+function toast(msg, ok = true) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.className = `fixed bottom-24 left-1/2 z-[70] -translate-x-1/2 rounded-xl px-4 py-2.5 text-[14px] font-medium text-white shadow-lg ${ok ? 'bg-[#1f7a45]' : 'bg-[#a3261b]'}`;
+  clearTimeout(toast.t);
+  toast.t = setTimeout(() => t.classList.add('hidden'), 3200);
 }
 
-function comercioVerificado(comercio = {}) {
-  const estadoPropiedad = String(comercio?.estado_propiedad || '').toLowerCase();
-  const estadoVerificacion = String(comercio?.estado_verificacion || '').toLowerCase();
-  const propietarioVerificado = comercio?.propietario_verificado === true;
-  const verificacionOk = ['otp_verificado', 'sms_verificado', 'messenger_verificado', 'manual_aprobado'].includes(
-    estadoVerificacion
-  );
-  return estadoPropiedad === 'verificado' && (propietarioVerificado || verificacionOk);
+// ---------- plan ----------
+function verificado(c = {}) {
+  const ep = String(c.estado_propiedad || '').toLowerCase();
+  const ev = String(c.estado_verificacion || '').toLowerCase();
+  return ep === 'verificado' && (c.propietario_verificado === true || ['otp_verificado', 'sms_verificado', 'messenger_verificado', 'manual_aprobado'].includes(ev));
 }
 
-async function cargarPlan() {
+async function revisarPlan() {
   if (!idComercio) return true;
-  const { data, error } = await supabase
-    .from('Comercios')
-    .select('plan_id, plan_nivel, plan_nombre, permite_especiales, estado_propiedad, estado_verificacion, propietario_verificado')
-    .eq('id', idComercio)
-    .maybeSingle();
+  const { data, error } = await supabase.from('Comercios')
+    .select('plan_id, plan_nivel, plan_nombre, permite_especiales, estado_propiedad, estado_verificacion, propietario_verificado, habilitado_por_admin')
+    .eq('id', idComercio).maybeSingle();
+  if (error) { console.warn('plan', error.message); return true; }
+  const plan = resolverPlanComercio(data || {});
+  if (plan.permite_especiales) return true;
 
-  if (error) {
-    console.warn('No se pudo cargar plan del comercio:', error?.message || error);
-    return true;
-  }
-
-  const planInfo = resolverPlanComercio(data || {});
-  const verificado = comercioVerificado(data || {});
-  if (planBadge) planBadge.textContent = `${planInfo.nombre} (Nivel ${planInfo.nivel})`;
-  if (btnCambiarPlan) btnCambiarPlan.href = `../paquetes.html?id=${idComercio}`;
-
-  if (!planInfo.permite_especiales) {
-    if (!verificado) {
-      const existente = document.getElementById('planOverlay');
-      if (!existente) {
-        const overlay = document.createElement('div');
-        overlay.id = 'planOverlay';
-        overlay.className = 'fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4';
-        overlay.innerHTML = `
-          <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 text-center space-y-3">
-            <h2 class="text-xl font-semibold text-gray-900">Propiedad pendiente de verificación</h2>
-            <p class="text-sm text-gray-600">Los especiales se habilitan cuando el comercio completa su verificación.</p>
-            <a href="../paquetes.html?id=${idComercio}" class="inline-flex items-center justify-center px-4 py-2 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700">
-              Ver estado del comercio
-            </a>
-          </div>
-        `;
-        document.body.appendChild(overlay);
-      }
-      return false;
-    }
-    mostrarOverlayPlan();
-    return false;
-  }
-  return true;
+  const sinVerificar = !verificado(data || {}) && data?.habilitado_por_admin !== true;
+  $('avisoPlan').innerHTML = sinVerificar
+    ? `<section class="tarjeta flex flex-wrap items-center gap-4 bg-[#023047] text-white">
+        <div class="min-w-[240px] flex-1"><h2 class="text-[20px] font-semibold">Primero confirmamos que el negocio es tuyo</h2>
+        <p class="mt-1 text-[14px] text-[#cfe3ee]">Los especiales se prenden cuando terminas la verificación del negocio.</p></div>
+        <a href="../index.html?id=${idComercio}" class="inline-flex min-h-[44px] items-center rounded-xl bg-[#fb8500] px-4 font-semibold text-white">Ver mi negocio</a></section>`
+    : `<section class="tarjeta flex flex-wrap items-center gap-4 bg-[#023047] text-white">
+        <div class="min-w-[240px] flex-1"><p class="text-[12px] font-semibold tracking-[.08em] text-[#ffb703]">FINDIXI PLUS · $95/MES</p>
+        <h2 class="mt-1 text-[22px] font-semibold">Pon tus almuerzos y happy hours en Findixi</h2>
+        <p class="mt-1 text-[14px] leading-relaxed text-[#cfe3ee]">Salen en tu perfil y en la sección de especiales del día, justo cuando la gente está buscando dónde comer.</p></div>
+        <a href="../paquetes.html?id=${idComercio}" class="inline-flex min-h-[44px] items-center rounded-xl bg-[#fb8500] px-4 font-semibold text-white whitespace-nowrap">Ver planes</a></section>`;
+  $('avisoPlan').classList.remove('hidden');
+  return false;
 }
 
-async function init() {
-  const planOk = await cargarPlan();
-  actualizarBotones();
-  if (planOk) cargarEspeciales();
+function mostrarEjemplo() {
+  // Lo que tendría con el plan: un ejemplo apagado, sin botones que funcionen
+  pintarDias();
+  $('textoDia').textContent = `${DIAS[dia]} · ${HORARIO[tipo]}`;
+  $('listaEspeciales').innerHTML = `<p class="text-[13px] text-[#4b6476]">Así se verían tus especiales:</p>
+    ${[['Pechuga a la plancha', 'Con arroz, habichuelas y ensalada', 9.95], ['Carne guisada', 'Con arroz blanco y amarillos', 10.5]]
+      .map(([n, d, p]) => `<div class="tarjeta flex items-center gap-3.5"><div class="h-[72px] w-[72px] shrink-0 rounded-[14px] bg-[#f1e3cf]"></div>
+        <div class="min-w-0 flex-1"><p class="text-[16px] font-semibold">${n}</p><p class="text-[13px] text-[#4b6476]">${d}</p></div>
+        <p class="text-[17px] font-semibold">${precio(p)}</p></div>`).join('')}`;
+  const zona = $('zonaEspeciales');
+  zona.classList.add('opacity-60', 'pointer-events-none', 'select-none');
+  zona.setAttribute('aria-hidden', 'true');
+  zona.querySelectorAll('button').forEach((b) => { b.disabled = true; b.tabIndex = -1; });
 }
 
-init();
-
-async function cargarEspeciales() {
-  contenedorDias.innerHTML = '';
-  contenedorFrecuentes.innerHTML = '';
-  selectFrecuentes.innerHTML = '<option value="">-- Elige una opción frecuente --</option>';
-
-const { data: frecuentes } = await supabase
-  .from('especialesDia')
-  .select('*')
-  .eq('idcomercio', idComercio)
-  .eq('tipo', tipoActual)
-  .eq('frecuente', true);
-
-if (frecuentes?.length) {
-  frecuentes.forEach(e => {
-    const option = document.createElement('option');
-    option.value = JSON.stringify(e);
-    option.textContent = e.nombre;
-    selectFrecuentes.appendChild(option);
-  });
+// ---------- pintar ----------
+function pintarTipo() {
+  $('btnAlmuerzo').setAttribute('aria-pressed', String(tipo === 'almuerzo'));
+  $('btnHappy').setAttribute('aria-pressed', String(tipo === 'happyhour'));
 }
 
-  // 🔄 Limpieza automática de especiales expirados
-  const hoy = new Date().getDay(); // 0 = Domingo, 1 = Lunes, ..., 6 = Sábado
-
-  // 1. Buscar especiales a eliminar (no frecuentes, no permanentes, no del día de hoy)
-  const { data: especialesAEliminar, error: fetchError } = await supabase
-    .from('especialesDia')
-    .select('id, imagen')
-    .eq('idcomercio', idComercio)
-    .eq('tipo', tipoActual)
-    .eq('permanente', false)
-    .eq('frecuente', false)
-    .neq('diasemana', hoy);
-
-  if (fetchError) {
-    console.error('Error buscando especiales a eliminar:', fetchError);
-  } else {
-    const idsAEliminar = especialesAEliminar.map(e => e.id);
-    const imagenesAEliminar = especialesAEliminar
-  .filter(e => !e.frecuente && !e.permanente) // aseguramos que no borre las imágenes de frecuentes
-  .map(e => e.imagen)
-  .filter(Boolean);
-
-if (imagenesAEliminar.length) {
-  const { error: deleteImgError } = await supabase
-    .storage
-    .from('galeriacomercios')
-    .remove(imagenesAEliminar);
-
-  if (deleteImgError) console.warn('Error eliminando imágenes del bucket', deleteImgError);
+function pintarDias() {
+  $('dias').innerHTML = ORDEN.map((d) => `<button type="button" class="dia" data-dia="${d}" aria-pressed="${d === dia}" aria-label="${DIAS[d]}${d === hoy ? ' (hoy)' : ''}">${CORTOS[d]}</button>`).join('');
+  $('textoDia').textContent = `${dia === hoy ? 'Hoy, ' : ''}${DIAS[dia]} · ${HORARIO[tipo]}`;
 }
 
-    // 1B. Eliminar los especiales de la tabla
-    if (idsAEliminar.length) {
-      const { error: deleteError } = await supabase
-        .from('especialesDia')
-        .delete()
-        .in('id', idsAEliminar);
-
-      if (deleteError) console.error('Error eliminando especiales expirados:', deleteError);
-    }
-  }
-
-  // 2. Marcar frecuentes de días pasados como inactivos
-  const { error: updateFrecuentesError } = await supabase
-    .from('especialesDia')
-    .update({ activo: false })
-    .eq('idcomercio', idComercio)
-    .eq('tipo', tipoActual)
-    .eq('frecuente', true)
-    .neq('diasemana', hoy);
-
-  if (updateFrecuentesError) {
-    console.error('Error actualizando frecuentes expirados:', updateFrecuentesError);
-  }
-
-  // 🔁 Mostrar especiales por día
-  for (let i = 0; i < dias.length; i++) {
-    const { data: especiales } = await supabase
-      .from('especialesDia')
-      .select('*')
-      .eq('idcomercio', idComercio)
-      .eq('tipo', tipoActual)
-      .eq('diasemana', i)
-      .eq('activo', true);
-
-    const seccion = document.createElement('section');
-    seccion.className = 'bg-white p-4 rounded shadow mb-4';
-
-    const titulo = document.createElement('div');
-    titulo.className = 'flex items-center justify-between mb-2';
-    titulo.innerHTML = `
-      <h3 class="text-lg font-bold">${dias[i]}</h3>
-      <button class="text-sm bg-green-600 text-white px-3 py-1 rounded btn-abrir-modal" data-dia="${i}">Añadir</button>
-    `;
-
-    const lista = document.createElement('div');
-    if (!especiales?.length) {
-      lista.innerHTML = `<p class="text-gray-500 text-sm">No hay especiales para este día.</p>`;
-    } else {
-      for (const e of especiales) {
-        const tarjeta = document.createElement('div');
-        tarjeta.className = 'bg-gray-50 border rounded p-3 mb-2 shadow-sm cursor-pointer hover:bg-gray-100 transition';
-        const urlImagen = e.imagen
-          ? `https://zgjaxanqfkweslkxtayt.supabase.co/storage/v1/object/public/galeriacomercios/${encodeURIComponent(e.imagen)}`
-          : 'https://via.placeholder.com/100x100.png?text=Especial';
-
-        tarjeta.innerHTML = `
-  <div class="flex gap-4 items-start">
-    <img src="${urlImagen}" alt="Especial" class="w-20 h-20 rounded object-cover">
-    <div class="flex-1">
-      <h4 class="font-semibold">${e.nombre}</h4>
-      <p class="text-sm text-gray-600">${e.descripcion || ''}</p>
-      <p class="text-sm font-bold mt-1">$${e.precio?.toFixed(2) || '0.00'}</p>
+function tarjeta(e) {
+  const foto = urlFoto(e.imagen);
+  const marcas = [e.permanente ? 'Todas las semanas' : '', e.frecuente ? 'De siempre' : ''].filter(Boolean)
+    .map((m) => `<span class="rounded-full bg-[#eef6fa] px-2 py-0.5 text-[11px] font-medium text-[#2a7fa3]">${m}</span>`).join(' ');
+  return `<div class="tarjeta flex items-center gap-3.5">
+    ${foto ? `<img src="${esc(foto)}" alt="" class="h-[72px] w-[72px] shrink-0 rounded-[14px] object-cover">` : '<div class="grid h-[72px] w-[72px] shrink-0 place-items-center rounded-[14px] bg-[#f1f5f8] text-[#9aaab6]"><i class="fa-solid fa-utensils"></i></div>'}
+    <div class="min-w-0 flex-1">
+      <p class="text-[16px] font-semibold">${esc(e.nombre)}</p>
+      ${e.descripcion ? `<p class="text-[13px] text-[#4b6476]">${esc(e.descripcion)}</p>` : ''}
+      ${marcas ? `<div class="mt-1 flex flex-wrap gap-1">${marcas}</div>` : ''}
     </div>
-  </div>
-  <div class="flex justify-between items-center mt-3 text-sm text-gray-600">
-    <div class="flex gap-3 mt-2 text-sm text-gray-600 acciones-especiales">
-  <label><input type="checkbox" class="chk-permanente" data-id="${e.id}" ${e.permanente ? 'checked' : ''}> Permanente</label>
-  <label><input type="checkbox" class="chk-frecuente" data-id="${e.id}" ${e.frecuente ? 'checked' : ''}> Frecuente</label>
-  <button class="text-red-500 btn-eliminar-especial" data-id="${e.id}">❌ Eliminar</button>
-  <button class="text-yellow-600 btn-editar-especial" data-id="${e.id}">✏️ Editar</button>
-</div>
-  </div>
-`;
-        
-        lista.appendChild(tarjeta);
-      }
-    }
-
-    seccion.appendChild(titulo);
-    seccion.appendChild(lista);
-    contenedorDias.appendChild(seccion);
-  }
+    <p class="text-[17px] font-semibold">${precio(e.precio)}</p>
+    <div class="flex flex-col gap-1.5 sm:flex-row">
+      <button type="button" data-editar="${e.id}" aria-label="Editar ${esc(e.nombre)}" class="grid h-9 w-9 place-items-center rounded-[10px] border border-[#d6dee5] bg-white text-[#23415a]"><i class="fa-solid fa-pen text-[13px]"></i></button>
+      <button type="button" data-quitar="${e.id}" aria-label="Quitar ${esc(e.nombre)}" class="grid h-9 w-9 place-items-center rounded-[10px] border border-[#f0b9b3] bg-white text-[#a3261b]"><i class="fa-solid fa-xmark text-[14px]"></i></button>
+    </div></div>`;
 }
 
-function abrirModalNuevo() {
-  form.reset();
-  inputId.value = '';
-  imgPreview.src = '';
-  modal.classList.remove('hidden');
+let filasDia = [];
+let frecuentes = [];
+
+async function limpiarVencidos() {
+  // Igual que antes: lo que no es fijo ni de siempre se borra cuando pasa su día,
+  // y los "de siempre" de otro día se apagan.
+  const { data: viejos, error } = await supabase.from('especialesDia').select('id, imagen')
+    .eq('idcomercio', idComercio).eq('tipo', tipo).eq('permanente', false).eq('frecuente', false).neq('diasemana', hoy);
+  if (error) return console.warn('limpiar', error.message);
+  if (viejos?.length) {
+    const ids = viejos.map((v) => v.id);
+    await supabase.from('especialesDia').delete().in('id', ids);
+    // la foto se borra solo si ningún otro especial (por ejemplo uno "de siempre") la usa
+    const imgs = [...new Set(viejos.map((v) => v.imagen).filter(Boolean))];
+    if (imgs.length) {
+      const { data: enUso } = await supabase.from('especialesDia').select('imagen').in('imagen', imgs);
+      const usadas = new Set((enUso || []).map((r) => r.imagen));
+      const borrar = imgs.filter((i) => !usadas.has(i));
+      if (borrar.length) await supabase.storage.from(BUCKET).remove(borrar);
+    }
+  }
+  await supabase.from('especialesDia').update({ activo: false })
+    .eq('idcomercio', idComercio).eq('tipo', tipo).eq('frecuente', true).neq('diasemana', hoy);
 }
 
-export async function abrirModal(especial) {
-  inputId.value = especial.id;
-  inputNombre.value = especial.nombre || '';
-  inputDescripcion.value = especial.descripcion || '';
-  inputPrecio.value = especial.precio?.toFixed(2) || '';
-  inputPermanente.checked = !!especial.permanente;
-  inputFrecuente.checked = !!especial.frecuente;
-  inputNuevaImagen.value = '';
-  selectFrecuentes.value = '';
+async function cargar() {
+  pintarTipo();
+  pintarDias();
+  $('listaEspeciales').innerHTML = '<p class="text-[14px] text-[#4b6476]">Cargando…</p>';
+  await limpiarVencidos();
+  const [{ data: delDia, error }, { data: frec }] = await Promise.all([
+    supabase.from('especialesDia').select('*').eq('idcomercio', idComercio).eq('tipo', tipo).eq('diasemana', dia).eq('activo', true).order('id'),
+    supabase.from('especialesDia').select('*').eq('idcomercio', idComercio).eq('tipo', tipo).eq('frecuente', true).order('id', { ascending: false }),
+  ]);
+  if (error) { $('listaEspeciales').innerHTML = `<p class="text-[14px] text-[#a3261b]">No se pudieron cargar: ${esc(error.message)}</p>`; return; }
+  filasDia = delDia || [];
+  $('listaEspeciales').innerHTML = filasDia.length
+    ? filasDia.map(tarjeta).join('')
+    : `<div class="tarjeta text-center text-[14px] text-[#4b6476]">No hay ${tipo === 'almuerzo' ? 'almuerzos' : 'happy hours'} para este día todavía.</div>`;
 
-  const urlImagen = especial.imagen
-    ? `https://zgjaxanqfkweslkxtayt.supabase.co/storage/v1/object/public/galeriacomercios/${encodeURIComponent(especial.imagen)}`
-    : 'https://via.placeholder.com/100x100.png?text=Especial';
-
-  imgPreview.src = urlImagen;
-  imgPreview.classList.remove('hidden');
-  modal.classList.remove('hidden');
+  // Especiales de siempre: uno por nombre
+  const vistos = new Set();
+  frecuentes = (frec || []).filter((f) => { const k = String(f.nombre || '').trim().toLowerCase(); if (!k || vistos.has(k)) return false; vistos.add(k); return true; });
+  $('frecuentes').innerHTML = frecuentes.map((f, i) => `<button type="button" class="chip" data-frecuente="${i}">+ ${esc(f.nombre)}</button>`).join('');
+  $('tarjetaFrecuentes').classList.toggle('hidden', !frecuentes.length);
 }
 
-selectFrecuentes.addEventListener('change', (e) => {
-  const data = e.target.value;
-  if (!data) return;
-  const especialOriginal = JSON.parse(data);
+// ---------- ventana para añadir / editar ----------
+function abrir(fila, plantilla) {
+  editando = fila || null;
+  fotoNueva = null;
+  const base = fila || plantilla || {};
+  $('tituloModal').textContent = fila ? 'Editar especial' : 'Añadir especial';
+  $('subtituloModal').textContent = `${tipo === 'almuerzo' ? 'Almuerzo' : 'Happy Hour'} · ${DIAS[fila ? fila.diasemana : dia]}`;
+  $('inputNombre').value = base.nombre || '';
+  $('inputDescripcion').value = base.descripcion || '';
+  $('inputPrecio').value = base.precio != null ? Number(base.precio).toFixed(2) : '';
+  $('inputPermanente').checked = fila ? !!fila.permanente : false;
+  $('inputFrecuente').checked = fila ? !!fila.frecuente : false;
+  $('inputFoto').value = '';
+  pintarFoto(urlFoto(base.imagen));
+  $('formEspecial').dataset.imagen = base.imagen || '';
+  $('modalEspecial').showModal();
+}
 
-  // Llenar el formulario pero como si fuera un nuevo especial
-  inputId.value = ''; // <--- IMPORTANTE: no hay ID = es nuevo
-  inputNombre.value = especialOriginal.nombre || '';
-  inputDescripcion.value = especialOriginal.descripcion || '';
-  inputPrecio.value = especialOriginal.precio?.toFixed(2) || '';
-  inputPermanente.checked = false;
-  inputFrecuente.checked = false;
-  inputNuevaImagen.value = '';
-  imgPreview.src = especialOriginal.imagen
-    ? `https://zgjaxanqfkweslkxtayt.supabase.co/storage/v1/object/public/galeriacomercios/${encodeURIComponent(especialOriginal.imagen)}`
-    : 'https://via.placeholder.com/100x100.png?text=Especial';
-  imgPreview.classList.remove('hidden');
-  modal.classList.remove('hidden');
+function pintarFoto(src) {
+  $('fotoEspecial').src = src || '';
+  $('fotoEspecial').classList.toggle('hidden', !src);
+  $('fotoVacia').classList.toggle('hidden', !!src);
+  $('textoFoto').textContent = src ? 'Cambiar foto' : 'Subir foto';
+}
+
+$('inputFoto').addEventListener('change', () => {
+  const f = $('inputFoto').files[0];
+  if (!f) return;
+  if (!f.type.startsWith('image/')) { toast('Ese archivo no es una foto.', false); return; }
+  fotoNueva = f;
+  pintarFoto(URL.createObjectURL(f));
 });
 
-cerrarModal.addEventListener('click', () => {
-  modal.classList.add('hidden');
-  form.reset();
-  imgPreview.src = '';
-});
-
-modal.addEventListener('click', (e) => {
-  if (e.target === modal) modal.classList.add('hidden');
-});
-
-document.addEventListener('click', (e) => {
-  if (e.target && e.target.classList.contains('btn-abrir-modal')) {
-    diaSeleccionado = parseInt(e.target.dataset.dia);
-    abrirModalNuevo();
+$('formEspecial').addEventListener('submit', async (ev) => {
+  if (ev.submitter?.value !== 'guardar') return;
+  ev.preventDefault();
+  const b = $('btnGuardar');
+  b.disabled = true; b.textContent = 'Guardando…';
+  try {
+    let imagen = $('formEspecial').dataset.imagen || null;
+    if (fotoNueva) {
+      const ext = (fotoNueva.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '');
+      const nombre = `especiales/${Date.now()}_${crypto.randomUUID()}.${ext}`;
+      const { error } = await supabase.storage.from(BUCKET).upload(nombre, fotoNueva, { upsert: false, contentType: fotoNueva.type });
+      if (error) throw new Error(`No se pudo subir la foto: ${error.message}`);
+      imagen = nombre;
+    }
+    const datos = {
+      nombre: $('inputNombre').value.trim(),
+      descripcion: $('inputDescripcion').value.trim(),
+      precio: Number.parseFloat($('inputPrecio').value) || 0,
+      permanente: $('inputPermanente').checked,
+      frecuente: $('inputFrecuente').checked,
+      imagen,
+    };
+    const { error } = editando
+      ? await supabase.from('especialesDia').update(datos).eq('id', editando.id)
+      : await supabase.from('especialesDia').insert({ ...datos, idcomercio: idComercio, activo: true, diasemana: dia, tipo });
+    if (error) throw error;
+    $('modalEspecial').close();
+    toast(editando ? 'Especial guardado' : '¡Especial añadido!');
+    await cargar();
+  } catch (e) {
+    toast(e?.message || 'No se pudo guardar.', false);
+  } finally {
+    b.disabled = false; b.textContent = 'Guardar';
   }
 });
 
-form.addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const id = inputId.value;
-  const nombre = inputNombre.value;
-  const descripcion = inputDescripcion.value;
-  const precio = parseFloat(inputPrecio.value) || 0;
-  const permanente = inputPermanente.checked;
-  const frecuente = inputFrecuente.checked;
-  const nuevaImagen = inputNuevaImagen.files[0];
-  const imagenActual = imgPreview.src.includes('galeriacomercios') ? decodeURIComponent(imgPreview.src.split('/galeriacomercios/')[1]) : null;
-  let imagenFinal = imagenActual;
-
-  // Si hay imagen nueva, subirla y usarla
-  if (nuevaImagen) {
-    const nombreArchivo = `especiales/${Date.now()}_${nuevaImagen.name}`;
-    const { error: uploadError } = await supabase.storage
-      .from('galeriacomercios')
-      .upload(nombreArchivo, nuevaImagen, { upsert: true });
-    if (uploadError) return alert('Error subiendo nueva imagen');
-    imagenFinal = nombreArchivo;
+// ---------- clics ----------
+$('btnAlmuerzo').addEventListener('click', () => { tipo = 'almuerzo'; cargar(); });
+$('btnHappy').addEventListener('click', () => { tipo = 'happyhour'; cargar(); });
+$('btnNuevo').addEventListener('click', () => abrir(null));
+$('dias').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-dia]');
+  if (!b) return;
+  dia = Number(b.dataset.dia);
+  cargar();
+});
+$('frecuentes').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-frecuente]');
+  if (b) abrir(null, frecuentes[Number(b.dataset.frecuente)]);
+});
+$('listaEspeciales').addEventListener('click', async (e) => {
+  const ed = e.target.closest('[data-editar]');
+  const qu = e.target.closest('[data-quitar]');
+  if (ed) return abrir(filasDia.find((f) => String(f.id) === ed.dataset.editar));
+  if (!qu) return;
+  const fila = filasDia.find((f) => String(f.id) === qu.dataset.quitar);
+  if (!fila) return;
+  if (qu.dataset.confirmar !== '1') {
+    qu.dataset.confirmar = '1';
+    qu.className = 'h-9 rounded-[10px] bg-[#a3261b] px-2.5 text-[12px] font-semibold text-white';
+    qu.textContent = '¿Quitar?';
+    setTimeout(() => cargar(), 4000);
+    return;
   }
-
-  if (!id) {
-    // 🔹 Nuevo registro
-    const { error: insertError } = await supabase.from('especialesDia').insert({
-      idcomercio: idComercio,
-      nombre,
-      descripcion,
-      precio,
-      permanente,
-      frecuente,
-      activo: true,
-      diasemana: diaSeleccionado,
-      tipo: tipoActual,
-      imagen: imagenFinal
-    });
-
-    if (insertError) {
-      alert('Error al guardar especial');
-      console.error(insertError);
-    } else {
-      alert('Especial creado');
-      modal.classList.add('hidden');
-      await cargarEspeciales();
-    }
-  } else {
-    // 🔄 Actualización existente
-    const { error: updateError } = await supabase.from('especialesDia').update({
-      nombre,
-      descripcion,
-      precio,
-      permanente,
-      frecuente,
-      ...(imagenFinal && { imagen: imagenFinal })
-    }).eq('id', id);
-
-    if (updateError) {
-      alert('Error al guardar cambios');
-      console.error(updateError);
-    } else {
-      alert('Especial actualizado');
-      modal.classList.add('hidden');
-      await cargarEspeciales();
-    }
-  }
+  const { error } = await supabase.from('especialesDia').delete().eq('id', fila.id);
+  if (error) return toast(`No se pudo quitar: ${error.message}`, false);
+  toast('Especial quitado');
+  cargar();
 });
 
-document.addEventListener('click', async (e) => {
-  if (e.target && e.target.classList.contains('btn-eliminar-especial')) {
-    e.stopPropagation();
-    const id = e.target.dataset.id;
-
-    const confirmar = confirm('¿Deseas eliminar este especial?');
-    if (!confirmar) return;
-
-    const { data: especial } = await supabase
-      .from('especialesDia')
-      .select('imagen')
-      .eq('id', id)
-      .single();
-
-    if (especial?.imagen) {
-      await supabase.storage
-        .from('galeriacomercios')
-        .remove([especial.imagen]);
-    }
-
-    const { error: deleteError } = await supabase
-      .from('especialesDia')
-      .delete()
-      .eq('id', id);
-
-    if (deleteError) {
-      alert('Error al eliminar especial');
-      console.error(deleteError);
-    } else {
-      alert('Especial eliminado');
-      await cargarEspeciales();
-    }
-  }
-});
-
-document.addEventListener('click', async (e) => {
-  if (e.target && e.target.classList.contains('btn-editar-especial')) {
-    e.stopPropagation();
-    const id = e.target.dataset.id;
-
-    const { data: especial, error } = await supabase
-      .from('especialesDia')
-      .select('*')
-      .eq('id', id)
-      .single();
-
-    if (error) {
-      console.error('Error cargando especial:', error);
-      return alert('No se pudo cargar el especial');
-    }
-
-    diaSeleccionado = especial.diasemana;
-    abrirModal(especial);
-  }
-});
-
-document.addEventListener('change', async (e) => {
-  if (e.target.classList.contains('chk-permanente')) {
-    const id = e.target.dataset.id;
-    const permanente = e.target.checked;
-
-    const { error } = await supabase
-      .from('especialesDia')
-      .update({ permanente })
-      .eq('id', id);
-
-    if (error) {
-      console.error('Error actualizando permanente:', error);
-      alert('Error actualizando campo Permanente');
-    }
-  }
-
-  if (e.target.classList.contains('chk-frecuente')) {
-    const id = e.target.dataset.id;
-    const frecuente = e.target.checked;
-
-    const { error } = await supabase
-      .from('especialesDia')
-      .update({ frecuente })
-      .eq('id', id);
-
-    if (error) {
-      console.error('Error actualizando frecuente:', error);
-      alert('Error actualizando campo Frecuente');
-    }
-  }
-});
+(async () => {
+  pintarTipo();
+  const ok = await revisarPlan();
+  if (ok) cargar(); else mostrarEjemplo();
+})();

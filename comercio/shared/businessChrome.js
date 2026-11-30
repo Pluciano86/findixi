@@ -561,16 +561,26 @@ export async function renderBusinessChrome({
   document.body.classList.add('fx-business-shell');
   document.body.classList.toggle('fx-business-shell-no-footer', !showFooter);
 
+  // Se pinta enseguida con lo último que se vio de este negocio (si hay) y luego se refresca
+  const claveCache = `fx_biz_chrome_${Number(idComercio) || 0}_${basePath}`;
+  const pintar = (cta) => {
+    const items = buildNavItems({ idComercio, basePath, primaryCta: cta, active });
+    mountHeader({ basePath, title, showBack });
+    if (showFooter) {
+      mountFooter(items, { basePath, idComercio, comercio: cta?.comercio || null });
+    } else {
+      const host = document.getElementById('businessChromeFooter');
+      if (host) host.innerHTML = '';
+    }
+    return items;
+  };
+  let guardado = null;
+  try { guardado = JSON.parse(sessionStorage.getItem(claveCache) || 'null'); } catch { guardado = null; }
+  if (guardado) pintar(guardado);
+  else mountHeader({ basePath, title, showBack });
+
   const primaryCta = await resolvePrimaryCta({ idComercio, basePath });
-  const navItems = buildNavItems({ idComercio, basePath, primaryCta, active });
-
-  mountHeader({ basePath, title, showBack });
-  if (showFooter) {
-    mountFooter(navItems, { basePath, idComercio, comercio: primaryCta?.comercio || null });
-  } else {
-    const host = document.getElementById('businessChromeFooter');
-    if (host) host.innerHTML = '';
-  }
-
+  try { sessionStorage.setItem(claveCache, JSON.stringify(primaryCta)); } catch { /* sin almacenamiento */ }
+  const navItems = pintar(primaryCta);
   return { primaryCta, navItems };
 }

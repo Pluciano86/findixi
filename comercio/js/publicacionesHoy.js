@@ -618,15 +618,17 @@ async function validateAccessOrRedirect() {
 
   const comercioResp = await supabase
     .from('Comercios')
-    .select('id,nombre')
+    .select('id,nombre,logo')
     .eq('id', idComercio)
     .maybeSingle();
 
-  if (comercioResp.data?.nombre && subtituloComercio) {
-    subtituloComercio.textContent = `Gestiona las publicaciones de ${comercioResp.data.nombre} para Lo de Hoy.`;
+  if (comercioResp.data?.nombre) {
+    if (subtituloComercio) subtituloComercio.textContent = `Cuéntale a la gente qué hay hoy en ${comercioResp.data.nombre}.`;
+    const nom = document.getElementById('previewNegocio');
+    if (nom) nom.textContent = comercioResp.data.nombre;
+    const logo = document.getElementById('previewLogo');
+    if (logo && comercioResp.data.logo) { logo.src = comercioResp.data.logo; logo.classList.remove('hidden'); }
   }
-
-  setEstadoAcceso('Acceso validado para este comercio.');
   return true;
 }
 
@@ -1023,7 +1025,7 @@ function renderListaPublicaciones() {
       : `<img class="publicacion-media-content" src="${safeMediaUrl}" alt="Publicación" loading="lazy">`;
 
     return `
-      <article class="border border-gray-200 rounded-xl overflow-hidden bg-white">
+      <article class="border border-[#e3e9ee] rounded-2xl overflow-hidden bg-white">
         <div class="publicacion-media-frame bg-gray-100 flex items-center justify-center overflow-hidden">${mediaHtml}</div>
         <div class="p-3 space-y-2">
           <div class="flex items-center justify-between gap-2">
@@ -1061,7 +1063,7 @@ function renderListaPublicaciones() {
               <button type="button" data-action="cancel-edit" data-id="${row.id}" class="px-3 py-1.5 rounded-lg text-sm border border-gray-200 text-gray-700 hover:bg-gray-100">
                 Cancelar
               </button>
-              <button type="button" data-action="save-edit" data-id="${row.id}" class="px-3 py-1.5 rounded-lg text-sm bg-emerald-600 text-white hover:bg-emerald-700">
+              <button type="button" data-action="save-edit" data-id="${row.id}" class="px-3 py-1.5 rounded-xl text-sm bg-[#023047] text-white hover:bg-[#0b3c58]">
                 Guardar
               </button>
             </div>
@@ -1075,13 +1077,13 @@ function renderListaPublicaciones() {
               ${safeText || 'Sin texto en esta publicación.'}
             </p>
             <div class="flex items-center justify-end gap-2">
-              <button type="button" data-action="start-edit" data-id="${row.id}" class="px-3 py-1.5 rounded-lg text-sm border border-blue-100 bg-blue-50 text-blue-700 hover:bg-blue-100">
+              <button type="button" data-action="start-edit" data-id="${row.id}" class="px-3 py-1.5 rounded-xl text-sm border border-[#d6dee5] bg-white text-[#023047] hover:bg-[#f7fafc]">
                 <i class="fa-solid fa-pen mr-1"></i>
                 Editar
               </button>
-              <button type="button" data-action="delete" data-id="${row.id}" class="px-3 py-1.5 rounded-lg text-sm bg-red-50 border border-red-100 text-red-700 hover:bg-red-100">
-                <i class="fa-solid fa-trash mr-1"></i>
-                Eliminar
+              <button type="button" data-action="delete" data-id="${row.id}" class="px-3 py-1.5 rounded-xl text-sm bg-white border border-[#f0b9b3] text-[#a3261b] hover:bg-[#fff5f4]">
+                <i class="fa-solid fa-xmark mr-1"></i>
+                Quitar
               </button>
             </div>
           `}
@@ -1188,7 +1190,7 @@ async function deletePublicacion(postId) {
   const row = publicacionesActivas.find((item) => Number(item.id) === id);
   if (!row) return;
 
-  const ok = confirm('¿Eliminar esta publicación?');
+  const ok = confirm('¿Quitar esta publicación de Lo de Hoy?');
   if (!ok) return;
 
   setEstadoGuardado('Eliminando publicación...');

@@ -540,12 +540,12 @@ async function cargarComercios(user) {
     card.setAttribute('role', 'button');
     card.setAttribute('tabindex', '0');
     card.addEventListener('click', () => {
-      window.location.href = `./editarPerfilComercio.html?id=${c.id}`;
+      window.location.href = `./index.html?id=${c.id}`;
     });
     card.addEventListener('keydown', (event) => {
       if (event.key === 'Enter' || event.key === ' ') {
         event.preventDefault();
-        window.location.href = `./editarPerfilComercio.html?id=${c.id}`;
+        window.location.href = `./index.html?id=${c.id}`;
       }
     });
 
@@ -615,12 +615,12 @@ async function cargarComercios(user) {
     card.appendChild(avisoReclamo);
     card.appendChild(statsRow);
     card.appendChild(weekHint);
-    if (brandingBox) card.appendChild(brandingBox);
     comerciosLista.appendChild(card);
   });
 }
 
 // Aviso de acceso provisional (14 días para subir el Registro de Comerciante)
+window.pintarAvisosReclamo = () => pintarAvisosReclamo();
 async function pintarAvisosReclamo() {
   try {
     const { data } = await supabase.auth.getSession();
@@ -638,8 +638,8 @@ async function pintarAvisosReclamo() {
     (r.reclamos || []).forEach((rec) => {
       if (vistos.has(rec.idComercio)) return;
       vistos.add(rec.idComercio);
-      const caja = document.querySelector(`[data-reclamo-comercio="${rec.idComercio}"]`);
-      if (!caja || !['provisional', 'en_revision'].includes(rec.estado)) return;
+      if (!['provisional', 'en_revision'].includes(rec.estado)) return;
+      document.querySelectorAll(`[data-reclamo-comercio="${rec.idComercio}"]`).forEach((caja) => {
       caja.className = rec.estado === 'provisional'
         ? 'rounded-xl border border-orange-200 bg-orange-50 p-3'
         : 'rounded-xl border border-sky-200 bg-sky-50 p-3';
@@ -658,6 +658,7 @@ async function pintarAvisosReclamo() {
           <p class="mt-1 text-xs text-sky-900">Lo estamos revisando. Mientras tanto, los cambios de nombre, teléfono y dirección los hace Findixi.</p>`;
       }
       caja.addEventListener('click', (e) => e.stopPropagation());
+      });
     });
   } catch (err) {
     console.warn('[dashboard] avisos de reclamo', err?.message || err);
