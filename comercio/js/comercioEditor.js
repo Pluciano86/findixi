@@ -852,13 +852,14 @@ function pintarPlan() {
   sw($('swActivo'), actual.comercio.activo !== false);
   sw($('swPublicado'), actual.comercio.estado_listing === 'publicado');
   $('planActual').textContent = `Plan actual: ${info.plan_nombre || 'Sin plan'} (nivel ${info.plan_nivel ?? 0})${info.plan_status ? ` · ${info.plan_status}` : ''}`;
-  const visibles = catalogo.planes.filter((p) => p.activo || p.id === info.plan_id);
+  // El admin ve todos los planes, también los que los negocios todavía no pueden escoger (Plus, Premium)
+  const visibles = catalogo.planes;
   $('planOpciones').innerHTML = visibles.map((p) => {
     const actualP = p.id === info.plan_id || (!info.plan_id && Number(p.nivel) === Number(info.plan_nivel));
     const elegido = planElegido === p.id;
     return `<button type="button" data-plan="${p.id}" class="text-left rounded-xl border px-3 py-2 ${elegido ? 'border-[#fb8500] ring-2 ring-[#fb8500]/30' : actualP ? 'border-[#3ea6c4] bg-[#f4f9fb]' : 'border-slate-200'}">
       <div class="flex items-center justify-between"><span class="font-medium text-[14px] text-[#023047]">${esc(p.nombre)}</span><span class="text-[13px] text-slate-600">${Number(p.precio) ? `$${Number(p.precio).toFixed(0)}/mes` : 'Gratis'}</span></div>
-      <p class="text-[12px] text-slate-500">${esc(p.descripcion_corta || '')}${actualP ? ' <b class="text-[#1e6f86]">· Actual</b>' : ''}${p.activo ? '' : ' · no disponible para la venta'}</p></button>`;
+      <p class="text-[12px] text-slate-500">${esc(p.descripcion_corta || '')}${actualP ? ' <b class="text-[#1e6f86]">· Actual</b>' : ''}${p.activo ? '' : ' <b class="text-[#b45309]">· Solo Findixi lo puede poner (los negocios todavía no lo pueden escoger)</b>'}</p></button>`;
   }).join('');
   const verificado = info.estado_propiedad === 'verificado';
   $('infoPropiedad').innerHTML = `<span class="rounded-full px-2 py-0.5 ${verificado ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700'}"><i class="fas ${verificado ? 'fa-check' : 'fa-user-clock'} mr-1"></i>${verificado ? 'Dueño verificado' : esc(String(info.estado_propiedad || 'no_reclamado').replace(/_/g, ' '))}</span>`;
