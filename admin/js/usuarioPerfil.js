@@ -39,7 +39,7 @@ const toggleMembresiaUp = document.getElementById('toggleMembresiaUp');
 
 const PLACEHOLDER_FOTO = 'https://placehold.co/120x120?text=User';
 const PLACEHOLDER_LOGO = 'https://placehold.co/64x64?text=Logo';
-const LOGO_UP = 'https://zgjaxanqfkweslkxtayt.supabase.co/storage/v1/object/public/imagenesapp/enpr/Logo%20UP_FondoOscuro.png';
+const LOGO_UP = 'https://zgjaxanqfkweslkxtayt.supabase.co/storage/v1/object/public/imagenesapp/enpr/Logo%20UP.png';
 const PLACEHOLDER_LOGO_SMALL = 'https://placehold.co/60x60?text=Logo';
 let comerciosActivos = [];
 let comercioSeleccionado = null;
@@ -166,7 +166,7 @@ async function cargarFavoritos() {
     const items = favCom?.map(f => f.Comercios).filter(Boolean) || [];
     favComerciosEl.innerHTML = items.length
       ? items.map(renderFavoritoCard).join('')
-      : '<p class="text-sm text-white/60">Sin favoritos</p>';
+      : '<p class="text-sm text-slate-400">Sin favoritos</p>';
   }
 
   // Playas favoritas
@@ -181,7 +181,7 @@ async function cargarFavoritos() {
     const items = favPlayas?.map(f => f.Playas).filter(Boolean) || [];
     favPlayasEl.innerHTML = items.length
       ? items.map(renderFavoritoCard).join('')
-      : '<p class="text-sm text-white/60">Sin favoritos</p>';
+      : '<p class="text-sm text-slate-400">Sin favoritos</p>';
   }
 
   // Lugares favoritos
@@ -196,7 +196,7 @@ async function cargarFavoritos() {
     const items = favLug?.map(f => f.Lugares).filter(Boolean) || [];
     favLugaresEl.innerHTML = items.length
       ? items.map(renderFavoritoCard).join('')
-      : '<p class="text-sm text-white/60">Sin favoritos</p>';
+      : '<p class="text-sm text-slate-400">Sin favoritos</p>';
   }
 }
 
@@ -209,11 +209,11 @@ function renderFavoritoCard(item = {}) {
         : `https://zgjaxanqfkweslkxtayt.supabase.co/storage/v1/object/public/galeriacomercios/${item.logo}`)
     : PLACEHOLDER_LOGO_SMALL;
   return `
-    <div class="flex items-center gap-3 p-3 rounded-xl bg-white/10 border border-white/10">
-      <img src="${logo}" alt="${nombre}" class="w-12 h-12 rounded-full object-cover border border-white/10 bg-white">
+    <div class="flex items-center gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200">
+      <img src="${logo}" alt="${nombre}" class="w-12 h-12 rounded-full object-cover border border-slate-200 bg-white">
       <div class="flex-1">
-        <p class="text-sm font-semibold text-white">${nombre}</p>
-        ${muni ? `<p class="text-xs text-white/70">${muni}</p>` : ''}
+        <p class="text-sm font-semibold text-[#023047]">${nombre}</p>
+        ${muni ? `<p class="text-xs text-slate-500">${muni}</p>` : ''}
       </div>
     </div>
   `;
@@ -221,7 +221,7 @@ function renderFavoritoCard(item = {}) {
 
 function crearItemComercio(comercio) {
   const li = document.createElement('div');
-  li.className = 'flex items-center justify-between gap-4 px-4 py-3 rounded-xl bg-white/10 border border-white/10 shadow-sm';
+  li.className = 'flex items-center justify-between gap-4 px-4 py-3 rounded-xl bg-slate-50 border border-slate-200';
 
   const left = document.createElement('div');
   left.className = 'flex items-center gap-3';
@@ -233,10 +233,10 @@ function crearItemComercio(comercio) {
         : `https://zgjaxanqfkweslkxtayt.supabase.co/storage/v1/object/public/galeriacomercios/${comercio.logo}`)
     : PLACEHOLDER_LOGO;
   logo.alt = comercio.nombre || 'Logo';
-  logo.className = 'w-12 h-12 rounded object-cover border border-white/10 bg-white';
+  logo.className = 'w-12 h-12 rounded object-cover border border-slate-200 bg-white';
 
   const nombre = document.createElement('p');
-  nombre.className = 'text-sm font-semibold text-white';
+  nombre.className = 'text-sm font-semibold text-[#023047]';
   nombre.textContent = comercio.nombre || 'Comercio';
 
   left.appendChild(logo);
@@ -244,8 +244,8 @@ function crearItemComercio(comercio) {
 
   const btn = document.createElement('button');
   btn.type = 'button';
-  btn.className = 'text-red-300 text-sm hover:text-red-200 underline';
-  btn.textContent = 'Eliminar';
+  btn.className = 'text-slate-500 text-sm hover:text-red-600 underline';
+  btn.textContent = 'Quitar acceso';
   btn.onclick = () => eliminarAsignacion(comercio.id);
 
   li.appendChild(left);
@@ -254,7 +254,7 @@ function crearItemComercio(comercio) {
 }
 
 async function eliminarAsignacion(idComercio) {
-  const confirmar = confirm('¿Seguro que quieres eliminar esta asignación?');
+  const confirmar = confirm('¿Quitarle a este usuario el acceso a este comercio? El comercio no se borra.');
   if (!confirmar) return;
   const { error } = await supabase
     .from('UsuarioComercios')

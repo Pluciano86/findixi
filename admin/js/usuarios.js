@@ -1,7 +1,6 @@
 import { supabase } from '../shared/supabaseClient.js';
 import { resolvePath } from '../shared/pathResolver.js';
 
-const tablaUsuarios = document.getElementById('tabla-usuarios');
 const tablaMobile = document.getElementById('tabla-mobile');
 const filtroNombre = document.getElementById('search-nombre');
 const filtroMunicipio = document.getElementById('search-municipio');
@@ -149,7 +148,7 @@ function obtenerBadges(usuario) {
     return [{
       tipo: 'admin-app',
       texto: rol.texto,
-      clase: 'bg-[#ffb703]/25 text-[#ffb703] border border-[#ffb703]/60'
+      clase: 'bg-amber-100 text-amber-800'
     }];
   }
 
@@ -157,14 +156,14 @@ function obtenerBadges(usuario) {
     return [{
       tipo: 'rol-comercio',
       texto: rol.texto,
-      clase: 'bg-cyan-500/15 text-cyan-100 border border-cyan-400/40'
+      clase: 'bg-sky-100 text-sky-800'
     }];
   }
 
   return [{
     tipo: 'regular',
     texto: 'regular',
-    clase: 'bg-white/10 text-gray-200 border border-white/20'
+    clase: 'bg-slate-100 text-slate-600'
   }];
 }
 
@@ -186,111 +185,31 @@ function renderizarBadgesCorner(badges) {
     .join('');
 }
 
-function crearFila(usuario) {
-  const fila = document.createElement('tr');
-  const adminApp = esAdminApp(usuario);
-  fila.className = adminApp
-    ? 'bg-[#ffb703]/10 hover:bg-[#ffb703]/15'
-    : 'hover:bg-white/5';
-
-  const foto = usuario.imagen || PLACEHOLDER_FOTO;
-  const nombreCompleto = `${usuario.nombre || ''} ${usuario.apellido || ''}`.trim() || 'Sin nombre';
-
-  const perfilUrl = resolvePath(`usuarioPerfil.html?id=${usuario.id}`);
-  const editarUrl = resolvePath(`usuarioPerfil.html?id=${usuario.id}&edit=1`);
-
-  const badgesHtml = renderizarBadges(obtenerBadges(usuario));
-
-  fila.innerHTML = `
-    <td class="px-4 py-3">
-      <img src="${foto}" alt="Foto" class="avatar-circle border border-white/15" />
-    </td>
-    <td class="px-4 py-3 font-medium ${adminApp ? 'text-[#ffb703]' : 'text-white'}">${nombreCompleto}</td>
-    <td class="px-4 py-3 text-gray-200">${usuario.municipio || '—'}</td>
-    <td class="px-4 py-3 text-gray-200">${usuario.email || '—'}</td>
-    <td class="px-4 py-3">
-      <div class="flex flex-wrap gap-1">${badgesHtml}</div>
-    </td>
-    <td class="px-4 py-3 text-gray-300">${formatearFecha(usuario.creado_en)}</td>
-    <td class="px-4 py-3 text-center">
-      <div class="flex items-center justify-center gap-2">
-        <a href="${perfilUrl}" class="inline-flex items-center gap-2 px-3 py-1.5 text-sm bg-cyan-500 hover:bg-cyan-600 text-white rounded">
-          <i class="fas fa-eye"></i>
-          Ver
-        </a>
-        <a href="${editarUrl}" class="inline-flex items-center gap-2 px-3 py-1.5 text-sm bg-amber-500 hover:bg-amber-600 text-white rounded">
-          <i class="fas fa-pen"></i>
-          Editar
-        </a>
-        <button data-id="${usuario.id}" data-nombre="${nombreCompleto}" class="btn-eliminar inline-flex items-center gap-2 px-3 py-1.5 text-sm bg-red-500 hover:bg-red-600 text-white rounded">
-          <i class="fas fa-trash"></i>
-          Eliminar
-        </button>
-      </div>
-    </td>
-  `;
-
-  return fila;
-}
-
 function crearTarjeta(usuario) {
-  const tarjeta = document.createElement('div');
-  const adminApp = esAdminApp(usuario);
-  tarjeta.className = adminApp
-    ? 'relative bg-[#ffb703]/10 backdrop-blur-xl border border-[#ffb703]/35 text-white rounded-2xl shadow p-4 flex items-center gap-4'
-    : 'relative bg-white/5 backdrop-blur-xl border border-white/10 text-white rounded-2xl shadow p-4 flex items-center gap-4';
-
-  const badgesData = obtenerBadges(usuario);
-  const badgesCorner = renderizarBadgesCorner(badgesData);
-  const foto = usuario.imagen || PLACEHOLDER_FOTO;
+  const esc = (v) => String(v ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const tarjeta = document.createElement('a');
+  tarjeta.href = resolvePath(`usuarioPerfil.html?id=${usuario.id}`);
+  tarjeta.className = 'flex gap-3 items-center rounded-2xl bg-white border border-slate-200 p-2.5 shadow-sm hover:border-[#3ea6c4]';
   const nombreCompleto = `${usuario.nombre || ''} ${usuario.apellido || ''}`.trim() || 'Sin nombre';
-
-  const perfilUrl = resolvePath(`usuarioPerfil.html?id=${usuario.id}`);
-  const editarUrl = resolvePath(`usuarioPerfil.html?id=${usuario.id}&edit=1`);
-
+  const comercios = (usuario.comercios || []).map((c) => c.nombre).filter(Boolean);
+  const detalle = [usuario.municipio && usuario.municipio !== '—' ? usuario.municipio : '', `desde ${formatearFecha(usuario.creado_en)}`].filter(Boolean).join(' · ');
   tarjeta.innerHTML = `
-    <div class="absolute top-2 right-2 flex gap-2">${badgesCorner}</div>
-    <img src="${foto}" alt="Foto" class="avatar-circle-lg border border-white/10" />
-    <div class="flex-1">
-      <h3 class="text-lg font-semibold ${adminApp ? 'text-[#ffb703]' : 'text-white'}">${nombreCompleto}</h3>
-      <p class="text-sm text-gray-300">${usuario.municipio || '—'}</p>
-      <p class="text-sm text-gray-300">${usuario.email || '—'}</p>
-      <p class="text-sm text-gray-300 mt-1">${formatearFecha(usuario.creado_en)}</p>
-      <div class="flex gap-2 mt-3 flex-wrap">
-        <a href="${perfilUrl}" class="inline-flex items-center gap-2 px-3 py-1.5 text-sm bg-cyan-500 hover:bg-cyan-600 text-white rounded">
-          <i class="fas fa-eye"></i>
-          Ver
-        </a>
-        <a href="${editarUrl}" class="inline-flex items-center gap-2 px-3 py-1.5 text-sm bg-amber-500 hover:bg-amber-600 text-white rounded">
-          <i class="fas fa-pen"></i>
-          Editar
-        </a>
-        <button data-id="${usuario.id}" data-nombre="${nombreCompleto}" class="btn-eliminar inline-flex items-center gap-2 px-3 py-1.5 text-sm bg-red-500 hover:bg-red-600 text-white rounded">
-          <i class="fas fa-trash"></i>
-          Eliminar
-        </button>
-      </div>
+    <img src="${esc(usuario.imagen || PLACEHOLDER_FOTO)}" alt="" loading="lazy" onerror="this.onerror=null;this.src='${PLACEHOLDER_FOTO}'" class="avatar-circle-lg bg-slate-100">
+    <div class="min-w-0 flex-1">
+      <p class="text-[15px] font-semibold text-[#023047] truncate">${esc(nombreCompleto)}</p>
+      <p class="text-[12px] text-slate-500 truncate">${esc(usuario.email || 'Sin email')}</p>
+      <p class="text-[12px] text-slate-400 truncate">${esc(detalle)}</p>
+      <div class="mt-1 flex flex-wrap gap-1 text-[11px] font-medium">${obtenerBadges(usuario).map((b) => `<span class="rounded-full px-2 py-0.5 ${b.clase}">${esc(b.texto)}</span>`).join('')}${comercios.length ? `<span class="rounded-full px-2 py-0.5 bg-slate-50 text-slate-600 truncate max-w-[200px]"><i class="fas fa-store mr-1"></i>${esc(comercios.length > 1 ? `${comercios[0]} +${comercios.length - 1}` : comercios[0])}</span>` : ''}</div>
     </div>
-  `;
-
+    <i class="fas fa-chevron-right text-slate-300 text-[13px]"></i>`;
   return tarjeta;
 }
 
 function mostrarError(mensaje) {
-  tablaUsuarios.innerHTML = `<tr><td colspan="7" class="px-4 py-6 text-center text-red-500">${mensaje}</td></tr>`;
   tablaMobile.innerHTML = `<p class="text-red-500 text-center">${mensaje}</p>`;
 }
 
-async function eliminarUsuario(id, nombre = '') {
-  const confirmar = confirm(`¿Eliminar al usuario ${nombre || id}?`);
-  if (!confirmar) return;
-  const { error } = await supabase.from('usuarios').delete().eq('id', id);
-  if (error) {
-    alert('No se pudo eliminar el usuario');
-    return;
-  }
-  await cargarUsuarios();
-}
+// Los usuarios no se borran desde aquí (regla: nunca borrar datos).
 
 function ordenarUsuariosParaVista(lista = []) {
   return [...lista].sort((a, b) => {
@@ -306,29 +225,20 @@ function ordenarUsuariosParaVista(lista = []) {
 
 function renderizarUsuarios(lista) {
   if (!lista.length) {
-    tablaUsuarios.innerHTML = '<tr><td colspan="7" class="px-4 py-6 text-center text-gray-500">No se encontraron usuarios</td></tr>';
-    tablaMobile.innerHTML = '<p class="text-gray-500 text-center">No se encontraron usuarios</p>';
+    tablaMobile.innerHTML = '<p class="text-center text-[14px] text-slate-500 py-10">No hay usuarios con estos filtros.</p>';
+    pintarFiltros();
     return;
   }
 
   const listaOrdenada = ordenarUsuariosParaVista(lista);
 
-  tablaUsuarios.innerHTML = '';
   tablaMobile.innerHTML = '';
 
   listaOrdenada.forEach(usuario => {
-    tablaUsuarios.appendChild(crearFila(usuario));
     tablaMobile.appendChild(crearTarjeta(usuario));
   });
 
-  // Bind eliminar botones
-  document.querySelectorAll('.btn-eliminar').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const id = btn.getAttribute('data-id');
-      const nombre = btn.getAttribute('data-nombre');
-      eliminarUsuario(id, nombre);
-    });
-  });
+  pintarFiltros();
 }
 
 function aplicarFiltros() {
@@ -353,6 +263,27 @@ function aplicarFiltros() {
 
   renderizarUsuarios(filtrados);
 }
+
+const TIPOS = [['', 'Todos'], ['admins-app', 'Admins de Findixi'], ['con-comercio', 'Con comercio'], ['regulares', 'Regulares']];
+function cumpleTipo(usuario, tipo) {
+  if (tipo === 'regulares') return !esAdminApp(usuario) && obtenerRolesComercio(usuario).length === 0;
+  if (tipo === 'admins-app') return esAdminApp(usuario);
+  if (tipo === 'con-comercio') return obtenerRolesComercio(usuario).length > 0;
+  return true;
+}
+function pintarFiltros() {
+  const cont = document.getElementById('filtros');
+  if (!cont) return;
+  cont.innerHTML = TIPOS.map(([v, t]) => `<button type="button" class="filtro" data-tipo="${v}" aria-pressed="${(filtroTipo?.value || '') === v}">${t}<small>${usuariosOriginales.filter((u) => cumpleTipo(u, v)).length}</small></button>`).join('');
+  const r = document.getElementById('resumen');
+  if (r) r.textContent = `${usuariosOriginales.length} usuarios · ${usuariosOriginales.filter((u) => cumpleTipo(u, 'con-comercio')).length} con comercio`;
+}
+document.getElementById('filtros')?.addEventListener('click', (ev) => {
+  const b = ev.target.closest('[data-tipo]');
+  if (!b || !filtroTipo) return;
+  filtroTipo.value = b.dataset.tipo;
+  aplicarFiltros();
+});
 
 function inicializarFiltros() {
   [filtroNombre, filtroMunicipio, filtroTipo].forEach(control => {
