@@ -331,7 +331,7 @@ function renderBanners(lista) {
       <td class="px-4 py-3 text-center space-x-2">
         <button data-accion="editar" data-id="${banner.id}" class="text-blue-600 hover:text-blue-800">Editar</button>
         <button data-accion="toggle" data-id="${banner.id}" class="text-yellow-600 hover:text-yellow-800">${banner.activo ? 'Desactivar' : 'Activar'}</button>
-        <button data-accion="eliminar" data-id="${banner.id}" class="text-red-600 hover:text-red-800">Eliminar</button>
+        <button data-accion="eliminar" data-id="${banner.id}" class="text-gray-600 hover:text-gray-800">Desactivar</button>
       </td>
     `;
     tablaBanners.appendChild(fila);
@@ -356,7 +356,7 @@ function renderBanners(lista) {
         <footer class="flex flex-wrap gap-3 text-sm pt-2 border-t border-gray-100 mt-2">
           <button data-accion="editar" data-id="${banner.id}" class="text-blue-600 hover:text-blue-800">Editar</button>
           <button data-accion="toggle" data-id="${banner.id}" class="text-yellow-600 hover:text-yellow-800">${banner.activo ? 'Desactivar' : 'Activar'}</button>
-          <button data-accion="eliminar" data-id="${banner.id}" class="text-red-600 hover:text-red-800">Eliminar</button>
+          <button data-accion="eliminar" data-id="${banner.id}" class="text-gray-600 hover:text-gray-800">Desactivar</button>
         </footer>
       </div>
     `;
@@ -447,21 +447,22 @@ async function handleToggle(id) {
   }
 }
 
+// Nunca se borra: se desactiva (deja de verse en la app).
 async function handleEliminar(id) {
-  if (!confirm('¿Eliminar este banner? Esta acción no se puede deshacer.')) return;
+  if (!confirm('¿Desactivar este banner? Dejará de verse en la app, pero no se borra.')) return;
 
   if (typeof mostrarLoader === 'function') await mostrarLoader();
   try {
     const { error } = await supabase
       .from('banners')
-      .delete()
+      .update({ activo: false })
       .eq('id', id);
 
     if (error) throw error;
     await cargarBanners();
   } catch (error) {
-    console.error('Error eliminando banner:', error);
-    alert('No se pudo eliminar el banner.');
+    console.error('Error desactivando banner:', error);
+    alert('No se pudo desactivar el banner.');
   } finally {
     if (typeof ocultarLoader === 'function') await ocultarLoader();
   }

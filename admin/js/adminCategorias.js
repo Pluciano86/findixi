@@ -236,7 +236,7 @@ function renderTabla() {
               <button data-action="up" data-id="${cat.id}" class="px-2 py-1 rounded bg-gray-100 text-gray-700 hover:bg-gray-200 text-xs" title="Mover arriba">↑</button>
               <button data-action="down" data-id="${cat.id}" class="px-2 py-1 rounded bg-gray-100 text-gray-700 hover:bg-gray-200 text-xs" title="Mover abajo">↓</button>
               <button data-action="edit" data-id="${cat.id}" class="px-2 py-1 rounded bg-amber-100 text-amber-700 hover:bg-amber-200 text-xs">Editar</button>
-              <button data-action="delete" data-id="${cat.id}" class="px-2 py-1 rounded bg-red-100 text-red-700 hover:bg-red-200 text-xs">Eliminar</button>
+
             </div>
           </td>
         </tr>
@@ -545,25 +545,12 @@ async function handleSave(event) {
   }
 }
 
+// Las categorías no se borran (muchos comercios y subcategorías dependen de ellas).
+// Para esconder una, se hará con un switch de "Activa" en el rediseño del admin.
 async function handleDelete(id) {
   const categoria = categorias.find((row) => Number(row.id) === Number(id));
   const label = categoria?.nombre_es || categoria?.nombre || `ID ${id}`;
-  const confirmar = window.confirm(`¿Eliminar la categoría "${label}"?`);
-  if (!confirmar) return;
-
-  try {
-    const { error } = await supabase.from('Categorias').delete().eq('id', id);
-    if (error) throw error;
-
-    setFeedback('Categoría eliminada.', 'success');
-    if (Number(categoriaIdInput.value) === Number(id)) {
-      clearForm();
-    }
-    await cargarCategorias();
-  } catch (error) {
-    console.error('Error eliminando categoría:', error);
-    setFeedback(`No se pudo eliminar la categoría: ${error?.message || 'error desconocido'}`, 'error');
-  }
+  setFeedback(`Las categorías no se borran ("${label}"). Si necesitas esconderla, se hará con la opción de desactivar.`, 'error');
 }
 
 async function guardarOrdenActual(orderedIds) {

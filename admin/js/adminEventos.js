@@ -479,27 +479,25 @@ async function limpiarEventosExpirados() {
   });
 
   // Filtra los eventos cuya última fecha ya pasó
-  const eventosAEliminar = Array.from(ultimaFechaPorEvento.entries())
+  const eventosExpirados = Array.from(ultimaFechaPorEvento.entries())
     .filter(([, fechaFinal]) => fechaFinal < hoyISO)
     .map(([id]) => id);
 
-  if (eventosAEliminar.length === 0) return;
+  if (eventosExpirados.length === 0) return;
 
   try {
-    // Elimina los eventos principales (cascada a sedes y fechas)
+    // Nunca se borran: los eventos que ya pasaron solo se marcan como inactivos (se guarda el historial)
     const { error: errorEventos } = await supabase
       .from('eventos')
-      .delete()
-      .in('id', eventosAEliminar);
+      .update({ activo: false })
+      .in('id', eventosExpirados)
+      .eq('activo', true);
 
     if (errorEventos) {
-      console.error('❌ Error eliminando eventos expirados:', errorEventos);
-    } else {
-      console.log(`🗑️ ${eventosAEliminar.length} eventos expirados eliminados correctamente`);
+      console.error('❌ Error desactivando eventos expirados:', errorEventos);
     }
-
   } catch (err) {
-    console.error('💥 Error inesperado al limpiar eventos expirados:', err);
+    console.error('💥 Error inesperado al desactivar eventos expirados:', err);
   }
 }
 
@@ -640,7 +638,7 @@ function renderEventos(lista) {
       <td class="px-4 py-3 text-center space-x-2">
         <button data-accion="editar" data-id="${evento.id}" class="text-blue-600 hover:text-blue-800">Editar</button>
         <button data-accion="toggle" data-id="${evento.id}" class="text-yellow-600 hover:text-yellow-800">${evento.activo ? 'Desactivar' : 'Activar'}</button>
-        <button data-accion="eliminar" data-id="${evento.id}" class="text-red-600 hover:text-red-800">Eliminar</button>
+        <button data-accion="eliminar" data-id="${evento.id}" class="text-gray-600 hover:text-gray-800">Desactivar</button>
       </td>
     `;
     tablaEventos.appendChild(fila);
@@ -668,7 +666,7 @@ function renderEventos(lista) {
       <footer class="flex flex-wrap gap-3 text-sm pt-3 border-t border-gray-100 mt-3">
         <button data-accion="editar" data-id="${evento.id}" class="text-blue-600 hover:text-blue-800">Editar</button>
         <button data-accion="toggle" data-id="${evento.id}" class="text-yellow-600 hover:text-yellow-800">${evento.activo ? 'Desactivar' : 'Activar'}</button>
-        <button data-accion="eliminar" data-id="${evento.id}" class="text-red-600 hover:text-red-800">Eliminar</button>
+        <button data-accion="eliminar" data-id="${evento.id}" class="text-gray-600 hover:text-gray-800">Desactivar</button>
       </footer>
     `;
     listaEventosMobile.appendChild(card);
@@ -1038,19 +1036,21 @@ async function toggleActivo(id) {
   }
 }
 
+// Nunca se borra: se desactiva (deja de verse en la app) y se puede volver a activar.
 async function eliminarEvento(id) {
-  if (!confirm('¿Eliminar este evento y todas sus fechas asociadas?')) return;
+  if (!confirm('¿Desactivar este evento? Dejará de verse en la app, pero no se borra.')) return;
 
   if (typeof mostrarLoader === 'function') await mostrarLoader();
   try {
-    const { error } = await supabase.from('eventos').delete().eq('id', id);
+    const { error } = await supabase.from('eventos').update({ activo: false }).eq('id', id);
     if (error) throw error;
 
-    eventos = eventos.filter((item) => item.id !== id);
+    const ev = eventos.find((item) => item.id === id);
+    if (ev) ev.activo = false;
     aplicarFiltros();
   } catch (error) {
-    console.error('No se pudo eliminar el evento:', error);
-    alert('Ocurrió un error al eliminar el evento.');
+    console.error('No se pudo desactivar el evento:', error);
+    alert('Ocurrió un error al desactivar el evento.');
   } finally {
     if (typeof ocultarLoader === 'function') await ocultarLoader();
   }

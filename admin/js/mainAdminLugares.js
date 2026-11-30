@@ -95,7 +95,7 @@ function aplicarFiltros() {
       <td class="px-4 py-3">
         <img src="${imagen}" alt="Imagen de ${lugar.nombre}" class="w-16 h-16 object-cover rounded-lg border" />
       </td>
-      <td class="px-4 py-3 font-semibold text-gray-800">${lugar.nombre}</td>
+      <td class="px-4 py-3 font-semibold text-gray-800">${lugar.nombre}${lugar.activo === false ? ' <span class="ml-1 text-[11px] font-semibold bg-gray-200 text-gray-600 rounded-full px-2 py-0.5">Inactivo</span>' : ''}</td>
       <td class="px-4 py-3 text-sm text-gray-600">${municipio}</td>
       <td class="px-4 py-3 text-sm text-gray-600">${categoriasTexto}</td>
       <td class="px-4 py-3">
@@ -103,8 +103,8 @@ function aplicarFiltros() {
           <button class="text-orange-500 hover:text-orange-600 transition btn-editar" data-id="${lugar.id}" title="Editar">
             <i class="fas fa-edit"></i>
           </button>
-          <button class="text-red-500 hover:text-red-600 transition btn-eliminar" data-id="${lugar.id}" title="Eliminar">
-            <i class="fas fa-trash-alt"></i>
+          <button class="${lugar.activo === false ? 'text-green-600' : 'text-gray-500'} transition btn-eliminar" data-id="${lugar.id}" title="${lugar.activo === false ? 'Activar' : 'Desactivar'}">
+            <i class="fas ${lugar.activo === false ? 'fa-eye' : 'fa-eye-slash'}"></i>
           </button>
         </div>
       </td>
@@ -116,15 +116,15 @@ function aplicarFiltros() {
     card.innerHTML = `
       <img src="${imagen}" alt="Imagen de ${lugar.nombre}" class="w-24 h-24 object-cover rounded-lg border" />
       <div class="flex-1">
-        <div class="text-lg font-semibold text-gray-800">${lugar.nombre}</div>
+        <div class="text-lg font-semibold text-gray-800">${lugar.nombre}${lugar.activo === false ? ' <span class="ml-1 align-middle text-[11px] font-semibold bg-gray-200 text-gray-600 rounded-full px-2 py-0.5">Inactivo</span>' : ''}</div>
         <div class="text-sm text-gray-600">Municipio: <strong>${municipio}</strong></div>
         <div class="text-sm text-gray-600">Categorías: <strong>${categoriasTexto}</strong></div>
         <div class="flex gap-4 mt-3">
           <button class="text-orange-500 hover:text-orange-600 transition btn-editar flex items-center gap-1" data-id="${lugar.id}">
             <i class="fas fa-edit"></i><span>Editar</span>
           </button>
-          <button class="text-red-500 hover:text-red-600 transition btn-eliminar flex items-center gap-1" data-id="${lugar.id}">
-            <i class="fas fa-trash-alt"></i><span>Eliminar</span>
+          <button class="${lugar.activo === false ? 'text-green-600' : 'text-gray-500'} transition btn-eliminar flex items-center gap-1" data-id="${lugar.id}">
+            <i class="fas ${lugar.activo === false ? 'fa-eye' : 'fa-eye-slash'}"></i><span>${lugar.activo === false ? 'Activar' : 'Desactivar'}</span>
           </button>
         </div>
       </div>
@@ -153,23 +153,25 @@ function irAEditar(id) {
   window.location.href = url;
 }
 
+// Nunca se borra: se desactiva (deja de verse en la app) y se puede volver a activar.
 async function eliminarLugar(id) {
   const lugar = todosLosLugares.find((l) => String(l.id) === String(id));
   const nombre = lugar?.nombre || 'este lugar';
-  if (!window.confirm(`¿Deseas eliminar ${nombre}?`)) return;
+  const activar = lugar?.activo === false;
+  if (!window.confirm(activar ? `¿Activar ${nombre}? Volverá a verse en la app.` : `¿Desactivar ${nombre}? Dejará de verse en la app, pero no se borra.`)) return;
 
   const { error } = await supabase
     .from('LugaresTuristicos')
-    .delete()
+    .update({ activo: activar })
     .eq('id', id);
 
   if (error) {
-    console.error('Error eliminando lugar:', error);
-    alert('Hubo un problema eliminando el lugar.');
+    console.error('Error cambiando el estado del lugar:', error);
+    alert('Hubo un problema cambiando el estado del lugar.');
     return;
   }
 
-  todosLosLugares = todosLosLugares.filter((l) => String(l.id) !== String(id));
+  if (lugar) lugar.activo = activar;
   aplicarFiltros();
 }
 
@@ -236,6 +238,7 @@ async function cargarLugares() {
       nombre,
       municipio,
       imagen,
+      activo,
       lugarCategoria:lugarCategoria (
         idCategoria,
         categoria:categoriaLugares (

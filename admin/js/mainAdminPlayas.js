@@ -105,7 +105,7 @@ function aplicarFiltros() {
       <td class="px-4 py-3">
         <img src="${imagen}" alt="Imagen de ${safeNombre}" class="w-16 h-16 object-cover rounded-lg border" />
       </td>
-      <td class="px-4 py-3 font-semibold text-gray-800">${safeNombre}</td>
+      <td class="px-4 py-3 font-semibold text-gray-800">${safeNombre}${playa.activo === false ? ' <span class="ml-1 text-[11px] font-semibold bg-gray-200 text-gray-600 rounded-full px-2 py-0.5">Inactiva</span>' : ''}</td>
       <td class="px-4 py-3 text-sm text-gray-600">
         <div class="font-medium">${municipio}</div>
         <div class="text-xs text-gray-500">${costa}</div>
@@ -115,8 +115,8 @@ function aplicarFiltros() {
           <button class="text-orange-500 hover:text-orange-600 transition btn-editar" data-id="${playa.id}" title="Editar">
             <i class="fas fa-edit"></i>
           </button>
-          <button class="text-red-500 hover:text-red-600 transition btn-eliminar" data-id="${playa.id}" title="Eliminar">
-            <i class="fas fa-trash-alt"></i>
+          <button class="${playa.activo === false ? 'text-green-600' : 'text-gray-500'} transition btn-eliminar" data-id="${playa.id}" title="${playa.activo === false ? 'Activar' : 'Desactivar'}">
+            <i class="fas ${playa.activo === false ? 'fa-eye' : 'fa-eye-slash'}"></i>
           </button>
         </div>
       </td>
@@ -128,7 +128,7 @@ function aplicarFiltros() {
     card.innerHTML = `
       <img src="${imagen}" alt="Imagen de ${safeNombre}" class="w-24 h-24 object-cover rounded-lg border" />
       <div class="flex-1">
-        <div class="text-lg font-semibold text-gray-800">${safeNombre}</div>
+        <div class="text-lg font-semibold text-gray-800">${safeNombre}${playa.activo === false ? ' <span class="ml-1 align-middle text-[11px] font-semibold bg-gray-200 text-gray-600 rounded-full px-2 py-0.5">Inactiva</span>' : ''}</div>
         <div class="text-sm text-gray-600">Municipio: <strong>${municipio}</strong></div>
         <div class="text-sm text-gray-600">Costa: <strong>${costa}</strong></div>
         <div class="text-xs text-gray-500 mt-1">Creada: ${fecha}</div>
@@ -137,9 +137,9 @@ function aplicarFiltros() {
             <i class="fas fa-edit"></i>
             <span>Editar</span>
           </button>
-          <button class="text-red-500 hover:text-red-600 transition btn-eliminar flex items-center gap-1" data-id="${playa.id}">
-            <i class="fas fa-trash-alt"></i>
-            <span>Eliminar</span>
+          <button class="${playa.activo === false ? 'text-green-600' : 'text-gray-500'} transition btn-eliminar flex items-center gap-1" data-id="${playa.id}">
+            <i class="fas ${playa.activo === false ? 'fa-eye' : 'fa-eye-slash'}"></i>
+            <span>${playa.activo === false ? 'Activar' : 'Desactivar'}</span>
           </button>
         </div>
       </div>
@@ -168,27 +168,25 @@ function irAEditar(id) {
   window.location.href = url;
 }
 
+// Nunca se borra: se desactiva (deja de verse en la app) y se puede volver a activar.
 async function eliminarPlaya(id) {
   const playa = todasLasPlayas.find((p) => String(p.id) === String(id));
   const nombre = playa?.nombre || 'esta playa';
-
-  if (!window.confirm(`¿Deseas eliminar ${nombre}?`)) {
-    return;
-  }
+  const activar = playa?.activo === false;
+  if (!window.confirm(activar ? `¿Activar ${nombre}? Volverá a verse en la app.` : `¿Desactivar ${nombre}? Dejará de verse en la app, pero no se borra.`)) return;
 
   const { error } = await supabase
     .from('playas')
-    .delete()
+    .update({ activo: activar })
     .eq('id', id);
 
   if (error) {
-    console.error('Error eliminando playa:', error);
-    alert('Hubo un problema eliminando la playa.');
+    console.error('Error cambiando el estado de la playa:', error);
+    alert('Hubo un problema cambiando el estado de la playa.');
     return;
   }
 
-  todasLasPlayas = todasLasPlayas.filter((p) => String(p.id) !== String(id));
-  actualizarFiltrosDisponibles();
+  if (playa) playa.activo = activar;
   aplicarFiltros();
 }
 
@@ -224,7 +222,7 @@ function actualizarFiltrosDisponibles() {
 async function cargarPlayas() {
   const { data, error } = await supabase
     .from('playas')
-    .select('id, nombre, municipio, costa, imagen, created_at');
+    .select('id, nombre, municipio, costa, imagen, created_at, activo');
 
   if (error) {
     console.error('Error cargando playas:', error);

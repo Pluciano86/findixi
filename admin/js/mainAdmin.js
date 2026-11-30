@@ -647,7 +647,7 @@ export function filtrarYMostrarComercios() {
       <td class="px-4 py-2 text-xs">${new Date(c.created_at).toLocaleDateString()}</td>
       <td class="px-4 py-2 text-center">
         <button class="text-orange-500 btn-editar" data-id="${c.id}"><i class="fas fa-edit"></i></button>
-        <button class="text-red-500 ml-2 btn-eliminar" data-id="${c.id}"><i class="fas fa-trash-alt"></i></button>
+        <button class="text-gray-500 ml-2 btn-eliminar" data-id="${c.id}" title="Desactivar"><i class="fas fa-eye-slash"></i></button>
       </td>
     `;
     tabla.appendChild(fila);
@@ -677,7 +677,7 @@ export function filtrarYMostrarComercios() {
             <input type="checkbox" class="toggle-activo" data-id="${c.id}" ${activoVisual ? 'checked' : ''}>
             <span class="mt-1">Activo</span>
           </label>
-          <button class="text-red-500 btn-eliminar" data-id="${c.id}"><i class="fas fa-times-circle"></i></button>
+          <button class="text-gray-500 btn-eliminar" data-id="${c.id}" title="Desactivar"><i class="fas fa-eye-slash"></i></button>
         </div>
       </div>
       <div class="plan-card" data-id="${c.id}"></div>
@@ -696,88 +696,32 @@ export function filtrarYMostrarComercios() {
     });
   });
 
+  // Nunca se borra un comercio: se desactiva (deja de verse en la app) y se puede volver a activar.
   document.querySelectorAll('.btn-eliminar').forEach(btn => {
     btn.addEventListener('click', async (e) => {
-      const btnEliminar = e.currentTarget;
-      const id = btnEliminar.dataset.id;
+      const boton = e.currentTarget;
+      const id = boton.dataset.id;
+      const comercio = todosLosComercios.find(c => String(c.id) === String(id));
+      if (comercio && comercio.activo === false) {
+        alert('Este comercio ya está desactivado. Para activarlo usa el switch de "Activo".');
+        return;
+      }
+      if (!confirm('¿Desactivar este comercio?\n\nDejará de verse en la app, pero no se borra nada y lo puedes volver a activar.')) return;
 
-      const confirmado = confirm('¿Eliminar comercio?\n\nEsta acción eliminará el comercio y toda su información relacionada. ¿Deseas continuar?');
-      if (!confirmado) return;
-
-      console.log('Eliminando comercio:', id);
-      const iconoOriginal = btnEliminar.innerHTML;
-      btnEliminar.disabled = true;
-      btnEliminar.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
-
+      const iconoOriginal = boton.innerHTML;
+      boton.disabled = true;
+      boton.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
       try {
-        console.log('Eliminando horarios para comercio:', id);
-        const { error: errorHorarios } = await supabase.from('Horarios').delete().eq('idComercio', id);
-        if (errorHorarios) throw errorHorarios;
-
-        console.log('Obteniendo imágenes asociadas para comercio:', id);
-        const { data: imagenesRelacionadas, error: errorImagenesRelacionadas } = await supabase
-          .from('imagenesComercios')
-          .select('imagen')
-          .eq('idComercio', id);
-        if (errorImagenesRelacionadas) throw errorImagenesRelacionadas;
-
-        let storageWarning = false;
-        if (Array.isArray(imagenesRelacionadas) && imagenesRelacionadas.length) {
-          const rutas = imagenesRelacionadas
-            .map(img => img.imagen)
-            .filter(Boolean);
-
-          if (rutas.length) {
-            console.log('Eliminando imágenes del almacenamiento:', rutas);
-            const { error: errorStorage } = await supabase.storage.from('galeriacomercios').remove(rutas);
-            if (errorStorage) {
-              storageWarning = true;
-              console.error('Error eliminando imágenes del almacenamiento:', errorStorage);
-            }
-          }
-        }
-
-        console.log('Eliminando registros de imágenes en base de datos:', id);
-        const { error: errorImagenes } = await supabase.from('imagenesComercios').delete().eq('idComercio', id);
-        if (errorImagenes) throw errorImagenes;
-
-        console.log('Eliminando amenidades para comercio:', id);
-        const { error: errorAmenidades } = await supabase.from('comercioAmenidades').delete().eq('idComercio', id);
-        if (errorAmenidades) throw errorAmenidades;
-
-        console.log('Eliminando categorías relacionadas:', id);
-        const { error: errorCategoriasRelacion } = await supabase
-          .from('ComercioCategorias')
-          .delete()
-          .eq('idComercio', id);
-        if (errorCategoriasRelacion) throw errorCategoriasRelacion;
-
-        console.log('Eliminando subcategorías relacionadas:', id);
-        const { error: errorSubcategoriasRelacion } = await supabase
-          .from('ComercioSubcategorias')
-          .delete()
-          .eq('idComercio', id);
-        if (errorSubcategoriasRelacion) throw errorSubcategoriasRelacion;
-
-        console.log('Eliminando comercio principal:', id);
-        const { error: errorComercio } = await supabase.from('Comercios').delete().eq('id', id);
-        if (errorComercio) throw errorComercio;
-
-        todosLosComercios = todosLosComercios.filter(c => String(c.id) !== String(id));
-        logos = logos.filter(img => String(img.idComercio) !== String(id));
+        const { error } = await supabase.from('Comercios').update({ activo: false }).eq('id', id);
+        if (error) throw error;
+        if (comercio) comercio.activo = false;
         filtrarYMostrarComercios();
-
-        if (storageWarning) {
-          alert('Comercio eliminado, pero hubo errores al eliminar imágenes del almacenamiento.');
-        } else {
-          alert('Comercio eliminado correctamente.');
-        }
       } catch (error) {
-        console.error('Error al eliminar el comercio:', error);
-        alert('Error al eliminar el comercio. Inténtalo nuevamente.');
+        console.error('Error al desactivar el comercio:', error);
+        alert('No se pudo desactivar el comercio. Inténtalo otra vez.');
       } finally {
-        btnEliminar.disabled = false;
-        btnEliminar.innerHTML = iconoOriginal;
+        boton.disabled = false;
+        boton.innerHTML = iconoOriginal;
       }
     });
   });
