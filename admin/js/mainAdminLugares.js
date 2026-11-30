@@ -149,7 +149,7 @@ function aplicarFiltros() {
 
 function irAEditar(id) {
   if (!id) return;
-  const url = resolvePath(`editarLugar.html?id=${id}`);
+  const url = resolvePath(`lugar.html?id=${id}`);
   window.location.href = url;
 }
 
