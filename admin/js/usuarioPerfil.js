@@ -341,18 +341,24 @@ function renderListaComercios(data = []) {
 }
 
 let busquedaN = 0;
+const sinAcentos = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 async function cargarComerciosActivos() {
   const texto = (searchComercioEl?.value || '').trim();
   if (texto.length < 2) { comerciosActivos = []; renderListaComercios([]); return; }
   const n = ++busquedaN;
-  const limpio = texto.replace(/[%_,()]/g, ' ');
-  const { data, error } = await supabase
-    .from('Comercios')
-    .select('id, nombre, municipio, activo')
-    .ilike('nombre', `%${limpio}%`)
-    .order('activo', { ascending: false })
-    .order('nombre', { ascending: true })
-    .limit(40);
+  // Sin importar acentos ni ñ: "cafe" encuentra "Café", "pena" encuentra "Peña" y al revés.
+  // En la búsqueda, cada vocal y la n valen por cualquier letra; luego se filtra bien aquí.
+  const base = sinAcentos(texto).replace(/[%_,()\\]/g, ' ');
+  const patron = base.replace(/[aeioun]/g, '_');
+  let { data, error } = await supabase.rpc('fn_buscar_comercios_admin', { p_texto: texto, p_limite: 40 });
+  if (error) {
+    // Si la búsqueda del servidor no está, se busca aquí (menos exacta con nombres muy comunes)
+    const r = await supabase.from('Comercios').select('id, nombre, municipio, activo')
+      .ilike('nombre', `%${patron}%`).order('activo', { ascending: false }).order('nombre', { ascending: true }).limit(300);
+    error = r.error;
+    data = (r.data || []).filter((c) => sinAcentos(c.nombre).includes(base)).slice(0, 40);
+  }
+  data = data || [];
   if (n !== busquedaN) return; // llegó una búsqueda más nueva
   if (error) {
     console.error('Error buscando comercios:', error);
@@ -363,7 +369,7 @@ async function cargarComerciosActivos() {
     return;
   }
   estadoComerciosEl?.classList.add('hidden');
-  comerciosActivos = data || [];
+  comerciosActivos = data;
   renderListaComercios(comerciosActivos);
 }
 
