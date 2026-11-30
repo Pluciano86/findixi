@@ -262,6 +262,31 @@ export default async function handler(request: Request) {
       });
     }
 
+    // Diagnóstico: qué devuelve Google para un negocio (no cambia nada)
+    if (accion === 'admin_diag_google') {
+      const c = await cargarComercio(db, idComercio);
+      if (!c) return error(404, 'No existe.');
+      const nombreClave = ['GOOGLE_PLACES_KEY', 'GOOGLE_MAPS_API_KEY', 'GOOGLE_PLACES_SERVER_KEY'].find((k) => env(k)) || null;
+      if (!nombreClave) return json(200, { ok: true, clave: null });
+      const lat = Number(c.latitud), lon = Number(c.longitud);
+      const cuerpo: any = { textQuery: `${c.nombre}, ${c.municipio || ''}, Puerto Rico`, pageSize: 5, languageCode: 'es' };
+      if (Number.isFinite(lat) && Number.isFinite(lon)) cuerpo.locationBias = { circle: { center: { latitude: lat, longitude: lon }, radius: 600 } };
+      const r = await fetch(`${GOOGLE_API}/places:searchText`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Goog-Api-Key': env(nombreClave),
+          'X-Goog-FieldMask': 'places.id,places.displayName,places.location,places.nationalPhoneNumber' },
+        body: JSON.stringify(cuerpo),
+      });
+      const j = await r.json().catch(() => ({}));
+      return json(200, {
+        ok: true, clave: nombreClave, status: r.status, error_google: j?.error?.message || null, consulta: cuerpo.textQuery,
+        lugares: (j.places || []).map((p: any) => ({
+          nombre: p.displayName?.text, tel: p.nationalPhoneNumber || null, parecido: nombresParecidos(c.nombre || '', p.displayName?.text || ''),
+          metros: p.location && Number.isFinite(lat) ? Math.round(distanciaMetros({ lat, lon }, { lat: p.location.latitude, lon: p.location.longitude })) : null,
+        })),
+      });
+    }
+
     const idReclamo = Number(body?.idReclamo);
     const { data: r } = await db.from('reclamos_comercio').select('*').eq('id', idReclamo).maybeSingle();
     if (!r) return error(404, 'Reclamo no encontrado.');
