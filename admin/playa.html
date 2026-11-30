@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Playa · Findixi Admin</title>
+  <link rel="icon" type="image/png" href="https://zgjaxanqfkweslkxtayt.supabase.co/storage/v1/object/public/findixi/loader.png">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    body { font-family: 'Kanit', sans-serif; background: #eef3f6; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { scrollbar-width: none; }
+    .tab-activa { background: #023047 !important; color: #fff !important; border-color: #023047 !important; }
+    .campo { display: flex; align-items: center; gap: .5rem; border: 1px solid #e2e8f0; background: #fff; border-radius: .75rem; padding: .6rem .75rem; }
+    .campo:focus-within { border-color: #3ea6c4; box-shadow: 0 0 0 3px rgba(62,166,196,.15); }
+    .campo input, .campo select, .campo textarea { width: 100%; background: transparent; outline: none; font-size: 15px; }
+    .etiqueta { font-size: 13px; font-weight: 500; color: #475569; }
+    .tarjeta { background: #fff; border: 1px solid #e2e8f0; border-radius: 1rem; padding: 1rem; box-shadow: 0 1px 2px rgba(0,0,0,.03); }
+    .tarjeta h3 { font-size: 15px; font-weight: 600; color: #023047; }
+    .chip { display: inline-flex; align-items: center; gap: .35rem; border-radius: 999px; padding: .3rem .75rem; font-size: 13px; }
+    .switch { position: relative; width: 42px; height: 24px; border-radius: 999px; background: #cbd5e1; transition: background .15s; flex-shrink: 0; }
+    .switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 999px; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.2); transition: left .15s; }
+    .switch.on { background: #3ea6c4; }
+    .switch.on::after { left: 20px; }
+    .error { border-color: #ef4444 !important; }
+    #mapa { height: 260px; border-radius: .75rem; z-index: 0; }
+  </style>
+</head>
+<body class="pb-28">
+  <div class="sticky top-0 z-30 bg-[#023047] text-white px-4 py-3 flex items-center justify-between">
+    <a href="./adminPlayas.html" class="text-[14px] opacity-90"><i class="fas fa-arrow-left mr-2"></i>Playas</a>
+    <img src="https://zgjaxanqfkweslkxtayt.supabase.co/storage/v1/object/public/findixi/logoBlanco.png" class="h-5" alt="Findixi">
+    <a id="linkFormViejo" href="#" class="text-[12px] opacity-70 underline">Formulario viejo</a>
+  </div>
+  <div id="cargando" class="py-20 text-center text-slate-500"><i class="fas fa-circle-notch fa-spin mr-2"></i>Cargando playa…</div>
+  <div id="app" class="hidden max-w-2xl mx-auto">
+    <div class="relative"><img id="hPortada" class="w-full h-32 sm:h-40 object-cover bg-slate-300" alt=""><div class="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent"></div></div>
+    <div class="px-4 -mt-10 relative">
+      <div class="rounded-2xl bg-white shadow-md p-4 flex gap-3 items-center">
+        <div class="min-w-0 flex-1">
+          <h2 id="hNombre" class="text-[18px] font-semibold text-[#023047] leading-tight"></h2>
+          <p id="hSub" class="text-[12px] text-slate-500"></p>
+          <div id="hEstados" class="mt-1.5 flex flex-wrap gap-1.5 text-[11px] font-medium"></div>
+        </div>
+        <a id="hVer" target="_blank" rel="noopener" class="shrink-0 rounded-full border border-[#3ea6c4] text-[#1e6f86] px-3 py-1.5 text-[12px] font-medium"><i class="fas fa-eye mr-1"></i>Ver</a>
+      </div>
+    </div>
+    <div class="sticky top-[44px] z-20 bg-[#eef3f6] px-4 pt-3 pb-2">
+      <div id="tabs" class="flex gap-1.5 overflow-x-auto no-scrollbar">
+        <button data-tab="general" class="tab shrink-0 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-[13px] font-medium text-slate-600">General</button>
+        <button data-tab="ubicacion" class="tab shrink-0 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-[13px] font-medium text-slate-600">Ubicación</button>
+        <button data-tab="practica" class="tab shrink-0 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-[13px] font-medium text-slate-600">Info práctica</button>
+        <button data-tab="fotos" class="tab shrink-0 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-[13px] font-medium text-slate-600">Fotos</button>
+        <button data-tab="publicacion" class="tab shrink-0 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-[13px] font-medium text-slate-600">Publicación</button>
+      </div>
+    </div>
+    <div class="px-4 space-y-3">
+      <div data-panel="general" class="space-y-3">
+        <section class="tarjeta space-y-3">
+          <h3>Información básica</h3>
+          <label class="block"><span class="etiqueta">Nombre</span><div class="campo mt-1"><input id="fNombre" type="text" placeholder="" maxlength="160"></div></label>
+          <label class="block"><span class="etiqueta">Costa</span><div class="campo mt-1"><select id="fCosta"></select></div></label>
+          <label class="block"><span class="etiqueta">Cómo es el agua</span><div class="campo mt-1"><i class="fas fa-water text-slate-400 w-4 text-center"></i><input id="fTipoAgua" type="text" placeholder="Ej. Llana y clara" ></div></label>
+          <label class="block"><span class="etiqueta">Ideal para</span><div class="campo mt-1"><i class="fas fa-heart text-slate-400 w-4 text-center"></i><input id="fIdealPara" type="text" placeholder="Ej. Familias con nenes, snorkel" ></div></label>
+          <div class="flex items-center justify-between gap-3"><div><p class="text-[14px] font-medium text-slate-700">Solo se llega en bote</p><p class="text-[12px] text-slate-500">Cayos e islotes: no se calcula tiempo en carro.</p></div><button type="button" id="swBote" class="switch"></button></div>
+        </section>
+        <section class="tarjeta space-y-2">
+          <div><h3>Actividades</h3><p class="text-[12px] text-slate-500">Lo que se puede hacer. El estado del mar de cada día decide cuáles se recomiendan.</p></div>
+          <div id="actividades" class="flex flex-wrap gap-2"></div>
+        </section>
+        <section class="tarjeta space-y-2">
+          <h3>Descripción</h3>
+          <div class="campo"><textarea id="fDescripcion" rows="6" maxlength="3000" class="leading-snug"></textarea></div>
+          <div class="flex justify-between gap-3 text-[12px] text-slate-500"><span><i class="fas fa-lightbulb text-amber-400 mr-1"></i>Escrita por Findixi, sin copiar texto de otras páginas</span><span id="fDescCont"></span></div>
+        </section>
+      </div>
+      <div data-panel="ubicacion" class="space-y-3 hidden">
+        <section class="tarjeta space-y-3">
+          <h3>Ubicación</h3>
+          <label class="block"><span class="etiqueta">Dirección o referencia</span><div class="campo mt-1"><i class="fas fa-location-dot text-slate-400 w-4 text-center"></i><input id="fDireccion" type="text" placeholder="" ></div></label>
+          <label class="block"><span class="etiqueta">Municipio</span><div class="campo mt-1"><select id="fMunicipio"></select></div></label>
+          <div id="mapa"></div>
+          <div class="flex items-center justify-between gap-2 text-[12px] text-slate-500">
+            <span id="fCoords"></span>
+            <button type="button" id="btnBuscarDireccion" class="text-[#1e6f86] font-medium"><i class="fas fa-magnifying-glass-location mr-1"></i>Buscar en el mapa</button>
+          </div>
+          <p class="text-[12px] text-slate-500"><i class="fas fa-hand-pointer text-[#3ea6c4] mr-1"></i>Pon el pin en la orilla, donde la gente entra a la playa. De ahí sale el estado del mar.</p>
+        </section>
+      </div>
+      <div data-panel="practica" class="space-y-3 hidden">
+        <section class="tarjeta space-y-3">
+          <h3>Cómo llegar y qué hay</h3>
+          <label class="block"><span class="etiqueta">Acceso</span><div class="campo mt-1"><textarea id="fAcceso" rows="3" placeholder="Ej. Entrada por el balneario; camino corto de arena" class="leading-snug"></textarea></div></label>
+          <label class="block"><span class="etiqueta">Estacionamiento</span><div class="campo mt-1"><textarea id="fEstacionamiento" rows="2" placeholder="Ej. Gratis en la calle; se llena los domingos" class="leading-snug"></textarea></div></label>
+          <label class="block"><span class="etiqueta">Servicios</span><div class="campo mt-1"><textarea id="fServicios" rows="2" placeholder="Ej. Baños, duchas, salvavidas, kioscos" class="leading-snug"></textarea></div></label>
+          <label class="block"><span class="etiqueta">Costo</span><div class="campo mt-1"><i class="fas fa-ticket text-slate-400 w-4 text-center"></i><input id="fCosto" type="text" placeholder="Ej. Gratis · Estacionamiento $5" ></div></label>
+        </section>
+        <section class="tarjeta space-y-3">
+          <h3>Consejos</h3>
+          <label class="block"><span class="etiqueta">Mejor momento para ir</span><div class="campo mt-1"><textarea id="fMejorMomento" rows="2" placeholder="Ej. Temprano en la mañana, antes de que llegue la gente" class="leading-snug"></textarea></div></label>
+          <label class="block"><span class="etiqueta">Consejo local</span><div class="campo mt-1"><textarea id="fConsejo" rows="3" placeholder="Lo que diría alguien de aquí" class="leading-snug"></textarea></div></label>
+          <label class="block"><span class="etiqueta">Advertencias</span><div class="campo mt-1"><textarea id="fAdvertencias" rows="3" placeholder="Ej. Corrientes fuertes con marejada; no hay salvavidas" class="leading-snug"></textarea></div></label>
+        </section>
+      </div>
+      <div data-panel="fotos" class="space-y-3 hidden">
+        <section class="tarjeta space-y-3">
+          <div class="flex items-center justify-between gap-2"><h3>Galería y portada</h3>
+            <label class="chip bg-[#023047] text-white cursor-pointer"><i class="fas fa-upload"></i>Subir fotos<input type="file" id="inputGaleria" accept="image/*" multiple class="hidden"></label></div>
+          <p class="text-[12px] text-slate-500">La foto marcada <span class="font-medium text-[#fb8500]">Portada</span> es la que sale en la tarjeta y arriba del perfil. Toca otra para hacerla portada. Solo fotos legales (tuyas, con permiso o con licencia libre).</p>
+          <div id="galeria" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+          <p id="subiendo" class="hidden text-[13px] text-slate-500"><i class="fas fa-circle-notch fa-spin mr-1"></i>Subiendo…</p>
+        </section>
+        <section class="tarjeta space-y-3">
+          <h3>Crédito de la foto</h3>
+          <label class="block"><span class="etiqueta">Crédito que se muestra</span><div class="campo mt-1"><i class="fas fa-camera text-slate-400 w-4 text-center"></i><input id="fCredito" type="text" placeholder="Ej. Foto: Juan Pérez / Wikimedia Commons (CC BY-SA 4.0)" ></div></label>
+          <label class="block"><span class="etiqueta">De dónde salió</span><div class="campo mt-1"><i class="fas fa-link text-slate-400 w-4 text-center"></i><input id="fImagenFuente" type="url" placeholder="https://..." ></div></label>
+        </section>
+      </div>
+      <div data-panel="publicacion" class="space-y-3 hidden">
+        <section class="tarjeta space-y-3">
+          <h3>Visibilidad</h3>
+          <div class="flex items-center justify-between gap-3"><div><p class="text-[14px] font-medium text-slate-700">Activa</p><p class="text-[12px] text-slate-500">Si la apagas, la playa deja de salir en Findixi (no se borra nada).</p></div><button type="button" id="swActivo" class="switch"></button></div>
+          <div class="flex items-center justify-between gap-3"><div><p class="text-[14px] font-medium text-slate-700">Usar en FE</p><p class="text-[12px] text-slate-500">La guía puede recomendarla con el estado del mar de hoy.</p></div><button type="button" id="swFE" class="switch"></button></div>
+        </section>
+        <section class="tarjeta space-y-3">
+          <h3>Verificación</h3>
+          <label class="block"><span class="etiqueta">Fuentes</span><div class="campo mt-1"><textarea id="fFuentes" rows="3" placeholder="Dónde se confirmó la información" class="leading-snug"></textarea></div></label>
+          <label class="block"><span class="etiqueta">Fecha en que se revisó</span><div class="campo mt-1"><input id="fVerificadoEn" type="date" placeholder="" ></div></label>
+        </section>
+      </div>
+    </div>
+  </div>
+  <!-- Barra de guardar -->
+  <div id="barraGuardar" class="fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-200 px-4 py-3 shadow-[0_-4px_12px_rgba(0,0,0,.06)]">
+    <div class="max-w-2xl mx-auto flex items-center justify-between gap-3">
+      <span id="estadoGuardar" class="text-[13px] text-slate-400">Sin cambios</span>
+      <button id="btnGuardar" disabled class="rounded-full bg-[#fb8500] disabled:bg-slate-300 text-white px-6 py-2.5 text-[15px] font-semibold shadow">Guardar</button>
+    </div>
+  </div>
+  <div id="toast" class="hidden fixed top-14 left-1/2 -translate-x-1/2 z-50 rounded-xl px-4 py-2 text-[14px] text-white shadow-lg"></div>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script type="module" src="./js/playaEditor.js"></script>
+  <script type="module" src="./js/asistenteAdmin.js"></script>
+</body>
+</html>
