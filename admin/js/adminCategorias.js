@@ -132,13 +132,28 @@ function getCurrentFormId() {
   return Number.isFinite(raw) && raw > 0 ? raw : null;
 }
 
+function mostrarForm(mostrar, titulo = 'Nueva categoría') {
+  form?.classList.toggle('hidden', !mostrar);
+  const t = document.getElementById('tituloForm');
+  if (t) t.textContent = titulo;
+  pintarPreview();
+}
+
+function pintarPreview() {
+  const img = document.getElementById('previewImagen');
+  if (!img) return;
+  const url = String(imagenInput?.value || '').trim();
+  img.src = url;
+  img.classList.toggle('hidden', !url);
+}
+
 function clearForm() {
   form?.reset();
+  mostrarForm(false);
   categoriaIdInput.value = '';
   tipoPerfilInput.value = 'menu';
   if (ordenInput) ordenInput.value = '';
   btnGuardar.textContent = 'Guardar categoría';
-  clearFeedback();
 }
 
 function fillTranslationFields(row, { onlyEmpty = false } = {}) {
@@ -172,7 +187,7 @@ function mapCategoriaRow(row) {
 }
 
 function getDomOrderedIds() {
-  return Array.from(tablaCategorias?.querySelectorAll('tr[data-id]') || [])
+  return Array.from(tablaCategorias?.querySelectorAll('div[data-cat][data-id]') || [])
     .map((row) => Number(row.getAttribute('data-id')))
     .filter((id) => Number.isFinite(id) && id > 0);
 }
@@ -198,48 +213,43 @@ function renderTabla() {
   });
 
   if (!rows.length) {
-    tablaCategorias.innerHTML = '<tr><td colspan="8" class="px-3 py-6 text-center text-gray-500">No hay categorías para mostrar.</td></tr>';
+    tablaCategorias.innerHTML = '<p class="text-center text-[14px] text-slate-500 py-10">No hay categorías para mostrar.</p>';
     return;
   }
 
+  const posiciones = new Map(sortCategorias(categorias).filter((c) => c.activa !== false).map((c, i) => [c.id, i + 1]));
+  const TIPO = { servicios: ['bg-fuchsia-50 text-fuchsia-700', 'Servicios'], tienda: ['bg-sky-50 text-sky-700', 'Tienda'], menu: ['bg-emerald-50 text-emerald-700', 'Menú'] };
   tablaCategorias.innerHTML = rows
     .map((cat) => {
-      const imagePreview = cat.imagen
-        ? `<img src="${escapeHtml(cat.imagen)}" alt="${escapeHtml(cat.nombre_es || cat.nombre || 'Categoria')}" class="w-12 h-12 rounded-full object-cover border border-gray-200" loading="lazy" />`
-        : '<div class="w-12 h-12 rounded-full bg-gray-100 border border-gray-200 flex items-center justify-center text-xs text-gray-400">—</div>';
-
+      const activa = cat.activa !== false;
+      const pos = posiciones.get(cat.id);
+      const tipo = TIPO[cat.tipo_perfil] || TIPO.menu;
+      const img = cat.imagen
+        ? `<img src="${escapeHtml(cat.imagen)}" alt="" class="w-12 h-12 rounded-full object-cover border border-slate-200 bg-slate-100 shrink-0 ${activa ? '' : 'grayscale opacity-60'}" loading="lazy" />`
+        : '<div class="w-12 h-12 rounded-full bg-slate-100 border border-slate-200 shrink-0"></div>';
       return `
-        <tr data-id="${cat.id}" draggable="${canReorder ? 'true' : 'false'}" class="${canReorder ? 'cursor-move' : ''}">
-          <td class="px-3 py-2 text-center">
-            <button type="button" data-drag-handle class="inline-flex items-center justify-center w-7 h-7 rounded ${canReorder ? 'text-gray-500 hover:bg-gray-100 cursor-grab' : 'text-gray-300 cursor-not-allowed'}" ${canReorder ? '' : 'disabled'} title="Arrastrar para reordenar">
-              <i class="fa-solid fa-grip-vertical"></i>
-            </button>
-          </td>
-          <td class="px-3 py-2">${cat.id}</td>
-          <td class="px-3 py-2 text-gray-700">${cat.orden ?? '—'}</td>
-          <td class="px-3 py-2 font-medium text-gray-900">${escapeHtml(cat.nombre_es || cat.nombre || '—')}</td>
-          <td class="px-3 py-2 text-gray-600">${escapeHtml(cat.slug || '—')}</td>
-          <td class="px-3 py-2">
-            <span class="inline-flex items-center px-2 py-1 rounded-full text-xs ${
-              cat.tipo_perfil === 'servicios'
-                ? 'bg-fuchsia-100 text-fuchsia-700'
-                : cat.tipo_perfil === 'tienda'
-                  ? 'bg-cyan-100 text-cyan-700'
-                  : 'bg-emerald-100 text-emerald-700'
-            }">
-              ${escapeHtml(cat.tipo_perfil || 'menu')}
-            </span>
-          </td>
-          <td class="px-3 py-2">${imagePreview}</td>
-          <td class="px-3 py-2">
-            <div class="flex justify-center gap-2">
-              <button data-action="up" data-id="${cat.id}" class="px-2 py-1 rounded bg-gray-100 text-gray-700 hover:bg-gray-200 text-xs" title="Mover arriba">↑</button>
-              <button data-action="down" data-id="${cat.id}" class="px-2 py-1 rounded bg-gray-100 text-gray-700 hover:bg-gray-200 text-xs" title="Mover abajo">↓</button>
-              <button data-action="edit" data-id="${cat.id}" class="px-2 py-1 rounded bg-amber-100 text-amber-700 hover:bg-amber-200 text-xs">Editar</button>
-
+        <div data-cat data-id="${cat.id}" draggable="${canReorder ? 'true' : 'false'}" class="flex items-center gap-2.5 rounded-2xl bg-white border border-slate-200 p-2.5 shadow-sm ${canReorder ? 'cursor-move' : ''}">
+          <button type="button" data-drag-handle class="w-6 h-8 shrink-0 ${canReorder ? 'text-slate-400 cursor-grab' : 'text-slate-200 cursor-not-allowed'}" ${canReorder ? '' : 'disabled'} title="Arrastrar para reordenar"><i class="fa-solid fa-grip-vertical"></i></button>
+          ${img}
+          <div class="min-w-0 flex-1">
+            <p class="text-[15px] font-semibold truncate ${activa ? 'text-[#023047]' : 'text-slate-400'}">${escapeHtml(cat.nombre_es || cat.nombre || '—')}</p>
+            <div class="mt-0.5 flex flex-wrap gap-1 text-[11px] font-medium">
+              <span class="rounded-full px-2 py-0.5 ${tipo[0]}">${tipo[1]}</span>
+              ${activa ? (pos && pos <= 6 ? `<span class="rounded-full px-2 py-0.5 bg-amber-50 text-amber-700">#${pos} en el inicio</span>` : `<span class="rounded-full px-2 py-0.5 bg-slate-50 text-slate-500">#${pos}</span>`) : '<span class="rounded-full px-2 py-0.5 bg-red-50 text-red-600">Escondida</span>'}
             </div>
-          </td>
-        </tr>
+          </div>
+          <div class="flex flex-col items-center gap-1 shrink-0" title="${activa ? 'Sale en la app' : 'No sale en la app'}">
+            <button type="button" data-action="activa" data-id="${cat.id}" class="switch ${activa ? 'on' : ''}" ${'activa' in cat ? '' : 'disabled'}></button>
+            <span class="text-[10px] text-slate-400">${activa ? 'Activa' : 'Apagada'}</span>
+          </div>
+          <div class="flex flex-col gap-1 shrink-0">
+            <div class="flex gap-1">
+              <button data-action="up" data-id="${cat.id}" class="w-7 h-7 rounded-full bg-slate-100 text-slate-600 text-[12px]" title="Subir"><i class="fas fa-arrow-up"></i></button>
+              <button data-action="down" data-id="${cat.id}" class="w-7 h-7 rounded-full bg-slate-100 text-slate-600 text-[12px]" title="Bajar"><i class="fas fa-arrow-down"></i></button>
+            </div>
+            <button data-action="edit" data-id="${cat.id}" class="chip !text-[12px] !py-1 bg-[#023047] text-white justify-center"><i class="fas fa-pen"></i>Editar</button>
+          </div>
+        </div>
       `;
     })
     .join('');
@@ -259,6 +269,7 @@ async function fetchCategoriasWithFallback() {
   const baseSelect = 'id, nombre, imagen, color_hex, icono, slug, nombre_es, nombre_en, nombre_zh, nombre_fr, nombre_pt, nombre_de, nombre_it, nombre_ko, nombre_ja';
 
   const attempts = [
+    { select: `${baseSelect}, tipo_perfil, orden, activa`, hasTipo: true, hasOrden: true },
     { select: `${baseSelect}, tipo_perfil, orden`, hasTipo: true, hasOrden: true },
     { select: `${baseSelect}, tipo_perfil`, hasTipo: true, hasOrden: false },
     { select: `${baseSelect}, orden`, hasTipo: false, hasOrden: true },
@@ -321,7 +332,8 @@ function setFormFromCategoria(cat) {
   imagenInput.value = cat.imagen || '';
 
   fillTranslationFields(cat, { onlyEmpty: false });
-  btnGuardar.textContent = 'Actualizar categoría';
+  btnGuardar.textContent = 'Guardar cambios';
+  mostrarForm(true, `Editar: ${cat.nombre_es || cat.nombre || ''}`);
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
@@ -466,6 +478,7 @@ async function handleSubirImagen() {
     const publicUrl = publicData?.publicUrl || `${STORAGE_PUBLIC_BASE}${path}`;
 
     imagenInput.value = publicUrl;
+    pintarPreview();
     setFeedback('Imagen subida correctamente al bucket findixi.', 'success');
   } catch (error) {
     console.error('Error subiendo imagen:', error);
@@ -553,6 +566,23 @@ async function handleDelete(id) {
   setFeedback(`Las categorías no se borran ("${label}"). Si necesitas esconderla, se hará con la opción de desactivar.`, 'error');
 }
 
+// Activa = sale en la app. Apagarla la esconde (no se borra nada).
+async function toggleActiva(id) {
+  const cat = categorias.find((row) => Number(row.id) === Number(id));
+  if (!cat) return;
+  const nueva = cat.activa === false;
+  const nombre = cat.nombre_es || cat.nombre;
+  if (!nueva && !confirm(`¿Esconder "${nombre}" de la app? Los comercios no se tocan; solo deja de salir en el inicio y en los filtros.`)) return;
+  const { error } = await supabase.from('Categorias').update({ activa: nueva }).eq('id', id);
+  if (error) {
+    setFeedback(`No se pudo cambiar: ${error.message}`, 'error');
+    return;
+  }
+  cat.activa = nueva;
+  renderTabla();
+  setFeedback(nueva ? `"${nombre}" ya sale en la app.` : `"${nombre}" quedó escondida.`, 'success');
+}
+
 async function guardarOrdenActual(orderedIds) {
   if (!schemaHasOrden) return;
 
@@ -613,7 +643,7 @@ async function reorderByButtons(id, direction) {
 function getDragRowFromEvent(event) {
   const target = event.target;
   if (!(target instanceof HTMLElement)) return null;
-  const row = target.closest('tr[data-id]');
+  const row = target.closest('div[data-cat][data-id]');
   if (!(row instanceof HTMLTableRowElement)) return null;
   return row;
 }
@@ -650,7 +680,7 @@ function handleDragOver(event) {
   const targetRow = getDragRowFromEvent(event);
   if (!targetRow || targetRow.getAttribute('draggable') !== 'true') return;
 
-  const sourceRow = tablaCategorias.querySelector(`tr[data-id="${draggedRowId}"]`);
+  const sourceRow = tablaCategorias.querySelector(`div[data-cat][data-id="${draggedRowId}"]`);
   if (!(sourceRow instanceof HTMLTableRowElement)) return;
   if (sourceRow === targetRow) return;
 
@@ -700,7 +730,7 @@ async function handleDrop(event) {
 
 function handleDragEnd() {
   if (draggedRowId) {
-    const row = tablaCategorias.querySelector(`tr[data-id="${draggedRowId}"]`);
+    const row = tablaCategorias.querySelector(`div[data-cat][data-id="${draggedRowId}"]`);
     if (row) row.classList.remove('opacity-50');
   }
   draggedRowId = null;
@@ -710,10 +740,14 @@ function handleDragEnd() {
 function bindEvents() {
   form?.addEventListener('submit', handleSave);
 
-  btnLimpiar?.addEventListener('click', () => {
+  btnLimpiar?.addEventListener('click', () => clearForm());
+  document.getElementById('btnCerrarForm')?.addEventListener('click', () => clearForm());
+  document.getElementById('btnNueva')?.addEventListener('click', () => {
     clearForm();
-    setFeedback('Formulario limpiado.', 'info');
+    mostrarForm(true, 'Nueva categoría');
+    nombreEsInput?.focus();
   });
+  imagenInput?.addEventListener('input', pintarPreview);
 
   nombreEsInput?.addEventListener('input', () => {
     if (!slugInput.value.trim()) {
@@ -748,6 +782,11 @@ function bindEvents() {
       if (!categoria) return;
       setFormFromCategoria(categoria);
       clearFeedback();
+      return;
+    }
+
+    if (action === 'activa') {
+      void toggleActiva(id);
       return;
     }
 

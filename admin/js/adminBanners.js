@@ -216,7 +216,7 @@ function abrirModal(banner = null) {
   toggleSelectorComercio(false);
 
   if (banner) {
-    modalTitulo.textContent = 'Editar Banner';
+    modalTitulo.textContent = 'Editar banner';
     bannerId.value = banner.id;
     bannerTitulo.value = banner.titulo || '';
     bannerDescripcion.value = banner.descripcion || '';
@@ -253,7 +253,7 @@ function abrirModal(banner = null) {
       bannerArchivoActual.classList.remove('hidden');
     }
   } else {
-    modalTitulo.textContent = 'Nuevo Banner';
+    modalTitulo.textContent = 'Nuevo banner';
     bannerId.value = '';
     toggleCamposTipo('global');
     inputUrlExterna.value = '';
@@ -301,67 +301,41 @@ function aplicarFiltros() {
 
 function renderBanners(lista) {
   tablaBanners.innerHTML = '';
-  listaBannersMobile.innerHTML = '';
+  const hoy = new Date().toISOString().slice(0, 10);
+  const activos = banners.filter((b) => b.activo).length;
+  contadorBanners.textContent = `${banners.length} banners · ${activos} activos${lista.length !== banners.length ? ` · mostrando ${lista.length}` : ''}`;
 
-  contadorBanners.textContent = `Mostrando ${lista.length} banner${lista.length === 1 ? '' : 's'}`;
-
-  lista.forEach(banner => {
+  listaBannersMobile.innerHTML = lista.map((banner) => {
     const ubicacion = banner.tipo === 'area'
-      ? (areaMap.get(banner.idArea) || '--')
+      ? `Área ${areaMap.get(banner.idArea) || '—'}`
       : banner.tipo === 'municipio'
-        ? (municipioMap.get(banner.idMunicipio) || '--')
-        : 'Global';
-
-    const activoBadge = `<span class="inline-flex items-center px-2 py-1 text-xs font-semibold rounded-full ${banner.activo ? 'bg-green-100 text-green-700' : 'bg-gray-200 text-gray-600'}">${banner.activo ? 'Sí' : 'No'}</span>`;
-    const subidaBadge = obtenerBadgeSubida(banner.subidaEstado);
-    const estadoHtml = `
-      <div class="flex flex-col items-center gap-1">
-        ${activoBadge}
-        ${subidaBadge}
+        ? (municipioMap.get(banner.idMunicipio) || '—')
+        : 'Toda la isla';
+    const vencido = banner.fechaFin && String(banner.fechaFin).slice(0, 10) < hoy;
+    const media = banner.imagenUrl
+      ? `<img src="${safeText(banner.imagenUrl)}" alt="" loading="lazy" class="w-full h-full object-cover">`
+      : banner.videoUrl
+        ? '<div class="w-full h-full flex items-center justify-center text-slate-400"><i class="fas fa-film"></i></div>'
+        : '<div class="w-full h-full flex items-center justify-center text-slate-300"><i class="fas fa-image"></i></div>';
+    const chips = [
+      banner.activo ? '<span class="rounded-full px-2 py-0.5 bg-green-100 text-green-700">Activo</span>' : '<span class="rounded-full px-2 py-0.5 bg-red-100 text-red-700">Inactivo</span>',
+      vencido ? '<span class="rounded-full px-2 py-0.5 bg-slate-100 text-slate-600">Ya venció</span>' : '',
+      banner.videoUrl ? '<span class="rounded-full px-2 py-0.5 bg-slate-100 text-slate-600">Video</span>' : '',
+      obtenerBadgeSubida(banner.subidaEstado),
+    ].join('');
+    return `<div class="flex gap-3 items-center rounded-2xl bg-white border border-slate-200 p-2.5 shadow-sm">
+      <button type="button" data-accion="editar" data-id="${banner.id}" class="w-28 h-16 rounded-xl overflow-hidden bg-slate-100 shrink-0 ${banner.activo ? '' : 'grayscale opacity-60'}">${media}</button>
+      <button type="button" data-accion="editar" data-id="${banner.id}" class="min-w-0 flex-1 text-left">
+        <p class="text-[15px] font-semibold text-[#023047] truncate">${safeText(banner.titulo) || 'Sin título'}</p>
+        <p class="text-[12px] text-slate-500 truncate">${safeText(ubicacion)} · ${formatearRangoFechas(banner.fechaInicio, banner.fechaFin)}</p>
+        <div class="mt-1 flex flex-wrap gap-1 text-[11px] font-medium">${chips}</div>
+      </button>
+      <div class="flex flex-col items-center gap-1 shrink-0">
+        <button type="button" data-accion="toggle" data-id="${banner.id}" class="switch ${banner.activo ? 'on' : ''}" title="${banner.activo ? 'Apagar' : 'Encender'}"></button>
+        <span class="text-[10px] text-slate-400">${banner.activo ? 'Activo' : 'Apagado'}</span>
       </div>
-    `;
-
-    const fila = document.createElement('tr');
-    fila.innerHTML = `
-      <td class="px-4 py-3 font-medium text-gray-800">${safeText(banner.titulo)}</td>
-      <td class="px-4 py-3 text-gray-600">${formatearTipo(banner.tipo)}</td>
-      <td class="px-4 py-3 text-gray-600">${ubicacion}</td>
-      <td class="px-4 py-3 text-gray-600">${formatearRangoFechas(banner.fechaInicio, banner.fechaFin)}</td>
-      <td class="px-4 py-3 text-center">${estadoHtml}</td>
-      <td class="px-4 py-3 text-center space-x-2">
-        <button data-accion="editar" data-id="${banner.id}" class="text-blue-600 hover:text-blue-800">Editar</button>
-        <button data-accion="toggle" data-id="${banner.id}" class="text-yellow-600 hover:text-yellow-800">${banner.activo ? 'Desactivar' : 'Activar'}</button>
-        <button data-accion="eliminar" data-id="${banner.id}" class="text-gray-600 hover:text-gray-800">Desactivar</button>
-      </td>
-    `;
-    tablaBanners.appendChild(fila);
-
-    const card = document.createElement('article');
-    card.className = 'p-4';
-    card.innerHTML = `
-      <div class="bg-white rounded-lg shadow p-4 space-y-2">
-        <header class="flex items-start justify-between gap-2">
-          <div>
-            <h3 class="text-lg font-semibold text-gray-800">${safeText(banner.titulo)}</h3>
-            <p class="text-sm text-gray-500">${formatearTipo(banner.tipo)} · ${ubicacion}</p>
-          </div>
-          <div class="flex flex-col items-end gap-1">
-            <span class="inline-flex items-center px-2 py-1 text-xs font-semibold rounded-full ${banner.activo ? 'bg-green-100 text-green-700' : 'bg-gray-200 text-gray-600'}">
-              ${banner.activo ? 'Activo' : 'Inactivo'}
-            </span>
-            ${obtenerBadgeSubida(banner.subidaEstado)}
-          </div>
-        </header>
-        <p class="text-sm text-gray-600">${formatearRangoFechas(banner.fechaInicio, banner.fechaFin)}</p>
-        <footer class="flex flex-wrap gap-3 text-sm pt-2 border-t border-gray-100 mt-2">
-          <button data-accion="editar" data-id="${banner.id}" class="text-blue-600 hover:text-blue-800">Editar</button>
-          <button data-accion="toggle" data-id="${banner.id}" class="text-yellow-600 hover:text-yellow-800">${banner.activo ? 'Desactivar' : 'Activar'}</button>
-          <button data-accion="eliminar" data-id="${banner.id}" class="text-gray-600 hover:text-gray-800">Desactivar</button>
-        </footer>
-      </div>
-    `;
-    listaBannersMobile.appendChild(card);
-  });
+    </div>`;
+  }).join('') || '<p class="text-center text-[14px] text-slate-500 py-10">No hay banners con estos filtros.</p>';
 }
 
 async function cargarCatalogos() {
@@ -812,9 +786,10 @@ buscarComercioInput?.addEventListener('input', (event) => {
 function delegarAcciones(contenedor) {
   if (!contenedor) return;
   contenedor.addEventListener('click', async (event) => {
-    const accion = event.target?.dataset?.accion;
+    const boton = event.target?.closest?.('[data-accion]');
+    const accion = boton?.dataset?.accion;
     if (!accion) return;
-    const id = Number(event.target.dataset.id);
+    const id = Number(boton.dataset.id);
     if (!id) return;
 
     if (accion === 'editar') {

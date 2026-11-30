@@ -96,6 +96,13 @@ function syncOfertaControls() {
   }
 }
 
+function mostrarFormPlan(mostrar, titulo = 'Nuevo plan') {
+  planForm?.classList.toggle('hidden', !mostrar);
+  const t = document.getElementById('tituloPlan');
+  if (t) t.textContent = titulo;
+  if (mostrar) window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
 function resetForm() {
   planId.value = '';
   planNombre.value = '';
@@ -158,7 +165,7 @@ function renderPlanes(planes) {
 
   planes.forEach((plan) => {
     const card = document.createElement('div');
-    card.className = 'border border-gray-200 rounded-xl p-4 shadow-sm bg-white space-y-3';
+    card.className = 'tarjeta space-y-2';
     const nivel = Number.isFinite(Number(plan.nivel)) ? Number(plan.nivel) : 0;
     const base = obtenerPlanPorNivel(nivel);
     const features = toFeaturesArray(plan.features || plan.caracteristicas || []);
@@ -191,38 +198,27 @@ function renderPlanes(planes) {
 
     card.innerHTML = `
       <div class="flex items-start justify-between gap-3">
-        <div>
-          <h3 class="text-lg font-semibold text-gray-900">${plan.nombre || base.nombre}</h3>
-          <p class="text-sm text-gray-500">Nivel ${nivel} · ${precioHtml}</p>
-          <p class="text-xs text-gray-400">Orden: ${plan.orden ?? '—'}</p>
-          ${ofertaActiva ? `<p class="text-xs text-amber-700 mt-1">Oferta activa${ofertaHastaLabel ? ` hasta ${ofertaHastaLabel}` : ''}</p>` : ''}
+        <div class="min-w-0">
+          <p class="text-[16px] font-semibold ${activo ? 'text-[#023047]' : 'text-slate-400'}">${plan.nombre || base.nombre}</p>
+          <p class="text-[13px] text-slate-500">Nivel ${nivel} · ${precioHtml}</p>
+          ${ofertaActiva ? `<p class="text-[12px] text-amber-700">Oferta activa${ofertaHastaLabel ? ` hasta ${ofertaHastaLabel}` : ''}</p>` : ''}
+          <div class="mt-1 flex flex-wrap gap-1 text-[11px] font-medium">
+            <span class="rounded-full px-2 py-0.5 ${activo ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}">${activo ? 'Activo' : 'Inactivo'}</span>
+            ${disponibilidadBadge.replace('text-xs font-semibold px-2 py-1', 'px-2 py-0.5')}
+          </div>
         </div>
-        <div class="flex flex-col items-end gap-1">
-          <span class="text-xs font-semibold px-2 py-1 rounded-full ${activo ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-100 text-gray-500'}">
-            ${activo ? 'Activo' : 'Inactivo'}
-          </span>
-          ${disponibilidadBadge}
-        </div>
+        ${hasPersistedId ? `<div class="flex flex-col items-center gap-1 shrink-0">
+          <button type="button" data-action="toggle" data-id="${plan.id ?? ''}" data-plan-key="${planKey}" class="switch ${activo ? 'on' : ''}"></button>
+          <span class="text-[10px] text-slate-400">${activo ? 'Activo' : 'Apagado'}</span>
+        </div>` : ''}
       </div>
-      ${plan.descripcion_corta ? `<p class="text-sm text-gray-600">${plan.descripcion_corta}</p>` : ''}
-      ${features.length ? `
-        <ul class="text-sm text-gray-600 list-disc list-inside space-y-1">
-          ${features.map((f) => `<li>${f}</li>`).join('')}
-        </ul>` : ''}
-      ${hasPersistedId ? `<div class="flex items-center gap-2">
-        <button data-action="edit" data-id="${plan.id ?? ''}" data-plan-key="${planKey}" class="px-3 py-1.5 text-sm rounded-lg border border-gray-200 hover:bg-gray-100">
-          Editar
-        </button>
-        <button data-action="toggle" data-id="${plan.id ?? ''}" data-plan-key="${planKey}" class="px-3 py-1.5 text-sm rounded-lg border border-gray-200 hover:bg-gray-100">
-          ${activo ? 'Desactivar' : 'Activar'}
-        </button>
-        <button data-action="delete" data-id="${plan.id ?? ''}" data-plan-key="${planKey}" class="px-3 py-1.5 text-sm rounded-lg border border-red-200 text-red-600 hover:bg-red-50">
-          Eliminar
-        </button>
-      </div>` : `<div class="flex items-center gap-2">
-        <button data-action="create" data-plan-key="${planKey}" class="px-3 py-1.5 text-sm rounded-lg border border-cyan-200 text-cyan-700 hover:bg-cyan-50">
-          Crear en DB
-        </button>
+      ${plan.descripcion_corta ? `<p class="text-[14px] text-slate-600">${plan.descripcion_corta}</p>` : ''}
+      ${features.length ? `<details class="text-[13px] text-slate-600"><summary class="cursor-pointer text-slate-500">Incluye ${features.length} cosas</summary>
+        <ul class="list-disc list-inside space-y-0.5 mt-1">${features.map((f) => `<li>${f}</li>`).join('')}</ul></details>` : ''}
+      ${hasPersistedId ? `<div class="flex justify-end">
+        <button type="button" data-action="edit" data-id="${plan.id ?? ''}" data-plan-key="${planKey}" class="chip bg-[#023047] text-white"><i class="fas fa-pen"></i>Editar</button>
+      </div>` : `<div class="flex justify-end">
+        <button type="button" data-action="create" data-plan-key="${planKey}" class="chip border border-[#3ea6c4] text-[#1e6f86]">Crear en la base de datos</button>
       </div>`}
     `;
 
@@ -255,16 +251,14 @@ function renderPlanes(planes) {
       }
       if (action === 'edit') {
         fillForm(seleccionado);
-        setMensaje('Editando plan.');
+        mostrarFormPlan(true, `Editar: ${seleccionado.nombre || 'plan'}`);
         return;
       }
       if (action === 'toggle') {
         toggleActivo(seleccionado);
         return;
       }
-      if (action === 'delete') {
-        eliminarPlan(seleccionado);
-      }
+
     });
 
     planesLista.appendChild(card);
@@ -413,7 +407,9 @@ async function guardarPlan(event) {
     }
 
     resetForm();
+    mostrarFormPlan(false);
     await cargarPlanes();
+    estadoPlanes.textContent = 'Plan guardado.';
   } catch (error) {
     console.error('Error guardando plan:', error);
     setMensaje('No se pudo guardar el plan.');
@@ -465,17 +461,7 @@ async function toggleActivo(plan) {
   await cargarPlanes();
 }
 
-async function eliminarPlan(plan) {
-  if (!plan?.id) return;
-  const confirmar = confirm(`¿Eliminar el plan "${plan.nombre}"?`);
-  if (!confirmar) return;
-  const { error } = await supabase.from('planes').delete().eq('id', plan.id);
-  if (error) {
-    console.error('Error eliminando plan:', error);
-    return;
-  }
-  await cargarPlanes();
-}
+// Los planes no se borran (los comercios dependen de ellos): se apagan con el interruptor.
 
 async function sembrarPlanesBase() {
   if (modoLocal) {
@@ -539,6 +525,15 @@ async function sembrarPlanesBase() {
 
   cancelarEdicion?.addEventListener('click', () => {
     resetForm();
+    mostrarFormPlan(false);
+  });
+  document.getElementById('cerrarPlan')?.addEventListener('click', () => {
+    resetForm();
+    mostrarFormPlan(false);
+  });
+  document.getElementById('btnNuevoPlan')?.addEventListener('click', () => {
+    resetForm();
+    mostrarFormPlan(true, 'Nuevo plan');
   });
 
   refreshPlanes?.addEventListener('click', () => {

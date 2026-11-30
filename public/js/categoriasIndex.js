@@ -27,7 +27,7 @@ async function initCategoriasIndex() {
 
   async function cargarCategorias() {
     const queryAttempts = [
-      'id, orden, imagen, nombre, nombre_es, nombre_en, nombre_zh, nombre_fr, nombre_pt, nombre_de, nombre_it, nombre_ko, nombre_ja',
+      'id, activa, orden, imagen, nombre, nombre_es, nombre_en, nombre_zh, nombre_fr, nombre_pt, nombre_de, nombre_it, nombre_ko, nombre_ja',
       'id, imagen, nombre, nombre_es, nombre_en, nombre_pt',
       'id, nombre',
     ];
@@ -52,7 +52,8 @@ async function initCategoriasIndex() {
       return;
     }
 
-    todasCategorias = ordenarCategorias(data || []);
+    // Las categorías apagadas en el admin (activa = false) no se muestran
+    todasCategorias = ordenarCategorias((data || []).filter((c) => c.activa !== false));
     renderizarCategorias();
   }
 

@@ -1247,10 +1247,10 @@ async function cargarCategoriasParaFiltro() {
   try {
     const { data, error } = await supabase
       .from('Categorias')
-      .select('id, nombre, slug, icono, nombre_es, nombre_en, nombre_fr, nombre_pt, nombre_de, nombre_it, nombre_zh, nombre_ko, nombre_ja')
+      .select('id, nombre, slug, icono, nombre_es, nombre_en, nombre_fr, nombre_pt, nombre_de, nombre_it, nombre_zh, nombre_ko, nombre_ja, activa')
       .order('nombre');
     if (error) throw error;
-    estado.categorias = Array.isArray(data) ? data : [];
+    estado.categorias = Array.isArray(data) ? data.filter((c) => c.activa !== false) : [];
     renderSubcategoriasDropdown();
   } catch (err) {
     console.error('Error cargando categorías para filtro:', err);
