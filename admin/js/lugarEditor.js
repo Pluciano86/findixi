@@ -420,8 +420,9 @@ function validar() {
   document.querySelectorAll('.campo.error').forEach((el) => el.classList.remove('error'));
   const marcar = (inputId, msg, tab) => { $(inputId)?.closest('.campo')?.classList.add('error'); errores.push({ msg, tab }); };
   if (!String(actual.lugar.nombre || '').trim()) marcar('fNombre', 'El nombre no puede estar vacío.', 'general');
-  const tel = digitos(actual.lugar.telefono);
-  if (tel && tel.length !== 10 && tel.length !== 11) marcar('fTelefono', 'El teléfono debe tener 10 dígitos.', 'general');
+  // Se aceptan extensiones ("787-744-8833 ext. 1847"): se revisa solo el número principal
+  const tel = digitos(String(actual.lugar.telefono || '').split(/ext|x|,|\//i)[0]);
+  if (String(actual.lugar.telefono || '') !== String(original.lugar.telefono || '') && tel && tel.length !== 10 && tel.length !== 11) marcar('fTelefono', 'El teléfono debe tener 10 dígitos.', 'general');
   if (!actual.lugar.idMunicipio) marcar('fMunicipio', 'Escoge el municipio.', 'ubicacion');
   for (const d of DIAS) {
     for (const [ap, ci] of actual.horario[d]) {
