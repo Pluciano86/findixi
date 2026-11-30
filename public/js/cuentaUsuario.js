@@ -1652,7 +1652,7 @@ async function cargarPerfil(uid) {
   console.log('Ejecutando operación select en tabla usuarios', { filtro: { id: uid } });
   const { data, error } = await supabase
     .from('usuarios')
-    .select('id, nombre, apellido, telefono, telefono_verificado, email, imagen, creado_en, municipio, notificartext')
+    .select('id, nombre, apellido, telefono, telefono_verificado, email, imagen, creado_en, municipio, notificartext, fechaNacimiento, genero, membresiaUp')
     .eq('id', uid)
     .maybeSingle();
 
@@ -1773,7 +1773,7 @@ async function crearPerfilSiNoExiste(user) {
         .from('usuarios')
         .update(updatePayload)
         .eq('id', user.id)
-        .select('id, nombre, apellido, telefono, telefono_verificado, email, imagen, creado_en, municipio, notificartext')
+        .select('id, nombre, apellido, telefono, telefono_verificado, email, imagen, creado_en, municipio, notificartext, fechaNacimiento, genero, membresiaUp')
         .maybeSingle();
 
       if (error) {
@@ -1810,7 +1810,7 @@ async function crearPerfilSiNoExiste(user) {
   const { data, error } = await supabase
     .from('usuarios')
     .insert([payload])
-    .select('id, nombre, apellido, telefono, telefono_verificado, email, imagen, creado_en, municipio, notificartext')
+    .select('id, nombre, apellido, telefono, telefono_verificado, email, imagen, creado_en, municipio, notificartext, fechaNacimiento, genero, membresiaUp')
     .maybeSingle();
 
   if (error) {
@@ -1833,7 +1833,7 @@ async function asegurarMapasCategoriaSubcategoria() {
   if (!mapaSubcategorias) {
     console.log('Ejecutando operación select en tabla Subcategorias', {});
     const { data, error } = await supabase
-      .from('Subcategorias')
+      .from('subCategoria')
       .select('id, nombre');
 
     if (error) {
@@ -2263,6 +2263,10 @@ async function init() {
     }
   }
 
+  // La página nueva (miCuenta.js) usa estos datos para la insignia Up, "Completa tu perfil" y el formulario.
+  window.__cuentaPerfil = { perfil: perfilOriginal, user: authUser };
+  window.dispatchEvent(new CustomEvent('cuenta:perfil', { detail: window.__cuentaPerfil }));
+
   await actualizarVisibilidadAccesosUsuario(authUser);
   await mensajesPreload;
 }
@@ -2517,6 +2521,11 @@ formEditar?.addEventListener('submit', async (e) => {
     telefono: nuevoTelefono,
     municipio: nuevoMunicipio
   };
+  // Opcionales (cumpleaños y género): solo se guardan si el formulario los tiene
+  const inputNacimiento = document.getElementById('inputNacimiento');
+  const inputGenero = document.getElementById('inputGenero');
+  if (inputNacimiento) updatePayload.fechaNacimiento = inputNacimiento.value || null;
+  if (inputGenero) updatePayload.genero = inputGenero.value || null;
 
   if (telefonoCambio) {
     updatePayload.telefono_verificado = false;
@@ -2561,8 +2570,8 @@ formEditar?.addEventListener('submit', async (e) => {
       }
     }
 
-    alert('Perfil actualizado correctamente.');
     modal.classList.add('hidden');
+    window.dispatchEvent(new CustomEvent('cuenta:aviso', { detail: 'Perfil guardado' }));
     await init();
   } catch (err) {
     console.error(err);

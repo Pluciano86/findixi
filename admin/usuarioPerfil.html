@@ -63,6 +63,12 @@
       </div>
     </div>
 
+    <div id="solicitudBorrar" class="hidden rounded-2xl border border-red-200 bg-red-50 p-4 space-y-2">
+      <p class="text-[15px] font-semibold text-red-700"><i class="fa-solid fa-user-xmark mr-1"></i>Pidió que borren su cuenta</p>
+      <p id="solicitudBorrarTexto" class="text-[13px] text-red-800"></p>
+      <p class="text-[12px] text-red-700/80">Para borrarla: Supabase → Authentication → Users → busca su email → Delete user. Después marca esta solicitud como atendida.</p>
+      <button id="btnSolicitudAtendida" type="button" class="rounded-full bg-red-600 text-white px-4 py-1.5 text-[13px] font-medium">Marcar como atendida</button>
+    </div>
     <div id="comercios-card" class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm hidden">
       <div class="flex items-center justify-between gap-2 mb-4">
         <div>
@@ -162,5 +168,24 @@
     </div>
   </div>
   <script type="module" src="./js/usuarioPerfil.js"></script>
+  <script type="module">
+    import { supabase } from './shared/supabaseClient.js';
+    const id = new URLSearchParams(location.search).get('id');
+    const caja = document.getElementById('solicitudBorrar');
+    if (id && caja) {
+      supabase.from('solicitudes_borrar_cuenta').select('id, motivo, creado, email').eq('usuario_id', id).eq('estado', 'pendiente').maybeSingle().then(({ data }) => {
+        if (!data) return;
+        const fecha = new Date(data.creado).toLocaleDateString('es-PR', { day: 'numeric', month: 'short', year: 'numeric' });
+        document.getElementById('solicitudBorrarTexto').textContent = `El ${fecha}${data.email ? ` (${data.email})` : ''}.${data.motivo ? ` Motivo: "${data.motivo}"` : ''}`;
+        caja.classList.remove('hidden');
+        document.getElementById('btnSolicitudAtendida').onclick = async () => {
+          if (!confirm('¿Ya borraste la cuenta o la atendiste? Esto solo marca la solicitud.')) return;
+          const { error } = await supabase.from('solicitudes_borrar_cuenta').update({ estado: 'atendida', atendido: new Date().toISOString() }).eq('id', data.id);
+          if (error) { alert('No se pudo marcar.'); return; }
+          caja.classList.add('hidden');
+        };
+      });
+    }
+  </script>
 </body>
 </html>

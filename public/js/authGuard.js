@@ -11,6 +11,7 @@ export const ACTION_MESSAGES = {
   favoriteCommerce: '✋🏼 Los favoritos son pal Corillo de Findixi. Debes iniciar sesión para agregar este lugar a tus favoritos, Crea tu cuenta ahora pa’ que no pierdas tus favoritos cada vez que cierres la app.',
   favoritePlace: '✋🏼Los favoritos son pal Corillo de Findixi. Debes iniciar sesión para agregar este lugar a tus favoritos, Crea tu cuenta ahora pa’ que no pierdas tus favoritos cada vez que cierres la app.',
   favoriteBeach: '✋🏼Los favoritos son pal Corillo de Findixi. Debes iniciar sesión para agregar esta Playa a tus favoritos, Crea tu cuenta ahora pa’ que no pierdas tus favoritos cada vez que cierres la app.',
+  favoriteEvent: '✋🏼Los favoritos son pal Corillo de Findixi. Debes iniciar sesión para guardar este evento, Crea tu cuenta ahora pa’ que no pierdas tus favoritos cada vez que cierres la app.',
   saveCoupon: '😎⬆️ Este privilegio es solo pa’ la gente UP... <br> Ahora mismo está GRATIS, pero solo hasta el 31 de enero. Métele ahora… Después no digas que no te avisé… 😏🔥',
   default: 'Debes iniciar sesión para continuar.'
 };

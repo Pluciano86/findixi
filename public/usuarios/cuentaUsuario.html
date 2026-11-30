@@ -4,330 +4,253 @@
   <link rel="icon" type="image/png" href="https://zgjaxanqfkweslkxtayt.supabase.co/storage/v1/object/public/findixi/loader.png">
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Mi Cuenta</title>
-  <script src="https://cdn.tailwindcss.com"></script> <!-- ✅ Este sí funciona -->
-  <script> tailwind.config = {theme: {extend: {fontFamily: {sans: ['Kanit', 'sans-serif']}}}}
-</script>
-  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@200;300;400;600;700&display=swap" rel="stylesheet">
-   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <title>Mi cuenta · Findixi</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config = { theme: { extend: { fontFamily: { sans: ['Kanit', 'sans-serif'] } } } }</script>
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
   <style>
-    .action-card-label {
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
-      text-align: center;
-      width: 100%;
-    }
+    body { background: #eef3f6; }
+    .tarjeta { background: #fff; border: 1px solid #e2e8f0; border-radius: 1rem; }
+    .no-scrollbar::-webkit-scrollbar { display: none; } .no-scrollbar { scrollbar-width: none; }
+    .campo { display: flex; align-items: center; gap: .5rem; border: 1px solid #e2e8f0; background: #fff; border-radius: .75rem; padding: .55rem .75rem; }
+    .campo:focus-within { border-color: #3ea6c4; box-shadow: 0 0 0 3px rgba(62,166,196,.15); }
+    .campo input, .campo select { width: 100%; background: transparent; outline: none; font-size: 15px; }
+    .etiqueta { font-size: 12px; color: #64748b; }
+    .pestana { flex-shrink: 0; border-radius: 999px; border: 1px solid #e2e8f0; background: #fff; padding: .3rem .8rem; font-size: 13px; color: #475569; }
+    .pestana[aria-pressed="true"] { background: #023047; border-color: #023047; color: #fff; }
+    .pestana small { opacity: .7; margin-left: .2rem; }
+    .opcion { border-radius: 999px; border: 1px solid #e2e8f0; padding: .35rem .8rem; font-size: 13px; color: #475569; background: #fff; }
+    .opcion[aria-pressed="true"] { background: #e6f4f8; border-color: #3ea6c4; color: #1e6f86; }
+    .acceso { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: .7rem .3rem; text-align: center; position: relative; }
+    .hoja { max-height: 92vh; overflow-y: auto; }
   </style>
-
 </head>
-<body class="bg-slate-100">
+<body>
+<div class="min-h-screen flex justify-center">
+  <div class="w-full max-w-md">
 
-<div class="min-h-screen flex justify-center px-2 sm:px-4 py-3">
-  <div class="w-full max-w-md bg-white text-gray-800 rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+    <div id="headerContainer"></div>
+    <script type="module" src="../js/header.js"></script>
 
-    <!-- Header -->
-<div id="headerContainer"></div>
-<script type="module" src="../js/header.js"></script>
+    <main class="min-h-screen pb-24 px-3 pt-3 space-y-3">
 
-  <main class="min-h-screen overflow-y-auto pb-20 px-4 py-5 text-center bg-slate-50">
-    <section id="perfilUsuario" class="relative rounded-2xl border border-slate-200 bg-white shadow-sm p-4 flex flex-col items-center gap-2">
-      <button id="btnMensajes" class="absolute top-3 right-3 inline-flex items-center justify-center w-10 h-10 rounded-full bg-cyan-50 text-cyan-700 hover:bg-cyan-100 border border-cyan-100 shadow-sm">
-        <i class="fa-solid fa-message"></i>
-        <span id="mensajesBadge" class="hidden absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[11px] leading-[18px] font-semibold text-center">0</span>
+      <!-- Encabezado -->
+      <section id="perfilUsuario" class="tarjeta p-3.5 flex items-center gap-3.5">
+        <div class="relative shrink-0">
+          <img id="fotoPerfil" src="https://placehold.co/100x100?text=User" alt="" class="w-[68px] h-[68px] rounded-full object-cover bg-slate-100 border border-slate-200">
+          <span id="badgeUp" class="hidden absolute -bottom-1 -right-1 rounded-full bg-[#fb8500] text-white text-[10px] font-semibold px-1.5 py-0.5 border-2 border-white">Up</span>
+        </div>
+        <div class="min-w-0 flex-1">
+          <h1 id="nombreUsuario" class="text-[19px] font-semibold text-[#023047] leading-tight truncate">…</h1>
+          <p class="text-[12px] text-slate-500 truncate"><span id="municipioUsuario"></span><span id="sepMunicipio" class="hidden"> · </span><span id="fechaRegistro"></span></p>
+          <p id="emailUsuario" class="text-[12px] text-slate-400 truncate"></p>
+          <button id="btnEditarPerfil" type="button" class="mt-1 text-[13px] text-[#1e6f86] font-medium"><i class="fa-solid fa-pen mr-1 text-[11px]"></i>Editar perfil</button>
+        </div>
+      </section>
+
+      <!-- Completa tu perfil -->
+      <button id="completarPerfil" type="button" class="hidden w-full tarjeta !bg-[#fff8f0] !border-[#fdd4a8] px-3.5 py-2.5 flex items-center gap-3 text-left">
+        <i class="fa-solid fa-wand-magic-sparkles text-[#e76f00]"></i>
+        <span id="completarTexto" class="flex-1 text-[13px] text-[#7c3d00]">Completa tu perfil</span>
+        <i class="fa-solid fa-chevron-right text-[#e76f00] text-[12px]"></i>
       </button>
-      <img id="fotoPerfil" src="https://placehold.co/100x100?text=User" class="w-24 h-24 rounded-full object-cover shadow border border-slate-200">
-      <h2 id="nombreUsuario" class="text-xl font-semibold text-slate-900">Nombre Usuario</h2>
-      <p id="emailUsuario" class="text-sm text-slate-600">correo@ejemplo.com</p>
-      <p id="municipioUsuario" class="text-sm text-slate-600">Municipio</p>
-      <p id="fechaRegistro" class="text-xs text-slate-500">Activo desde ...</p>
 
-      <button id="btnEditarPerfil" class="mt-3 inline-flex items-center gap-2 bg-cyan-600 text-white px-4 py-2 rounded-lg text-sm shadow hover:bg-cyan-700">
-        <i class="fa-solid fa-pen-to-square"></i>
-        Editar perfil
-      </button>
-    </section>
-
-    <section class="mt-4 text-left rounded-2xl border border-slate-200 bg-white shadow-sm p-4">
-      <p class="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500 mb-3">Accesos</p>
-      <div class="space-y-2">
-        <button id="btnFavoritos" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-3 hover:bg-slate-50 active:scale-[0.99] transition flex items-center justify-between gap-3">
-          <span class="inline-flex items-center gap-3 min-w-0">
-            <span class="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-sky-100 text-sky-700">
-              <i class="fa-solid fa-store"></i>
-            </span>
-            <span class="text-sm font-medium text-slate-800">Comercios favoritos</span>
-          </span>
-          <i class="fa-solid fa-chevron-right text-xs text-slate-400"></i>
+      <!-- Accesos -->
+      <section id="accesos" class="grid grid-cols-3 gap-2">
+        <button id="btnCupones" type="button" class="tarjeta acceso">
+          <i class="fa-solid fa-ticket text-[19px] text-[#023047]"></i>
+          <span class="text-[12px] text-slate-700">Cupones</span>
+          <span id="cuponesResumen" class="text-[11px] text-slate-400">—</span>
         </button>
-
-        <button id="btnFavoritosLugares" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-3 hover:bg-slate-50 active:scale-[0.99] transition flex items-center justify-between gap-3">
-          <span class="inline-flex items-center gap-3 min-w-0">
-            <span class="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-orange-100 text-orange-700">
-              <i class="fa-solid fa-location-dot"></i>
-            </span>
-            <span class="text-sm font-medium text-slate-800">Lugares favoritos</span>
-          </span>
-          <i class="fa-solid fa-chevron-right text-xs text-slate-400"></i>
+        <button id="btnMensajes" type="button" class="tarjeta acceso">
+          <i class="fa-solid fa-message text-[19px] text-[#023047]"></i>
+          <span class="text-[12px] text-slate-700">Mensajes</span>
+          <span class="text-[11px] text-slate-400">Avisos</span>
+          <span id="mensajesBadge" class="hidden absolute top-1.5 right-2 min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[11px] leading-[18px] font-semibold text-center">0</span>
         </button>
-
-        <button id="btnFavoritosPlayas" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-3 hover:bg-slate-50 active:scale-[0.99] transition flex items-center justify-between gap-3">
-          <span class="inline-flex items-center gap-3 min-w-0">
-            <span class="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-cyan-100 text-cyan-700">
-              <i class="fa-solid fa-umbrella-beach"></i>
-            </span>
-            <span class="text-sm font-medium text-slate-800">Playas favoritas</span>
-          </span>
-          <i class="fa-solid fa-chevron-right text-xs text-slate-400"></i>
+        <button id="btnPedidos" type="button" class="hidden tarjeta acceso">
+          <i class="fa-solid fa-bag-shopping text-[19px] text-[#023047]"></i>
+          <span class="text-[12px] text-slate-700">Pedidos</span>
+          <span class="text-[11px] text-slate-400">Ver</span>
         </button>
-
-        <button id="btnPedidos" class="hidden w-full rounded-xl border border-slate-200 bg-white px-3 py-3 hover:bg-slate-50 active:scale-[0.99] transition flex items-center justify-between gap-3">
-          <span class="inline-flex items-center gap-3 min-w-0">
-            <span class="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-emerald-100 text-emerald-700">
-              <i class="fa-solid fa-bag-shopping"></i>
-            </span>
-            <span class="text-sm font-medium text-slate-800">Mis pedidos</span>
-          </span>
-          <i class="fa-solid fa-chevron-right text-xs text-slate-400"></i>
+        <button id="btnCitas" type="button" class="hidden tarjeta acceso">
+          <i class="fa-solid fa-calendar-check text-[19px] text-[#023047]"></i>
+          <span class="text-[12px] text-slate-700">Citas</span>
+          <span class="text-[11px] text-slate-400">Ver</span>
         </button>
+      </section>
 
-        <button id="btnCitas" class="hidden w-full rounded-xl border border-slate-200 bg-white px-3 py-3 hover:bg-slate-50 active:scale-[0.99] transition flex items-center justify-between gap-3">
-          <span class="inline-flex items-center gap-3 min-w-0">
-            <span class="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-cyan-100 text-cyan-700">
-              <i class="fa-solid fa-calendar-check"></i>
-            </span>
-            <span class="text-sm font-medium text-slate-800">Mis citas</span>
-          </span>
-          <i class="fa-solid fa-chevron-right text-xs text-slate-400"></i>
-        </button>
-      </div>
-    </section>
-
-<button id="btnLogout" class="bg-slate-800 text-white px-4 py-2 rounded-lg text-sm mt-3 w-full hover:bg-slate-900">
-  Cerrar sesión
-</button>
-
-  </main>
-
-  <!-- Modal Mensajes -->
-  <div id="modalMensajes" class="fixed inset-0 bg-black/60 backdrop-blur-sm hidden z-50 items-center justify-center p-4">
-    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 space-y-4">
-      <div class="flex items-start justify-between">
-        <div>
-          <p class="text-xs uppercase tracking-[0.25em] text-gray-500">Mensajes</p>
-          <h3 class="text-xl font-semibold text-gray-900">Notificaciones</h3>
+      <!-- Favoritos -->
+      <section class="tarjeta p-3.5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-[16px] font-semibold text-[#023047]">Mis favoritos</h2>
+          <span id="favTotal" class="text-[12px] text-slate-400"></span>
         </div>
-        <button id="modalMensajesCerrar" class="text-gray-500 hover:text-gray-800">
-          <i class="fa-solid fa-xmark text-lg"></i>
+        <div id="favTabs" class="mt-2.5 flex gap-1.5 overflow-x-auto no-scrollbar">
+          <button type="button" class="pestana" data-fav="comercios" aria-pressed="true">Comercios<small></small></button>
+          <button type="button" class="pestana" data-fav="lugares" aria-pressed="false">Lugares<small></small></button>
+          <button type="button" class="pestana" data-fav="playas" aria-pressed="false">Playas<small></small></button>
+          <button type="button" class="pestana" data-fav="eventos" aria-pressed="false">Eventos<small></small></button>
+        </div>
+        <div id="favBuscarWrap" class="hidden mt-2.5 campo !py-1.5"><i class="fa-solid fa-magnifying-glass text-slate-400 text-[13px]"></i><input id="favBuscar" type="search" placeholder="Buscar en tus favoritos" autocomplete="off"></div>
+        <div id="favLista" class="mt-1 divide-y divide-slate-100"><p class="py-6 text-center text-[13px] text-slate-400">Cargando…</p></div>
+        <button id="favVerMas" type="button" class="hidden w-full pt-2 text-[13px] text-[#1e6f86] font-medium"></button>
+      </section>
+
+      <!-- Ajustes -->
+      <section class="tarjeta px-3.5 py-1">
+        <div class="flex items-center gap-3 py-2.5">
+          <span class="w-8 h-8 rounded-xl bg-sky-50 text-sky-700 flex items-center justify-center"><i class="fa-solid fa-language"></i></span>
+          <span class="flex-1 text-[14px] text-slate-700">Idioma</span>
+          <select id="selIdioma" class="text-[13px] text-slate-600 bg-transparent outline-none text-right">
+            <option value="es">Español</option><option value="en">English</option><option value="fr">Français</option><option value="pt">Português</option>
+            <option value="de">Deutsch</option><option value="it">Italiano</option><option value="zh">中文</option><option value="ko">한국어</option><option value="ja">日本語</option>
+          </select>
+        </div>
+        <button id="btnLogout" type="button" class="w-full flex items-center gap-3 py-2.5 border-t border-slate-100 text-left">
+          <span class="w-8 h-8 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center"><i class="fa-solid fa-right-from-bracket"></i></span>
+          <span class="flex-1 text-[14px] text-slate-700">Cerrar sesión</span>
         </button>
-      </div>
-      <div id="mensajesLista" class="space-y-2 max-h-80 overflow-y-auto text-sm text-gray-800">
-        <p class="text-gray-500 text-sm" id="mensajesVacio">Sin mensajes.</p>
+        <button id="btnBorrarCuenta" type="button" class="w-full flex items-center gap-3 py-2.5 border-t border-slate-100 text-left">
+          <span class="w-8 h-8 rounded-xl bg-red-50 text-red-600 flex items-center justify-center"><i class="fa-solid fa-user-xmark"></i></span>
+          <span id="textoBorrar" class="flex-1 text-[14px] text-red-600">Pedir que borren mi cuenta</span>
+        </button>
+      </section>
+    </main>
+
+    <div id="aviso" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-[70] rounded-xl bg-[#023047] text-white text-[14px] px-4 py-2 shadow-lg"></div>
+
+    <!-- Editar perfil (hoja desde abajo) -->
+    <div id="modalEditar" class="hidden fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center">
+      <div class="hoja w-full max-w-md bg-[#eef3f6] rounded-t-3xl sm:rounded-3xl">
+        <form id="formEditarPerfil" class="p-3.5 space-y-3">
+          <div class="flex items-center justify-between px-1">
+            <h3 class="text-[17px] font-semibold text-[#023047]">Editar perfil</h3>
+            <button type="button" id="btnCancelarX" class="w-9 h-9 rounded-full bg-white text-slate-500" aria-label="Cerrar"><i class="fa-solid fa-xmark"></i></button>
+          </div>
+          <section class="tarjeta p-3 flex items-center gap-3">
+            <img id="imagenActual" src="https://placehold.co/80x80?text=User" alt="" class="w-14 h-14 rounded-full object-cover bg-slate-100 border">
+            <img id="previewFoto" alt="" class="hidden w-14 h-14 rounded-full object-cover border-2 border-[#3ea6c4]">
+            <label class="ml-auto inline-flex items-center gap-2 rounded-full bg-[#023047] text-white px-3.5 py-1.5 text-[13px] cursor-pointer"><i class="fa-solid fa-camera"></i>Cambiar foto<input type="file" id="inputFoto" accept="image/*" class="hidden"></label>
+          </section>
+          <section class="tarjeta p-3 space-y-2.5">
+            <div class="grid grid-cols-2 gap-2">
+              <label class="block"><span class="etiqueta">Nombre</span><div class="campo mt-0.5"><input type="text" id="inputNombre" required></div></label>
+              <label class="block"><span class="etiqueta">Apellido</span><div class="campo mt-0.5"><input type="text" id="inputApellido"></div></label>
+            </div>
+            <label class="block"><span class="etiqueta">Pueblo</span><div class="campo mt-0.5"><select id="inputMunicipio"><option value="">Escoge tu pueblo</option></select></div></label>
+            <label class="block"><span class="etiqueta">Teléfono <span id="telVerificado" class="hidden text-green-600"><i class="fa-solid fa-check"></i> verificado</span></span><div class="campo mt-0.5"><input type="tel" id="inputTelefono" placeholder="787-555-1234"></div></label>
+          </section>
+          <section class="tarjeta p-3 space-y-2.5">
+            <p class="text-[12px] text-slate-500">Opcional · nos ayuda a recomendarte mejor</p>
+            <label class="block"><span class="etiqueta">Cumpleaños</span><div class="campo mt-0.5"><input type="date" id="inputNacimiento"></div></label>
+            <div>
+              <span class="etiqueta">Género</span>
+              <input type="hidden" id="inputGenero">
+              <div id="opcionesGenero" class="mt-1 flex flex-wrap gap-1.5">
+                <button type="button" class="opcion" data-genero="mujer">Mujer</button>
+                <button type="button" class="opcion" data-genero="hombre">Hombre</button>
+                <button type="button" class="opcion" data-genero="otro">Otro</button>
+                <button type="button" class="opcion" data-genero="">Prefiero no decir</button>
+              </div>
+            </div>
+          </section>
+          <div class="flex justify-end gap-2 pb-2">
+            <button type="button" id="btnCancelar" class="rounded-full bg-slate-200 text-slate-700 px-4 py-2 text-[14px]">Cancelar</button>
+            <button type="submit" class="rounded-full bg-[#fb8500] text-white px-5 py-2 text-[14px] font-medium">Guardar</button>
+          </div>
+        </form>
       </div>
     </div>
-  </div>
 
-
-  <!-- Modal -->
-  <div id="modalEditar" class="fixed inset-0 bg-black/50 backdrop-blur-sm hidden z-50 flex items-center justify-center">
-  <div class="bg-white rounded-xl p-6 w-11/12 max-w-sm shadow-xl relative">
-    <h3 class="text-lg font-bold mb-4">Editar Perfil</h3>
-    <form id="formEditarPerfil" class="space-y-4">
-
-      <!-- Nombre y Apellido -->
-      <div class="flex gap-2">
-        <div class="flex-1">
-          <label class="block text-sm font-medium text-gray-600">Nombre</label>
-          <input type="text" id="inputNombre" class="w-full border rounded px-3 py-2" required>
+    <!-- Mensajes -->
+    <div id="modalMensajes" class="fixed inset-0 bg-black/50 hidden z-50 items-end sm:items-center justify-center">
+      <div class="hoja w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-[17px] font-semibold text-[#023047]">Mensajes</h3>
+          <button id="modalMensajesCerrar" class="w-9 h-9 rounded-full bg-slate-100 text-slate-500" aria-label="Cerrar"><i class="fa-solid fa-xmark"></i></button>
         </div>
-        <div class="flex-1">
-          <label class="block text-sm font-medium text-gray-600">Apellido</label>
-          <input type="text" id="inputApellido" class="w-full border rounded px-3 py-2">
+        <div id="mensajesLista" class="space-y-2 text-sm text-gray-800">
+          <p class="text-slate-400 text-sm" id="mensajesVacio">No tienes mensajes.</p>
         </div>
       </div>
-
-      <!-- Imagen -->
-<div>
-  <label class="block text-sm font-medium text-gray-600 mb-2">Foto de Perfil</label>
-  <div class="flex gap-4 items-center">
-    <!-- Imagen actual -->
-    <div class="text-center">
-      <img id="imagenActual" src="https://placehold.co/80x80?text=User" class="w-20 h-20 rounded-full object-cover border" />
     </div>
 
-    <!-- Imagen nueva (preview) -->
-    <div class="text-center">
-      <img id="previewFoto" class="w-20 h-20 rounded-full object-cover border hidden" />
-    </div>
-  </div>
-
-  <!-- Input de archivo -->
-  <input type="file" id="inputFoto" accept="image/*" class="w-full mt-2">
-</div>
-
-      <!-- Teléfono -->
-      <div>
-        <label class="block text-sm font-medium text-gray-600">Teléfono</label>
-        <input type="tel" id="inputTelefono" class="w-full border rounded px-3 py-2" placeholder="787-555-1234">
+    <!-- Cupones -->
+    <div id="modalCupones" class="hidden fixed inset-0 bg-black/50 z-50 flex items-end sm:items-center justify-center">
+      <div class="hoja w-full max-w-md bg-[#eef3f6] rounded-t-3xl sm:rounded-3xl p-3.5 space-y-3">
+        <div class="flex items-center justify-between px-1">
+          <h3 class="text-[17px] font-semibold text-[#023047]">Mis cupones</h3>
+          <button id="btnCerrarCupones" type="button" class="w-9 h-9 rounded-full bg-white text-slate-500" aria-label="Cerrar"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="flex gap-1 rounded-full bg-white border border-slate-200 p-1">
+          <button type="button" data-cupon-tab="guardados" class="flex-1 rounded-full border px-3 py-1.5 text-[13px] font-medium">Para usar <span id="cuponesGuardadosBadge" class="ml-1 rounded-full px-1.5 text-[11px]">0</span></button>
+          <button type="button" data-cupon-tab="redimidos" class="flex-1 rounded-full border px-3 py-1.5 text-[13px] font-medium">Usados <span id="cuponesRedimidosBadge" class="ml-1 rounded-full px-1.5 text-[11px]">0</span></button>
+        </div>
+        <details class="text-[13px]">
+          <summary class="cursor-pointer text-slate-500 px-1">Filtrar</summary>
+          <div class="grid grid-cols-3 gap-1.5 mt-2">
+            <select id="cuponFiltroComercio" class="rounded-xl border border-slate-200 bg-white px-2 py-1.5 text-[12px]"></select>
+            <select id="cuponFiltroMunicipio" class="rounded-xl border border-slate-200 bg-white px-2 py-1.5 text-[12px]"></select>
+            <select id="cuponFiltroCategoria" class="rounded-xl border border-slate-200 bg-white px-2 py-1.5 text-[12px]"></select>
+          </div>
+          <button id="btnLimpiarFiltrosCupones" type="button" class="mt-1.5 text-[12px] text-[#1e6f86]">Quitar filtros</button>
+        </details>
+        <p id="cuponesModalMensaje" class="hidden text-center text-[13px] text-slate-500 py-4"></p>
+        <div data-cupon-panel="guardados" class="space-y-2.5">
+          <p id="cuponesGuardadosMensaje" class="hidden text-center text-[13px] text-slate-500 py-4"></p>
+          <div id="cuponesGuardadosLista" class="space-y-2.5"></div>
+          <button id="btnCargarMasGuardados" type="button" class="hidden w-full text-[13px] text-[#1e6f86] py-2">Ver más</button>
+        </div>
+        <div data-cupon-panel="redimidos" class="hidden space-y-2.5">
+          <p id="cuponesRedimidosMensaje" class="hidden text-center text-[13px] text-slate-500 py-4"></p>
+          <div id="cuponesRedimidosLista" class="space-y-2.5"></div>
+          <button id="btnCargarMasRedimidos" type="button" class="hidden w-full text-[13px] text-[#1e6f86] py-2">Ver más</button>
+        </div>
       </div>
-
-      <!-- Municipio -->
-      <div>
-        <label class="block text-sm font-medium text-gray-600">Municipio</label>
-        <select id="inputMunicipio" class="w-full border rounded px-3 py-2">
-          <option value="">Selecciona un municipio</option>
-        </select>
-      </div>
-
-      <!-- Botones -->
-      <div class="flex justify-end gap-2 mt-4">
-        <button type="button" id="btnCancelar" class="text-gray-500 text-sm">Cancelar</button>
-        <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm">Guardar</button>
-      </div>
-
-    </form>
-  </div>
-</div>
-
-<script type="module" src="../js/cuentaUsuario.js"></script>
-
-
-  <!-- Modal Favoritos -->
-<div id="modalFavoritos" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-  <div class="bg-white rounded-lg shadow-lg w-[90%] max-w-lg h-[80%] flex flex-col">
-    <!-- Header -->
-    <div class="flex justify-between items-center p-4 border-b">
-      <h2 class="text-xl font-semibold">Mis Comercios Favoritos</h2>
-      <button onclick="document.getElementById('modalFavoritos').classList.add('hidden')">✕</button>
     </div>
 
-    <!-- Contenido scrollable -->
-    <div class="flex-1 overflow-y-auto p-4">
-      <!-- Buscador con lupa -->
-      <div class="flex items-center w-full mb-3 border rounded-md shadow-sm overflow-hidden">
-        <span class="px-3 text-gray-500">
-          <i class="fa-solid fa-magnifying-glass"></i>
-        </span>
-        <input 
-          type="text" 
-          id="buscadorFavoritos" 
-          placeholder="Buscar comercio..." 
-          class="w-full p-2 focus:outline-none focus:ring focus:border-blue-300" />
+    <!-- QR del cupón -->
+    <div id="modalCuponQr" class="hidden fixed inset-0 bg-black/60 z-[60] flex items-center justify-center p-4">
+      <div class="w-full max-w-xs bg-white rounded-3xl p-5 text-center space-y-2 relative">
+        <button id="btnCerrarCuponQr" type="button" class="absolute top-3 right-3 w-8 h-8 rounded-full bg-slate-100 text-slate-500" aria-label="Cerrar"><i class="fa-solid fa-xmark"></i></button>
+        <img id="modalCuponQrLogo" alt="" class="hidden w-12 h-12 rounded-full object-cover mx-auto border">
+        <p id="modalCuponQrComercio" class="text-[13px] text-slate-500"></p>
+        <p id="modalCuponQrNombre" class="text-[18px] font-semibold text-[#e76f00] leading-tight"></p>
+        <p id="modalCuponQrDescripcion" class="hidden text-[13px] text-slate-600"></p>
+        <img id="modalCuponQrImg" alt="" class="w-56 h-56 mx-auto">
+        <p class="text-[12px] text-slate-400">Enséñale este código al comercio para usar el cupón.</p>
       </div>
+    </div>
 
-      <!-- Filtros -->
-      <div class="flex justify-between gap-2 mb-4">
-        <select id="filtroMunicipio" class="w-1/3 p-2 border rounded-md">
-          <option value="">Municipio</option>
-        </select>
-        <select id="filtroCategoria" class="w-1/3 p-2 border rounded-md">
-          <option value="">Categoría</option>
-        </select>
-        <select id="filtroOrden" class="w-1/3 p-2 border rounded-md">
-          <option value="alfabetico">Orden alfabético</option>
-          <option value="recientes">Recientes</option>
-          <option value="cercania">Cercanía</option>
-        </select>
+    <!-- Pedir que borren la cuenta -->
+    <div id="modalBorrar" class="hidden fixed inset-0 bg-black/50 z-50 flex items-end sm:items-center justify-center">
+      <div class="hoja w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-[17px] font-semibold text-[#023047]">Borrar mi cuenta</h3>
+          <button id="btnCerrarBorrar" type="button" class="w-9 h-9 rounded-full bg-slate-100 text-slate-500" aria-label="Cerrar"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <p class="text-[14px] text-slate-600">Vamos a borrar tu cuenta y tus datos (perfil, favoritos y cupones). Te avisaremos por email cuando esté hecho. Mientras tanto puedes seguir usando Findixi.</p>
+        <label class="block"><span class="etiqueta">¿Por qué te vas? (opcional)</span>
+          <textarea id="motivoBorrar" rows="3" maxlength="500" class="mt-1 w-full rounded-xl border border-slate-200 p-2.5 text-[14px] outline-none focus:border-[#3ea6c4]"></textarea></label>
+        <p id="errorBorrar" class="hidden text-[13px] text-red-600"></p>
+        <div class="flex justify-end gap-2">
+          <button id="btnCancelarBorrar" type="button" class="rounded-full bg-slate-100 text-slate-700 px-4 py-2 text-[14px]">Cancelar</button>
+          <button id="btnConfirmarBorrar" type="button" class="rounded-full bg-red-600 text-white px-4 py-2 text-[14px] font-medium">Pedir que la borren</button>
+        </div>
       </div>
+    </div>
 
-      <!-- Lista de favoritos -->
-      <div id="favoritos-list" class="space-y-3"></div>
-      </div>
-    <!-- Botón cerrar -->
-    <button id="btnCerrarFavoritos" class="absolute top-2 right-2 text-gray-600 hover:text-black">&times;</button>
+    <script type="module" src="../js/cuentaUsuario.js"></script>
+    <script type="module" src="../js/miCuenta.js"></script>
+
+    <div id="footerContainer"></div>
+    <script type="module" src="../js/footer.js"></script>
+    <script src="../js/bloquearPantalla.js"></script>
   </div>
 </div>
-
-  <!-- Modal Favoritos Lugares -->
-  <div id="modalFavoritosLugares" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-    <div class="bg-white rounded-lg shadow-lg w-[90%] max-w-lg h-[80%] flex flex-col relative">
-      <div class="flex justify-between items-center p-4 border-b">
-        <h2 class="text-xl font-semibold">Mis Lugares Favoritos</h2>
-        <button id="btnCerrarFavoritosLugares" class="text-gray-600 hover:text-black text-xl leading-none">&times;</button>
-      </div>
-
-      <div class="flex-1 overflow-y-auto p-4 space-y-4">
-        <div class="flex items-center w-full border rounded-md shadow-sm overflow-hidden">
-          <span class="px-3 text-gray-500">
-            <i class="fa-solid fa-magnifying-glass"></i>
-          </span>
-          <input
-            type="text"
-            id="buscadorFavoritosLugares"
-            placeholder="Buscar lugar..."
-            class="w-full p-2 focus:outline-none focus:ring focus:border-blue-300"
-          />
-        </div>
-
-        <div class="flex justify-between gap-2">
-          <select id="filtroMunicipioLugares" class="w-1/3 p-2 border rounded-md">
-            <option value="">Municipio</option>
-          </select>
-          <select id="filtroCategoriaLugares" class="w-1/3 p-2 border rounded-md">
-            <option value="">Categoría</option>
-          </select>
-          <select id="filtroOrdenLugares" class="w-1/3 p-2 border rounded-md">
-            <option value="alfabetico">Orden alfabético</option>
-            <option value="recientes">Recientes</option>
-            <option value="cercania">Cercanía</option>
-          </select>
-        </div>
-
-        <div id="favoritos-lugares-list" class="space-y-3"></div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Modal Favoritos Playas -->
-  <div id="modalFavoritosPlayas" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-    <div class="bg-white rounded-lg shadow-lg w-[90%] max-w-lg h-[80%] flex flex-col relative">
-      <div class="flex justify-between items-center p-4 border-b">
-        <h2 class="text-xl font-semibold">Mis Playas Favoritas</h2>
-        <button id="btnCerrarFavoritosPlayas" class="text-gray-600 hover:text-black text-xl leading-none">&times;</button>
-      </div>
-
-      <div class="flex-1 overflow-y-auto p-4 space-y-4">
-        <div class="flex items-center w-full border rounded-md shadow-sm overflow-hidden">
-          <span class="px-3 text-gray-500">
-            <i class="fa-solid fa-magnifying-glass"></i>
-          </span>
-          <input
-            type="text"
-            id="buscadorFavoritosPlayas"
-            placeholder="Buscar playa..."
-            class="w-full p-2 focus:outline-none focus:ring focus:border-blue-300"
-          />
-        </div>
-
-        <div class="flex justify-between gap-2">
-          <select id="filtroMunicipioPlayas" class="w-1/3 p-2 border rounded-md">
-            <option value="">Municipio</option>
-          </select>
-          <select id="filtroCategoriaPlayas" class="w-1/3 p-2 border rounded-md">
-            <option value="">Categoría</option>
-          </select>
-          <select id="filtroOrdenPlayas" class="w-1/3 p-2 border rounded-md">
-            <option value="alfabetico">Orden alfabético</option>
-            <option value="recientes">Recientes</option>
-            <option value="cercania">Cercanía</option>
-          </select>
-        </div>
-
-        <div id="favoritos-playas-list" class="space-y-3"></div>
-      </div>
-    </div>
-  </div>
-
-
-<!-- Footer -->
-<div id="footerContainer"></div>
-<script type="module" src="../js/footer.js"></script>
-
-  <script src="../js/bloquearPantalla.js"></script>
-</div>
-</div>
-  <script type="module" src="../js/introSplash.js"></script>
-  <script type="module" src="../js/betaBanner.js"></script>
+<script type="module" src="../js/introSplash.js"></script>
+<script type="module" src="../js/betaBanner.js"></script>
 </body>
 </html>

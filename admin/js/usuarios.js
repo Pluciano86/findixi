@@ -200,7 +200,7 @@ function crearTarjeta(usuario) {
       <p class="text-[15px] font-semibold text-[#023047] truncate">${esc(nombreCompleto)}</p>
       <p class="text-[12px] text-slate-500 truncate">${esc(usuario.email || 'Sin email')}</p>
       <p class="text-[12px] text-slate-400 truncate">${esc(detalle)}</p>
-      <div class="mt-1 flex flex-wrap gap-1 text-[11px] font-medium">${obtenerBadges(usuario).map((b) => `<span class="rounded-full px-2 py-0.5 ${b.clase}">${esc(b.texto)}</span>`).join('')}${comercios.length ? `<span class="rounded-full px-2 py-0.5 bg-slate-50 text-slate-600 truncate max-w-[200px]"><i class="fas fa-store mr-1"></i>${esc(comercios.length > 1 ? `${comercios[0]} +${comercios.length - 1}` : comercios[0])}</span>` : ''}</div>
+      <div class="mt-1 flex flex-wrap gap-1 text-[11px] font-medium">${obtenerBadges(usuario).map((b) => `<span class="rounded-full px-2 py-0.5 ${b.clase}">${esc(b.texto)}</span>`).join('')}${pidenBorrar.has(usuario.id) ? '<span class="rounded-full px-2 py-0.5 bg-red-100 text-red-700">Pide borrar su cuenta</span>' : ''}${comercios.length ? `<span class="rounded-full px-2 py-0.5 bg-slate-50 text-slate-600 truncate max-w-[200px]"><i class="fas fa-store mr-1"></i>${esc(comercios.length > 1 ? `${comercios[0]} +${comercios.length - 1}` : comercios[0])}</span>` : ''}</div>
     </div>
     </a>
     <div class="flex flex-col gap-1.5 shrink-0">
@@ -258,10 +258,7 @@ function aplicarFiltros() {
 
     const coincideMunicipio = !municipioSeleccionado || usuario.municipio === municipioSeleccionado;
 
-    let coincideTipo = true;
-    if (tipoSeleccionado === 'regulares') coincideTipo = !esAdminApp(usuario) && obtenerRolesComercio(usuario).length === 0;
-    else if (tipoSeleccionado === 'admins-app') coincideTipo = esAdminApp(usuario);
-    else if (tipoSeleccionado === 'con-comercio') coincideTipo = obtenerRolesComercio(usuario).length > 0;
+    const coincideTipo = cumpleTipo(usuario, tipoSeleccionado);
 
     return coincideNombre && coincideMunicipio && coincideTipo;
   });
@@ -269,17 +266,19 @@ function aplicarFiltros() {
   renderizarUsuarios(filtrados);
 }
 
-const TIPOS = [['', 'Todos'], ['admins-app', 'Admins de Findixi'], ['con-comercio', 'Con comercio'], ['regulares', 'Regulares']];
+const TIPOS = [['', 'Todos'], ['admins-app', 'Admins de Findixi'], ['con-comercio', 'Con comercio'], ['regulares', 'Regulares'], ['borrar', 'Piden borrar su cuenta']];
+let pidenBorrar = new Map();
 function cumpleTipo(usuario, tipo) {
   if (tipo === 'regulares') return !esAdminApp(usuario) && obtenerRolesComercio(usuario).length === 0;
   if (tipo === 'admins-app') return esAdminApp(usuario);
   if (tipo === 'con-comercio') return obtenerRolesComercio(usuario).length > 0;
+  if (tipo === 'borrar') return pidenBorrar.has(usuario.id);
   return true;
 }
 function pintarFiltros() {
   const cont = document.getElementById('filtros');
   if (!cont) return;
-  cont.innerHTML = TIPOS.map(([v, t]) => `<button type="button" class="filtro" data-tipo="${v}" aria-pressed="${(filtroTipo?.value || '') === v}">${t}<small>${usuariosOriginales.filter((u) => cumpleTipo(u, v)).length}</small></button>`).join('');
+  cont.innerHTML = TIPOS.filter(([v]) => v !== 'borrar' || pidenBorrar.size).map(([v, t]) => `<button type="button" class="filtro" data-tipo="${v}" aria-pressed="${(filtroTipo?.value || '') === v}">${t}<small>${usuariosOriginales.filter((u) => cumpleTipo(u, v)).length}</small></button>`).join('');
   const r = document.getElementById('resumen');
   if (r) r.textContent = `${usuariosOriginales.length} usuarios · ${usuariosOriginales.filter((u) => cumpleTipo(u, 'con-comercio')).length} con comercio`;
 }
@@ -531,7 +530,17 @@ async function init() {
   enlazarBotones();
   inicializarFiltros();
   await cargarMunicipios();
+  try {
+    const { data } = await supabase.from('solicitudes_borrar_cuenta').select('usuario_id, motivo, creado').eq('estado', 'pendiente');
+    pidenBorrar = new Map((data || []).map((x) => [x.usuario_id, x]));
+  } catch { /* la tabla puede no existir todavía */ }
+  const filtroUrl = new URLSearchParams(location.search).get('filtro');
+  if (filtroUrl === 'borrar' && filtroTipo) {
+    if (![...filtroTipo.options].some((o) => o.value === 'borrar')) filtroTipo.add(new Option('', 'borrar'));
+    filtroTipo.value = 'borrar';
+  }
   await cargarUsuarios();
+  if (filtroTipo?.value) aplicarFiltros();
   await cargarComerciosModal();
 }
 

@@ -11,6 +11,7 @@ const n = (x) => Number(x || 0).toLocaleString('es-PR');
 
 const TARJETAS = [
   { id: 'moderacion', titulo: 'Solicitudes y disputas', sub: 'esperando respuesta', href: './adminModeracion.html', icono: 'fa-inbox', urgente: true },
+  { id: 'borrarCuenta', titulo: 'Piden borrar su cuenta', sub: 'usuarios esperando', href: './usuarios.html?filtro=borrar', icono: 'fa-user-xmark', urgente: true },
   { id: 'bannersVencidos', titulo: 'Banners vencidos', sub: 'siguen activos', href: './adminBanners.html', icono: 'fa-rectangle-ad', urgente: true },
   { id: 'eventosSemana', titulo: 'Eventos esta semana', sub: 'en los próximos 7 días', href: './adminEventos.html?filtro=semana', icono: 'fa-calendar-week', info: true },
   { id: 'eventosSinFecha', titulo: 'Eventos sin fecha', sub: 'activos', href: './adminEventos.html?filtro=sinfecha', icono: 'fa-calendar-xmark' },
@@ -59,6 +60,7 @@ async function cargar() {
       ]);
       return a === null && b === null ? null : (a || 0) + (b || 0);
     },
+    borrarCuenta: () => contar(supabase.from('solicitudes_borrar_cuenta').select('id', { count: 'exact', head: true }).eq('estado', 'pendiente')),
     bannersVencidos: () => contar(supabase.from('banners').select('id', { count: 'exact', head: true }).eq('activo', true).lt('fechaFin', HOY)),
     eventos: async () => {
       const { data, error } = await supabase.from('eventos').select('id, activo, eventos_municipios ( eventoFechas ( fecha ) )');
