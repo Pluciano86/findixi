@@ -70,7 +70,8 @@ async function cargarEventos() {
   const nombreMun = new Map((muns || []).map((m) => [m.id, m.nombre]));
   const vistos = new Set();
   return (data || [])
-    .filter((f) => f.eventos_municipios?.eventos?.activo)
+    // Eventos en la isla (los virtuales/"online" no)
+    .filter((f) => f.eventos_municipios?.eventos?.activo && !/online/i.test(`${f.eventos_municipios.lugar} ${f.eventos_municipios.eventos.nombre}`))
     .map((f) => ({
       id: f.eventos_municipios.eventos.id,
       nombre: f.eventos_municipios.eventos.nombre,
@@ -187,7 +188,9 @@ function pintarEventos(lista) {
 async function cargarPlayas(ref) {
   const { data, error } = await supabase.from('playas').select('*').or('activo.is.null,activo.eq.true');
   if (error) throw error;
-  const lista = (data || []).filter((p) => !p.bote && Number.isFinite(Number(p.latitud)) && Number.isFinite(Number(p.longitud)));
+  // Solo playas con foto de verdad (Lo de Hoy entra por los ojos)
+  const conFoto = (p) => /^https?:\/\//.test(String(p.imagen || '')) && !/NoDispon/i.test(String(p.imagen));
+  const lista = (data || []).filter((p) => !p.bote && conFoto(p) && Number.isFinite(Number(p.latitud)) && Number.isFinite(Number(p.longitud)));
   // Candidatas: con foto primero, mezcladas, hasta 12 por costa
   const porCosta = new Map();
   lista.sort(() => Math.random() - 0.5).sort((a, b) => (b.imagen ? 1 : 0) - (a.imagen ? 1 : 0));
