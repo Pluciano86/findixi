@@ -149,7 +149,26 @@ function mostrarValor(valor, clases) {
       ? `<a href="${escapeHtml(v[k])}" target="_blank" rel="noopener" class="block rounded-lg border ${clases} p-2"><img src="${escapeHtml(v[k])}" alt="${escapeHtml(k)}" class="max-h-48 mx-auto object-contain"></a>`
       : `<div class="rounded-lg border ${clases} p-4 text-sm text-gray-500 text-center">Sin ${escapeHtml(k)}</div>`).join('');
   }
-  return `<pre class="text-[11px] border ${clases} rounded p-2 whitespace-pre-wrap break-all">${escapeHtml(prettyJson(v))}</pre>`;
+  delete v.motivo; // el motivo del dueño sale aparte
+  const caja = (html) => `<div class="rounded-lg border ${clases} p-3">${html}</div>`;
+  // Nombre: el texto grande
+  if ('nombre' in v && Object.keys(v).every((k) => ['nombre'].includes(k))) {
+    return caja(`<p class="text-lg font-semibold text-gray-900 break-words">${escapeHtml(v.nombre || '—')}</p>`);
+  }
+  // Ubicación: coordenadas con enlace al mapa
+  if ('latitud' in v || 'longitud' in v) {
+    const lat = Number(v.latitud), lon = Number(v.longitud);
+    const hay = Number.isFinite(lat) && Number.isFinite(lon) && (lat || lon);
+    return caja(`${hay ? `<p class="text-sm text-gray-900">${lat.toFixed(5)}, ${lon.toFixed(5)}</p>
+      <a href="https://www.google.com/maps?q=${lat},${lon}" target="_blank" rel="noopener" class="text-xs text-sky-700 underline">Ver en el mapa</a>` : '<p class="text-sm text-gray-500">Sin coordenadas</p>'}
+      ${v.enlace ? `<p class="text-xs text-gray-600 mt-1 break-all">Enlace que mandó: <a href="${escapeHtml(v.enlace)}" target="_blank" rel="noopener" class="text-sky-700 underline">${escapeHtml(v.enlace)}</a></p>` : ''}`);
+  }
+  // Cualquier otra cosa: etiqueta y valor (nunca el JSON crudo)
+  const claves2 = Object.keys(v);
+  if (!claves2.length) return caja('<p class="text-sm text-gray-500">—</p>');
+  const bonito = (k) => k.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
+  const valorTxt = (x) => (x == null || x === '' ? '—' : typeof x === 'object' ? Object.entries(x).map(([a, b]) => `${bonito(a)}: ${typeof b === 'object' ? JSON.stringify(b) : b}`).join(' · ') : String(x));
+  return caja(`<dl class="space-y-1">${claves2.map((k) => `<div><dt class="text-xs text-gray-500">${escapeHtml(bonito(k))}</dt><dd class="text-sm text-gray-900 break-words">${escapeHtml(valorTxt(v[k]))}</dd></div>`).join('')}</dl>`);
 }
 
 const NOMBRE_CAMPO = { logo: 'Logo', galeria: 'Foto de galería', nombre: 'Nombre', coordenadas: 'Ubicación', verificacion_contacto_social: 'Verificación de contacto' };
