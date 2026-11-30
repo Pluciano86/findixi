@@ -274,10 +274,14 @@ export async function renderEventosCarousel(containerId, filtros = {}) {
                 return `
             <div class="swiper-slide cursor-pointer" data-id="${evento.id}">
               <div class="w-full aspect-[16/9] overflow-hidden rounded-lg bg-gray-200 relative shadow">
+                <!-- Fondo: la misma imagen difuminada; encima, el flyer completo (como en el listado) -->
+                <img src="${fotoPequena(urlImagen, 200, 50)}" alt="" aria-hidden="true"
+                     ${i > 1 ? 'loading="lazy"' : ""} decoding="async"
+                     class="absolute inset-0 w-full h-full object-cover" style="filter:blur(16px);transform:scale(1.15)" />
                 <img src="${fotoPequena(urlImagen, 640)}"
                      alt="${String(evento.nombre || "Evento").replace(/"/g, "&quot;")}"
                      ${i > 1 ? 'loading="lazy"' : ""} decoding="async"
-                     class="w-full h-full object-cover" />
+                     class="relative w-full h-full object-contain" />
               </div>
               ${lineaFechaEvento(evento)}
             </div>`;

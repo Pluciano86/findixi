@@ -9,7 +9,8 @@ export function fotoPequena(url, ancho = 600, calidad = 70) {
   const u = String(url || '');
   if (!u.includes(OBJ)) return u;
   const base = u.replace(OBJ, RENDER);
-  return `${base}${base.includes('?') ? '&' : '?'}width=${ancho}&quality=${calidad}`;
+  // resize=contain mantiene la proporción (sin esto Supabase recorta la foto a lo ancho).
+  return `${base}${base.includes('?') ? '&' : '?'}width=${ancho}&resize=contain&quality=${calidad}`;
 }
 
 // Inicia un Swiper que:

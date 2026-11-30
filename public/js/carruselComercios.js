@@ -163,7 +163,7 @@ export async function renderCarruselComercios(containerId, { idCategoria, claseS
               <a href="perfilComercio.html?id=${c.id}" class="block relative w-full aspect-[3/2] overflow-hidden rounded-xl bg-gray-100 shadow">
                 <img src="${foto}" alt="${esc(c.nombre)}" ${i > 1 ? 'loading="lazy"' : ''} decoding="async" class="w-full h-full object-cover" />
                 <div class="carrusel-info absolute bottom-0 left-0 w-full px-2.5 pb-2 pt-8 flex items-end bg-gradient-to-t from-black/85 via-black/40 to-transparent">
-                  ${logo ? `<img src="${logo}" alt="" loading="lazy" class="w-10 h-10 rounded-full border border-white mr-2 object-cover bg-white shrink-0" />` : ''}
+                  ${logo ? `<img src="${logo}" alt="" loading="lazy" class="w-10 h-10 rounded-full border border-white mr-2 p-[3px] object-contain bg-white shrink-0" />` : ''}
                   <div class="leading-tight text-white text-left min-w-0">
                     <p class="text-[15px] font-semibold truncate">${esc(c.nombre)}</p>
                     <p class="text-xs text-gray-200 truncate">${esc(c.municipio || '')}</p>
