@@ -2,15 +2,18 @@
 // Ayudas comunes para los carruseles del inicio: fotos livianas y movimiento calmado.
 
 const OBJ = '/storage/v1/object/public/';
-const RENDER = '/storage/v1/object/public/'.replace('object', 'render/image');
 
-// Pide a Supabase la foto ya reducida (ej. 600 px de ancho) en vez del original grande.
+// Pide la foto ya reducida (ej. 600 px de ancho) en vez del original grande.
+// La achica Netlify (Image CDN, incluido en el plan) y no Supabase, que solo
+// incluye 100 fotos transformadas al mes.
 export function fotoPequena(url, ancho = 600, calidad = 70) {
   const u = String(url || '');
   if (!u.includes(OBJ)) return u;
-  const base = u.replace(OBJ, RENDER);
-  // resize=contain mantiene la proporción (sin esto Supabase recorta la foto a lo ancho).
-  return `${base}${base.includes('?') ? '&' : '?'}width=${ancho}&resize=contain&quality=${calidad}`;
+  // En la computadora local (sin Netlify) se usa la foto original.
+  const h = location.hostname;
+  if (h === 'localhost' || h === '127.0.0.1') return u;
+  // fit=contain mantiene la proporción (no recorta la foto).
+  return `/.netlify/images?url=${encodeURIComponent(u)}&w=${ancho}&q=${calidad}&fit=contain`;
 }
 
 // Inicia un Swiper que:
