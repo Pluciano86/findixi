@@ -239,6 +239,17 @@ export default async function handler(request: Request) {
   if (accion.startsWith('admin_')) {
     if (!esAdmin) return error(403, 'Solo administradores.');
 
+    // Dar o quitar a una persona el acceso al panel de un negocio (desde Admin › Usuarios)
+    if (accion === 'admin_acceso') {
+      const persona = String(body?.idUsuario || '');
+      if (!Number.isInteger(idComercio) || idComercio <= 0 || !/^[0-9a-f-]{36}$/i.test(persona)) return error(400, 'Datos inválidos.');
+      const c = await cargarComercio(db, idComercio);
+      if (!c) return error(404, 'No encontramos ese negocio.');
+      const dar = body?.dar !== false;
+      await servidor(db, idComercio, dar ? { dar: persona } : { quitar: persona });
+      return json(200, { ok: true });
+    }
+
     if (accion === 'admin_listar') {
       await vencerProvisionales(db);
       const { data, error: e } = await db.from('reclamos_comercio').select('*')

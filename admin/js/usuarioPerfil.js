@@ -256,17 +256,29 @@ function crearItemComercio(comercio) {
 async function eliminarAsignacion(idComercio) {
   const confirmar = confirm('¿Quitarle a este usuario el acceso a este comercio? El comercio no se borra.');
   if (!confirmar) return;
-  const { error } = await supabase
-    .from('UsuarioComercios')
-    .delete()
-    .eq('idUsuario', idUsuario)
-    .eq('idComercio', idComercio);
-  if (error) {
-    console.error('Error eliminando asignación:', error);
-    alert('No se pudo eliminar la asignación');
+  try {
+    await accesoServidor(idComercio, false);
+  } catch (error) {
+    console.error('Error quitando acceso:', error);
+    alert(`No se pudo quitar el acceso: ${error.message}`);
     return;
   }
   await cargarUsuario();
+}
+
+// El acceso al panel de un negocio se da y se quita en el servidor (regla de seguridad I02)
+const API_RECLAMO = ['localhost', '127.0.0.1'].includes(location.hostname)
+  ? 'http://localhost:8888/.netlify/functions/reclamo-comercio'
+  : 'https://test.findixi.com/.netlify/functions/reclamo-comercio';
+async function accesoServidor(idComercio, dar) {
+  const { data: { session } } = await supabase.auth.getSession();
+  const r = await fetch(API_RECLAMO, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token || ''}` },
+    body: JSON.stringify({ accion: 'admin_acceso', idComercio: Number(idComercio), idUsuario, dar }),
+  });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok || d.ok === false) throw new Error(d.error || `Error ${r.status}`);
 }
 
 cargarUsuario();
@@ -278,54 +290,79 @@ function toggleModal(show = false) {
   if (show) {
     comercioSeleccionado = null;
     if (searchComercioEl) searchComercioEl.value = '';
-    renderListaComercios(comerciosActivos);
+    comerciosActivos = [];
+    renderListaComercios([]);
+    setTimeout(() => searchComercioEl?.focus(), 50);
   }
 }
 
 function renderListaComercios(data = []) {
   if (!listaComerciosEl) return;
   listaComerciosEl.innerHTML = '';
-  const texto = (searchComercioEl?.value || '').trim().toLowerCase();
-  const filtrados = data.filter(c => c.nombre.toLowerCase().includes(texto));
-
-  if (!filtrados.length) {
-    listaComerciosEl.innerHTML = '<div class="p-3 text-sm text-gray-500 text-center">No se encontraron comercios activos.</div>';
+  const texto = (searchComercioEl?.value || '').trim();
+  if (texto.length < 2) {
+    listaComerciosEl.innerHTML = '<div class="p-3 text-sm text-gray-500 text-center">Escribe al menos 2 letras del nombre del negocio.</div>';
     return;
   }
-
-  filtrados.forEach(c => {
+  if (!data.length) {
+    listaComerciosEl.innerHTML = '<div class="p-3 text-sm text-gray-500 text-center">No encontramos negocios con ese nombre.</div>';
+    return;
+  }
+  data.forEach((c) => {
     const row = document.createElement('label');
     row.className = 'flex items-center gap-3 px-3 py-2 hover:bg-white cursor-pointer';
     const radio = document.createElement('input');
     radio.type = 'radio';
     radio.name = 'comercioSelect';
     radio.value = c.id;
-    radio.className = 'accent-blue-600';
+    radio.className = 'accent-[#023047]';
+    radio.checked = comercioSeleccionado === c.id;
     radio.onchange = () => (comercioSeleccionado = c.id);
+    const info = document.createElement('span');
+    info.className = 'flex-1 min-w-0';
     const nombre = document.createElement('span');
     nombre.textContent = c.nombre;
-    nombre.className = 'text-sm text-gray-800';
+    nombre.className = 'block text-sm text-gray-800 truncate';
+    const detalle = document.createElement('span');
+    detalle.textContent = [c.municipio, `ID ${c.id}`].filter(Boolean).join(' · ');
+    detalle.className = 'block text-xs text-gray-500';
+    info.appendChild(nombre);
+    info.appendChild(detalle);
     row.appendChild(radio);
-    row.appendChild(nombre);
+    row.appendChild(info);
+    if (c.activo !== true) {
+      const apagado = document.createElement('span');
+      apagado.textContent = 'Apagado';
+      apagado.className = 'shrink-0 rounded-full bg-slate-200 px-2 py-0.5 text-[11px] text-slate-600';
+      row.appendChild(apagado);
+    }
     listaComerciosEl.appendChild(row);
   });
 }
 
+let busquedaN = 0;
 async function cargarComerciosActivos() {
+  const texto = (searchComercioEl?.value || '').trim();
+  if (texto.length < 2) { comerciosActivos = []; renderListaComercios([]); return; }
+  const n = ++busquedaN;
+  const limpio = texto.replace(/[%_,()]/g, ' ');
   const { data, error } = await supabase
     .from('Comercios')
-    .select('id, nombre')
-    .eq('activo', true)
-    .order('nombre', { ascending: true });
-
+    .select('id, nombre, municipio, activo')
+    .ilike('nombre', `%${limpio}%`)
+    .order('activo', { ascending: false })
+    .order('nombre', { ascending: true })
+    .limit(40);
+  if (n !== busquedaN) return; // llegó una búsqueda más nueva
   if (error) {
-    console.error('Error cargando comercios activos:', error);
+    console.error('Error buscando comercios:', error);
     if (estadoComerciosEl) {
-      estadoComerciosEl.textContent = 'Error cargando comercios';
+      estadoComerciosEl.textContent = `Error buscando: ${error.message}`;
       estadoComerciosEl.classList.remove('hidden');
     }
     return;
   }
+  estadoComerciosEl?.classList.add('hidden');
   comerciosActivos = data || [];
   renderListaComercios(comerciosActivos);
 }
@@ -335,19 +372,11 @@ async function asignarComercio() {
     alert('Selecciona un comercio');
     return;
   }
-  const payload = {
-    idUsuario,
-    idComercio: comercioSeleccionado,
-    rol: 'admin'
-  };
-
-  const { error } = await supabase
-    .from('UsuarioComercios')
-    .upsert(payload, { onConflict: 'idUsuario,idComercio' });
-
-  if (error) {
+  try {
+    await accesoServidor(comercioSeleccionado, true);
+  } catch (error) {
     console.error('Error asignando comercio:', error);
-    alert('No se pudo asignar el comercio');
+    alert(`No se pudo asignar el comercio: ${error.message}`);
     return;
   }
 
@@ -360,9 +389,11 @@ btnAsignar?.addEventListener('click', () => toggleModal(true));
 btnCerrarModal?.addEventListener('click', () => toggleModal(false));
 btnCancelarAsignacion?.addEventListener('click', () => toggleModal(false));
 btnConfirmarAsignacion?.addEventListener('click', asignarComercio);
-searchComercioEl?.addEventListener('input', () => renderListaComercios(comerciosActivos));
-
-document.addEventListener('DOMContentLoaded', cargarComerciosActivos);
+let esperaBusqueda = null;
+searchComercioEl?.addEventListener('input', () => {
+  clearTimeout(esperaBusqueda);
+  esperaBusqueda = setTimeout(cargarComerciosActivos, 250);
+});
 
 accordions.forEach(btn => {
   btn.addEventListener('click', () => {
