@@ -140,17 +140,17 @@
         Ajusta el radio para ampliar o reducir el perímetro de búsqueda.
       </p>
       <div class="flex items-center justify-center gap-3">
-        <label for="radioKm" class="text-sm font-medium" data-i18n="cerca.radio">Radio (mi):</label>
+        <label for="radioKm" class="text-sm font-medium">Radio (km):</label>
         <input
           id="radioKm"
           type="range"
           min="1"
           max="100"
           step="1"
-          value="5"
+          value="8"
           class="w-60 accent-[#3ea6c4]"
         />
-        <span id="radioKmLabel" class="text-sm">5 mi</span>
+        <span id="radioKmLabel" class="text-sm">8 km</span>
       </div>
     </div>
   </div>
@@ -215,7 +215,11 @@
   #nearbyList { position:absolute; inset:0; z-index:550; overflow:auto; background:#f8fafc; padding:12px; }
   #nearbyList[hidden] { display:none; }
   .place-list-card { display:flex; align-items:center; gap:12px; width:100%; padding:10px; margin-bottom:10px; background:white; border-radius:14px; text-align:left; color:#023047; }
-  .place-list-card img { width:80px; height:64px; object-fit:cover; border-radius:10px; }
+  .place-list-card img { width:80px; height:64px; object-fit:cover; border-radius:10px; flex-shrink:0; }
+  .place-list-text { display:flex; flex-direction:column; gap:2px; min-width:0; }
+  .place-list-text strong { font-size:15px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .place-list-tipo { color:#3ea6c4; font-size:12.5px; }
+  .place-list-linea { color:#6b7280; font-size:12.5px; }
   .place-selected { filter:drop-shadow(0 0 5px #f58220) drop-shadow(0 0 3px #f58220); }
   .nearby-summary .map-weather-icon { width:32px; height:32px; object-fit:contain; }
   .nearby-cover { width:100%; height:120px; object-fit:cover; border-radius:12px; margin-bottom:12px; }

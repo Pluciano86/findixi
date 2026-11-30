@@ -10,6 +10,7 @@ import { fetchCercanosParaCoordenadas } from './buscarComerciosListado.js';
 import { mostrarPopupUbicacionDenegada, showPopupFavoritosVacios } from './popups.js';
 import { requireAuthSilent, showAuthModal, ACTION_MESSAGES } from './authGuard.js';
 import { showPopup as showPopupManager } from './popupManager.js';
+import { calcularTiempoEnVehiculo, calcularDistanciaHaversineKm } from '../shared/utils.js';
 
 const FALLBACK_USER_IMG = 'https://cdn-icons-png.flaticon.com/512/149/149071.png';
 const USER_MARKER_Z_INDEX = 10000;
@@ -257,16 +258,39 @@ function syncPlaceControls() {
   if (placeType === 'beach') { $panelFiltros.classList.add('hidden'); $btnToggleFiltros.setAttribute('aria-expanded', 'false'); }
   $search.placeholder = 'Busca un comercio o una playa';
 }
+// Distancia en km desde la persona (o desde el centro del mapa si no hay ubicación)
+function kmDesdeUsuario(p) {
+  const lat = Number(p.latitud ?? p.lat), lon = Number(p.longitud ?? p.lon);
+  const oLat = Number.isFinite(userLat) ? userLat : map?.getCenter()?.lat;
+  const oLon = Number.isFinite(userLon) ? userLon : map?.getCenter()?.lng;
+  if (![lat, lon, oLat, oLon].every(Number.isFinite)) return null;
+  return calcularDistanciaHaversineKm(oLat, oLon, lat, lon);
+}
 function renderPlaceList() {
   const list = document.getElementById('nearbyList');
   list.replaceChildren();
   if (!currentPlaces.length) { list.textContent = mapStatus.textContent; return; }
-  currentPlaces.forEach(p => {
+  // De la más cercana a la más lejana
+  const ordenados = currentPlaces.map((p) => ({ p, km: kmDesdeUsuario(p) }))
+    .sort((a, b) => (a.km ?? 1e9) - (b.km ?? 1e9));
+  ordenados.forEach(({ p, km }) => {
     const button = document.createElement('button');
     button.type = 'button'; button.className = 'place-list-card';
     const photo = document.createElement('img'); photo.src = p.portada || p.imagen || p.logo || PLACEHOLDER_LOGO; photo.alt = ''; photo.loading = 'lazy';
     photo.onerror = () => { photo.hidden = true; };
-    const text = document.createElement('span'); text.textContent = `${p.nombre} · ${p.municipio || p.pueblo || ''}`;
+    const text = document.createElement('span'); text.className = 'place-list-text';
+    const nombre = document.createElement('strong'); nombre.textContent = p.nombre || '';
+    const tipo = document.createElement('small'); tipo.className = 'place-list-tipo';
+    tipo.textContent = [p.isBeach ? 'Playa' : (obtenerCategoriasOriginales(p)[0] || ''), p.municipio || p.pueblo || ''].filter(Boolean).join(' · ');
+    const linea = document.createElement('small'); linea.className = 'place-list-linea';
+    const open = p.abierto ?? p.abiertoAhora ?? p.abierto_ahora;
+    if (!p.isBeach && open === true) { const o = document.createElement('b'); o.className = 'nearby-open'; o.textContent = 'Abierto'; linea.append(o); }
+    else if (!p.isBeach && open === false) { const o = document.createElement('b'); o.className = 'nearby-closed'; o.textContent = 'Cerrado'; linea.append(o); }
+    if (km != null) {
+      if (linea.childNodes.length) linea.append(document.createTextNode(' · '));
+      linea.append(document.createTextNode(`🚗 ${calcularTiempoEnVehiculo(km).texto.replace(/^0 min$/, '1 min')} · ${km < 10 ? km.toFixed(1) : Math.round(km)} km`));
+    }
+    text.append(nombre, tipo, linea);
     button.append(photo,text);
     button.onclick = () => {
       listMode = false; list.hidden = true; document.getElementById('togglePlaceList').textContent = 'Ver lista';
@@ -277,7 +301,7 @@ function renderPlaceList() {
   });
 }
 function saveMapView() {
-  try { sessionStorage.setItem('findixi-map-view', JSON.stringify({center:map.getCenter(),zoom:map.getZoom(),placeType,search:$search.value,radio:$radio.value,category:$filtroCategoria.value,open:$filtroAbierto.checked,favorites:$filtroFavoritos.checked})); } catch {}
+  try { sessionStorage.setItem('findixi-map-view', JSON.stringify({center:map.getCenter(),zoom:map.getZoom(),placeType,search:$search.value,radioKm:$radio.value,category:$filtroCategoria.value,open:$filtroAbierto.checked,favorites:$filtroFavoritos.checked})); } catch {}
 }
 let beaches = [];
 let beachesError = false;
@@ -293,6 +317,27 @@ async function loadBeaches() {
   } catch (error) { beachesError = true; console.warn('No se pudieron cargar las playas', error); }
   aplicarFiltros();
 }
+// Una vez por tipo (Todos / Comercios / Playas): si no hay nada a la vista, se aleja el mapa
+// lo justo para enseñar los 3 más cercanos, en vez de decir que no hay nada.
+const ajusteHecho = new Set();
+function mostrarLoMasCercano() {
+  if (ajusteHecho.has(placeType)) return false;
+  const c = map.getCenter();
+  const candidatos = [
+    ...(placeType === 'commerce' ? [] : beaches),
+    ...(placeType === 'beach' ? [] : comerciosOriginales),
+  ].map((p) => ({ p, km: calcularDistanciaHaversineKm(c.lat, c.lng, Number(p.latitud), Number(p.longitud)) }))
+    .filter((x) => Number.isFinite(x.km))
+    .sort((a, b) => a.km - b.km)
+    .slice(0, 3);
+  if (!candidatos.length) return false;
+  ajusteHecho.add(placeType);
+  const puntos = [[c.lat, c.lng], ...candidatos.map((x) => [Number(x.p.latitud), Number(x.p.longitud)])];
+  map.once('moveend', () => aplicarFiltros());
+  map.fitBounds(L.latLngBounds(puntos), { padding: [50, 50], maxZoom: 15 });
+  setMapStatus(placeType === 'beach' ? 'Te enseñamos las playas más cercanas' : 'Te enseñamos lo más cercano');
+  return true;
+}
 function renderPlaces(comercios) {
   const term = normalizarTextoPlano($search?.value || '');
   const visibleBeaches = placeType === 'commerce' ? [] : beaches.filter(p =>
@@ -300,13 +345,15 @@ function renderPlaces(comercios) {
     (!term || normalizarTextoPlano(`${p.nombre} ${p.municipio}`).includes(term)));
   const visibleComercios = placeType === 'beach' ? [] : comercios;
   currentPlaces = [...visibleComercios, ...visibleBeaches];
+  const hayFiltros = term || (placeType !== 'beach' && ($filtroCategoria.value || $filtroAbierto.checked || $filtroFavoritos.checked));
+  if (!currentPlaces.length && !hayFiltros && mostrarLoMasCercano()) return;
   renderMarkers(currentPlaces);
   const parts = [];
   if (placeType !== 'beach') parts.push(`${visibleComercios.length} comercios`);
   if (placeType !== 'commerce') parts.push(beachesError ? 'Playas no disponibles' : `${visibleBeaches.length} playas`);
   setMapStatus(visibleComercios.length || visibleBeaches.length || beachesError
     ? parts.join(' · ') + ' en esta zona'
-    : (term || (placeType !== 'beach' && ($filtroCategoria.value || $filtroAbierto.checked || $filtroFavoritos.checked)) ? 'No encontramos coincidencias con estos filtros' : 'Estamos ampliando la lista de lugares en esa zona…'));
+    : (hayFiltros ? 'No encontramos coincidencias con estos filtros' : 'No hay lugares en esta zona todavía. Aleja el mapa para ver más.'));
   renderPlaceList();
 }
 let viewportSearchTimer;
@@ -401,7 +448,7 @@ function showCommerce(comercio, marker) {
         .then(route => {
           if (!travel.isConnected) return;
           travel.textContent = Number.isFinite(route?.duracion) && Number.isFinite(route?.distancia)
-            ? `🚗 ${formatTiempo(route.duracion)} · ${(route.distancia / 1609.344).toFixed(1)} mi · estimado`
+            ? `🚗 ${formatTiempo(route.duracion)} · ${(route.distancia / 1000).toFixed(1)} km · estimado`
             : 'Tiempo de viaje no disponible';
         }).catch(() => { if (travel.isConnected) travel.textContent = 'Tiempo de viaje no disponible'; });
     }
@@ -1181,7 +1228,7 @@ function initMap() {
 }
 
 function updateRadioLabel() {
-  if ($radio && $radioLabel) $radioLabel.textContent = `${$radio.value} mi`;
+  if ($radio && $radioLabel) $radioLabel.textContent = `${$radio.value} km`;
 }
 
 function getComercioColor(comercio) {
@@ -1267,8 +1314,8 @@ async function loadNearby({ background = false } = {}) {
   clearTimeout(viewportSearchTimer);
   if (!background) setMapStatus('Buscando comercios…');
 
-  const radioMiles = Number($radio?.value ?? 5) || 5;
-  const radioKm = Math.max(0.5, radioMiles) * 1.60934;
+  // El radio ahora está en kilómetros
+  let radioKm = Math.max(1, Number($radio?.value ?? 8) || 8);
   if (!background) toggleLoader(true);
 
   const abiertoAhoraFiltro = $filtroAbierto?.checked ? true : null;
@@ -1277,15 +1324,21 @@ async function loadNearby({ background = false } = {}) {
   const incluirInactivos = false; // solo mostrar inactivos si se habilita explícitamente un filtro futuro
 
   try {
-    const lista = await fetchCercanosParaCoordenadas({
+    const buscar = (km) => fetchCercanosParaCoordenadas({
       latitud: center.lat,
       longitud: center.lng,
-      radioKm,
+      radioKm: km,
       categoriaOpcional,
       abiertoAhora: abiertoAhoraFiltro,
       incluirInactivos,
       throwOnError: true,
     });
+    let lista = await buscar(radioKm);
+    // Si no hay nada, se amplía el radio solo (hasta 80 km) para enseñar lo más cercano
+    while (!lista.length && radioKm < 80 && request === nearbyRequest) {
+      radioKm = Math.min(80, radioKm * 2);
+      lista = await buscar(radioKm);
+    }
 
     const favoritosIds = await obtenerFavoritosUsuarioIds();
     if (request !== nearbyRequest) return;
@@ -1556,7 +1609,7 @@ async function locateUser() {
   try { saved = JSON.parse(sessionStorage.getItem('findixi-map-view')); } catch {}
   if (saved && Number.isFinite(saved.center?.lat) && Number.isFinite(saved.center?.lng) && Number.isFinite(saved.zoom)) {
     placeType = ['all','commerce','beach'].includes(saved.placeType) ? saved.placeType : 'all';
-    $search.value = saved.search || ''; $radio.value = saved.radio || '5';
+    $search.value = saved.search || ''; $radio.value = saved.radioKm || '8';
     $filtroAbierto.checked = !!saved.open; $filtroFavoritos.checked = !!saved.favorites;
     userLat = saved.center.lat; userLon = saved.center.lng; searchCenter = saved.center;
     map.setView(saved.center,saved.zoom); map._userMovedManually = true; siguiendoUsuario = false;
