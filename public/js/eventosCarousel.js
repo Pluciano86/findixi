@@ -1,6 +1,7 @@
 import { supabase } from "../shared/supabaseClient.js";
 import { t } from "./i18n.js";
 import { toHorizontalEventImage } from "../shared/eventoImage.js";
+import { fotoPequena, iniciarCarrusel } from "./carruselUtil.js";
 import {
   compareByNearestUpcomingDate,
   getLatestISODate,
@@ -68,7 +69,8 @@ const normalizarEventos = (lista = [], municipioNombreById = new Map()) => {
         boletos_por_localidad: Boolean(evento.boletos_por_localidad)
       };
     })
-    .filter((evento) => !evento.ultimaFecha || evento.ultimaFecha >= hoyISO)
+    // Solo eventos con una fecha próxima (los que no tienen fecha, como "streaming", no salen aquí)
+    .filter((evento) => evento.proximaFecha && evento.ultimaFecha >= hoyISO)
     .sort((a, b) => {
       const fechasA = a.eventoFechas?.map((item) => item.fecha) || [];
       const fechasB = b.eventoFechas?.map((item) => item.fecha) || [];
@@ -77,6 +79,33 @@ const normalizarEventos = (lista = [], municipioNombreById = new Map()) => {
       return Number(b.id || 0) - Number(a.id || 0);
     });
 };
+
+// "Hoy · 8:00 PM · Ponce", "Mañana · …", "sáb 6 dic · …"
+function lineaFechaEvento(evento) {
+  const iso = evento.proximaFecha;
+  if (!iso) return "";
+  const hoy = getPuertoRicoISODate();
+  const manana = getPuertoRicoISODate(new Date(Date.now() + 86400000));
+  let dia;
+  if (iso === hoy) dia = "Hoy";
+  else if (iso === manana) dia = "Mañana";
+  else {
+    const d = new Date(`${iso}T12:00:00`);
+    dia = d.toLocaleDateString("es-PR", { weekday: "short", day: "numeric", month: "short" }).replace(/\./g, "").replace(",", "");
+  }
+  const entrada = (evento.eventoFechas || []).find((f) => f.fecha === iso) || {};
+  let hora = "";
+  const m = String(entrada.horainicio || "").match(/^(\d{1,2}):(\d{2})/);
+  if (m) {
+    const h = Number(m[1]);
+    hora = `${((h + 11) % 12) + 1}:${m[2]} ${h >= 12 ? "PM" : "AM"}`;
+  }
+  const lugar = entrada.municipioNombre || evento.municipioNombre || "";
+  const esc = (v) => String(v).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const partes = [dia, hora, lugar].filter(Boolean).map(esc);
+  const destacado = iso === hoy ? ' style="color:#e76f00"' : "";
+  return `<p class="mt-1.5 px-0.5 text-[12px] leading-tight text-gray-600 truncate"><b${destacado} class="font-semibold">${partes[0]}</b>${partes.length > 1 ? " · " + partes.slice(1).join(" · ") : ""}</p>`;
+}
 
 /**
  * 🔹 Cargar eventos filtrados por área o municipio
@@ -240,15 +269,17 @@ export async function renderEventosCarousel(containerId, filtros = {}) {
         <div class="swiper-wrapper">
           ${eventos
             .map(
-              (evento) => {
+              (evento, i) => {
                 const urlImagen = toHorizontalEventImage(evento.imagen) || "https://placehold.co/1280x720?text=Sin+Imagen";
                 return `
             <div class="swiper-slide cursor-pointer" data-id="${evento.id}">
               <div class="w-full aspect-[16/9] overflow-hidden rounded-lg bg-gray-200 relative shadow">
-                <img src="${urlImagen}"
-                     alt="${evento.nombre || "Evento"}"
+                <img src="${fotoPequena(urlImagen, 640)}"
+                     alt="${String(evento.nombre || "Evento").replace(/"/g, "&quot;")}"
+                     ${i > 1 ? 'loading="lazy"' : ""} decoding="async"
                      class="w-full h-full object-cover" />
               </div>
+              ${lineaFechaEvento(evento)}
             </div>`;
               }
             )
@@ -263,30 +294,9 @@ export async function renderEventosCarousel(containerId, filtros = {}) {
     const esListadoArea = pathname.includes("listadoarea");
     const esIndex = pathname.endsWith("/") || pathname.includes("index");
     const usarLayoutIndex = forcedLayout === "index" || esIndex || esListadoArea;
-    const totalSlides = eventos.length;
-    const canLoop = totalSlides > 1;
-    new Swiper(container.querySelector(".eventosSwiper"), {
-      loop: canLoop,
-      loopedSlides: canLoop ? totalSlides : 0,
-      loopAdditionalSlides: canLoop ? totalSlides : 0,
-      autoplay: canLoop
-        ? {
-            delay: 3500,
-            disableOnInteraction: false,
-            pauseOnMouseEnter: true,
-            waitForTransition: true,
-          }
-        : false,
-      speed: 650,
+    iniciarCarrusel(container.querySelector(".eventosSwiper"), {
       slidesPerView: usarLayoutIndex ? 2 : 1.2,
-      slidesPerGroup: 1,
-      spaceBetween: usarLayoutIndex ? 10 : 8, // pequeño espacio entre tarjetas
-      centeredSlides: false,
-      grabCursor: true,
-      threshold: 4,
-      longSwipesRatio: 0.2,
-      keyboard: { enabled: true, onlyInViewport: true },
-      watchSlidesProgress: true,
+      spaceBetween: usarLayoutIndex ? 10 : 8,
     });
 
     // 🔹 Click → página de evento
