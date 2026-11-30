@@ -95,12 +95,8 @@ video::-webkit-media-controls-overlay-play-button {
   </div>
 </section>
 
-<section id="bannerEspeciales" class="my-8 text-center mx-auto w-[90%] max-w-3xl">
-  <a id="bannerLink" href="#">
-    <div id="bannerContenido"
-         class="w-full max-h-56">
-    </div>
-  </a>
+<section id="bannerEspeciales" class="hidden my-6 px-4">
+  <div id="bannerContenido"></div>
 </section>
 
 <script>
@@ -287,13 +283,7 @@ video::-webkit-media-controls-overlay-play-button {
   return isLocal ? '/public/' : '/';
 }
 
-// Aplicar el href correcto al banner Especiales
-document.addEventListener('DOMContentLoaded', () => {
-  const bannerLink = document.querySelector('#bannerEspeciales a');
-  if (bannerLink) {
-    bannerLink.href = `${getBasePath()}especiales/especialesDiarios.html`;
-  }
-});
+
 </script>
 
 <script type="module">

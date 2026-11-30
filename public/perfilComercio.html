@@ -302,37 +302,13 @@
 
    <a id="btnVerMenu" class="hidden bg-primary text-xl text-white px-4 py-2 rounded" data-i18n="perfilComercio.verMenu">Ver Nuestro Menú</a>
 
-<section id="especialesBox" class="w-[80%] mx-auto mt-6 hidden">
-  <h3 class="text-lg font-semibold mb-4" id="tituloEspecialesBox" data-i18n="perfilComercio.especialesHoy">Especiales para hoy</h3>
-
-  <div class="flex justify-center gap-4 mb-4">
-    <button id="btnToggleAlmuerzo" class="px-4 py-2 bg-blue-600 text-white rounded hidden" data-i18n="perfilComercio.verAlmuerzo">Ver Almuerzo</button>
-    <button id="btnToggleHappy" class="px-4 py-2 bg-pink-600 text-white rounded hidden" data-i18n="perfilComercio.verHappyHour">Ver Happy Hour</button>
+<section id="especialesBox" class="hidden mx-4 mt-6 rounded-[18px] bg-white p-4 text-left text-[#023047] shadow-[0_2px_10px_rgba(2,48,71,.08)]">
+  <div class="flex items-center justify-between gap-2">
+    <h3 id="tituloEspecialesBox" class="text-[19px] font-semibold" data-i18n="perfilComercio.especialesHoy">Especiales para hoy</h3>
+    <span id="horarioEspeciales" class="shrink-0 text-[12px] text-[#4b6476]"></span>
   </div>
-
-  <div id="almuerzoCard" class="hidden">
-    <h3 class="text-lg font-bold text-blue-500 mb-2 text-left" data-i18n="perfilComercio.especialAlmuerzo">Especial de Almuerzo</h3>
-    <div class="flex gap-4 items-start bg-white shadow p-4 rounded-lg text-left">
-      <img id="imgAlmuerzo" src="" alt="Imagen Almuerzo" class="w-24 h-24 object-cover rounded-md">
-      <div>
-        <p id="titleAlmuerzo" class="font-semibold text-md"></p>
-        <p id="descAlmuerzo" class="text-sm text-gray-600 mb-1"></p>
-        <p id="priceAlmuerzo" class="font-bold text-green-600"></p>
-      </div>
-    </div>
-  </div>
-
-  <div id="happyCard" class="hidden">
-    <h3 class="text-lg font-bold text-pink-500 mb-2 text-left" data-i18n="perfilComercio.happyHour">Happy Hour</h3>
-    <div class="flex gap-4 items-start bg-white shadow p-4 rounded-lg text-left">
-      <img id="imgHappy" src="" alt="Imagen Happy Hour" class="w-24 h-24 object-cover rounded-md">
-      <div>
-        <p id="titleHappy" class="font-semibold text-md"></p>
-        <p id="descHappy" class="text-sm text-gray-600 mb-1"></p>
-        <p id="priceHappy" class="font-bold text-green-600"></p>
-      </div>
-    </div>
-  </div>
+  <div id="botonesEspeciales" class="mt-2.5 hidden gap-1.5"></div>
+  <div id="listaEspecialesPerfil" class="mt-1"></div>
 </section>
 
 
