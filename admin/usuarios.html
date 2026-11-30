@@ -19,7 +19,7 @@
     .filtro[aria-pressed="true"] { background: #023047; border-color: #023047; color: #fff; }
     .filtro small { opacity: .7; margin-left: .25rem; }
   </style>
-  <style>.avatar-circle-lg{width:52px;height:52px;min-width:52px;border-radius:9999px;object-fit:cover}</style>
+  <style>.chip{display:inline-flex;align-items:center;gap:.35rem;border-radius:999px;padding:.3rem .7rem;font-size:12px;font-weight:500;white-space:nowrap}.avatar-circle-lg{width:52px;height:52px;min-width:52px;border-radius:9999px;object-fit:cover}</style>
 </head>
 <body>
   <div id="headerContainer"></div>
@@ -37,7 +37,7 @@
       <button id="btnNuevoUsuario" type="button" class="shrink-0 inline-flex items-center gap-2 rounded-full bg-[#023047] text-white px-4 py-2 text-[14px] font-medium shadow"><i class="fas fa-user-plus text-[12px]"></i>Nuevo</button>
     </div>
     <div class="mt-4 space-y-2">
-      <div class="campo"><i class="fas fa-magnifying-glass text-slate-400"></i><input id="search-nombre" placeholder="Buscar por nombre o email" autocomplete="off"></div>
+      <div class="campo"><i class="fas fa-magnifying-glass text-slate-400"></i><input id="search-nombre" type="search" name="buscar-usuario" placeholder="Buscar por nombre o email" autocomplete="off"></div>
       <div class="campo"><select id="search-municipio"><option value="">Todos los pueblos</option></select></div>
       <select id="search-tipo" class="hidden"><option value=""></option><option value="admins-app"></option><option value="con-comercio"></option><option value="regulares"></option></select>
       <div id="filtros" class="flex gap-2 overflow-x-auto no-scrollbar pt-1"></div>
@@ -63,11 +63,11 @@
             <input id="nuevoNombre" type="text" class="w-full mt-1 border rounded px-3 py-2" placeholder="Nombre completo">
           </label>
           <label class="text-sm text-gray-700">Email
-            <input id="nuevoEmail" type="email" class="w-full mt-1 border rounded px-3 py-2" placeholder="correo@ejemplo.com">
+            <input id="nuevoEmail" type="email" autocomplete="off" class="w-full mt-1 border rounded px-3 py-2" placeholder="correo@ejemplo.com">
           </label>
           <label class="text-sm text-gray-700">Contraseña
             <div class="relative mt-1">
-              <input id="nuevoPassword" type="password" class="w-full border rounded px-3 py-2 pr-10" placeholder="Mínimo 6 caracteres">
+              <input id="nuevoPassword" type="password" autocomplete="new-password" class="w-full border rounded px-3 py-2 pr-10" placeholder="Mínimo 6 caracteres">
               <button type="button" id="togglePassword" class="absolute inset-y-0 right-3 flex items-center text-gray-500 hover:text-gray-700">
                 <i class="fa-regular fa-eye" aria-hidden="true"></i>
               </button>

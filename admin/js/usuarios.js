@@ -187,13 +187,14 @@ function renderizarBadgesCorner(badges) {
 
 function crearTarjeta(usuario) {
   const esc = (v) => String(v ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const tarjeta = document.createElement('a');
-  tarjeta.href = resolvePath(`usuarioPerfil.html?id=${usuario.id}`);
-  tarjeta.className = 'flex gap-3 items-center rounded-2xl bg-white border border-slate-200 p-2.5 shadow-sm hover:border-[#3ea6c4]';
+  const tarjeta = document.createElement('div');
+  const perfilUrl = resolvePath(`usuarioPerfil.html?id=${usuario.id}`);
+  tarjeta.className = 'usuario-card flex gap-3 items-center rounded-2xl bg-white border border-slate-200 p-2.5 shadow-sm hover:border-[#3ea6c4]';
   const nombreCompleto = `${usuario.nombre || ''} ${usuario.apellido || ''}`.trim() || 'Sin nombre';
   const comercios = (usuario.comercios || []).map((c) => c.nombre).filter(Boolean);
   const detalle = [usuario.municipio && usuario.municipio !== '—' ? usuario.municipio : '', `desde ${formatearFecha(usuario.creado_en)}`].filter(Boolean).join(' · ');
   tarjeta.innerHTML = `
+    <a href="${perfilUrl}" class="flex gap-3 items-center min-w-0 flex-1">
     <img src="${esc(usuario.imagen || PLACEHOLDER_FOTO)}" alt="" loading="lazy" onerror="this.onerror=null;this.src='${PLACEHOLDER_FOTO}'" class="avatar-circle-lg bg-slate-100">
     <div class="min-w-0 flex-1">
       <p class="text-[15px] font-semibold text-[#023047] truncate">${esc(nombreCompleto)}</p>
@@ -201,7 +202,11 @@ function crearTarjeta(usuario) {
       <p class="text-[12px] text-slate-400 truncate">${esc(detalle)}</p>
       <div class="mt-1 flex flex-wrap gap-1 text-[11px] font-medium">${obtenerBadges(usuario).map((b) => `<span class="rounded-full px-2 py-0.5 ${b.clase}">${esc(b.texto)}</span>`).join('')}${comercios.length ? `<span class="rounded-full px-2 py-0.5 bg-slate-50 text-slate-600 truncate max-w-[200px]"><i class="fas fa-store mr-1"></i>${esc(comercios.length > 1 ? `${comercios[0]} +${comercios.length - 1}` : comercios[0])}</span>` : ''}</div>
     </div>
-    <i class="fas fa-chevron-right text-slate-300 text-[13px]"></i>`;
+    </a>
+    <div class="flex flex-col gap-1.5 shrink-0">
+      <a href="${perfilUrl}" class="chip border border-slate-200 text-slate-600 justify-center"><i class="fas fa-eye"></i>Ver</a>
+      <a href="${perfilUrl}&edit=1" class="chip bg-[#023047] text-white justify-center"><i class="fas fa-pen"></i>Editar</a>
+    </div>`;
   return tarjeta;
 }
 
@@ -382,18 +387,24 @@ function renderizarListaComercios(filtro = '') {
 
 async function cargarComerciosModal() {
   if (!listaComerciosModal) return;
-  const { data, error } = await supabase
-    .from('Comercios')
-    .select('id, nombre')
-    .order('nombre');
-
-  if (error) {
-    console.error('Error cargando comercios:', error);
-    mostrarErrorCrear('No se pudieron cargar los comercios');
-    return;
+  // Supabase da máximo 1000 por consulta: se pide por páginas
+  const todos = [];
+  for (let desde = 0; ; desde += 1000) {
+    const { data, error } = await supabase
+      .from('Comercios')
+      .select('id, nombre')
+      .order('nombre')
+      .range(desde, desde + 999);
+    if (error) {
+      console.error('Error cargando comercios:', error);
+      mostrarErrorCrear('No se pudieron cargar los comercios');
+      return;
+    }
+    todos.push(...(data || []));
+    if (!data || data.length < 1000) break;
   }
 
-  comerciosModal = data || [];
+  comerciosModal = todos;
   renderizarListaComercios(inputBuscarComercio?.value || '');
 }
 
@@ -516,11 +527,15 @@ async function cargarUsuarios() {
 }
 
 async function init() {
+  // Los botones funcionan desde el principio; los datos llegan después
+  enlazarBotones();
+  inicializarFiltros();
   await cargarMunicipios();
   await cargarUsuarios();
-  inicializarFiltros();
   await cargarComerciosModal();
+}
 
+function enlazarBotones() {
   if (btnNuevoUsuario) btnNuevoUsuario.addEventListener('click', () => toggleModalCrear(true));
   [btnCerrarModal, btnCancelarCrear].forEach(btn => {
     if (btn) btn.addEventListener('click', () => toggleModalCrear(false));

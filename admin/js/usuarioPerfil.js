@@ -378,7 +378,8 @@ accordions.forEach(btn => {
 
 async function cargarMunicipiosSelect() {
   if (!editMunicipio) return;
-  const { data, error } = await supabase.from('Municipios').select('nombre').order('nombre');
+  if (editMunicipio.options.length > 1) return;
+  const { data, error } = await supabase.from('Municipios').select('id, nombre').order('nombre');
   if (error) {
     console.warn('No se pudieron cargar municipios', error);
     return;
@@ -386,7 +387,7 @@ async function cargarMunicipiosSelect() {
   editMunicipio.innerHTML = '<option value="">Seleccione</option>';
   data?.forEach((m) => {
     const opt = document.createElement('option');
-    opt.value = m.nombre;
+    opt.value = String(m.id);
     opt.textContent = m.nombre;
     editMunicipio.appendChild(opt);
   });
@@ -400,7 +401,7 @@ function abrirModalEditar() {
   editApellido.value = usuarioPerfil.apellido || '';
   editEmail.value = usuarioPerfil.email || '';
   editTelefono.value = usuarioPerfil.telefono || '';
-  editMunicipio.value = usuarioPerfil.municipio || '';
+  editMunicipio.value = usuarioPerfil.municipio != null ? String(usuarioPerfil.municipio) : '';
   editImagen.value = usuarioPerfil.imagen || '';
   const fotoModal = document.getElementById('editFotoPreview');
   if (fotoModal) fotoModal.src = usuarioPerfil.imagen || PLACEHOLDER_FOTO;
@@ -428,7 +429,7 @@ async function guardarEdicion() {
     apellido: editApellido.value.trim(),
     email: editEmail.value.trim(),
     telefono: editTelefono.value.trim(),
-    municipio: editMunicipio.value || null,
+    municipio: editMunicipio.value ? Number(editMunicipio.value) : null,
     imagen: editImagen.value.trim() || null,
     membresiaUp: membresiaUpNueva,
   };
@@ -444,14 +445,15 @@ async function guardarEdicion() {
   cerrarModalEditar();
 }
 
-btnEditarUsuario?.addEventListener('click', () => {
+btnEditarUsuario?.addEventListener('click', async () => {
+  await cargarMunicipiosSelect();
   abrirModalEditar();
 });
 btnCerrarEditar?.addEventListener('click', cerrarModalEditar);
 btnCancelarEditar?.addEventListener('click', cerrarModalEditar);
 btnGuardarEditar?.addEventListener('click', guardarEdicion);
 
-document.addEventListener('DOMContentLoaded', cargarMunicipiosSelect);
+cargarMunicipiosSelect();
 
 async function toggleMembresiaHandler() {
   if (!usuarioPerfil) return;
