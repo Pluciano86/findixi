@@ -24,7 +24,7 @@ function normalizarTexto(texto = '') {
 
 function obtenerImagen(lugar) {
   const raw = (lugar?.imagen || '').toString().trim();
-  if (!raw) return PLACEHOLDER_IMAGEN;
+  if (!raw || raw.endsWith('/')) return PLACEHOLDER_IMAGEN;
   if (/^https?:\/\//i.test(raw)) return raw;
   return getPublicBase(raw);
 }
@@ -93,7 +93,7 @@ function aplicarFiltros() {
     const fila = document.createElement('tr');
     fila.innerHTML = `
       <td class="px-4 py-3">
-        <img src="${imagen}" alt="Imagen de ${lugar.nombre}" class="w-16 h-16 object-cover rounded-lg border" />
+        <img src="${imagen}" alt="" loading="lazy" onerror="this.onerror=null;this.src='${PLACEHOLDER_IMAGEN}'" class="w-16 h-16 object-cover rounded-lg border" />
       </td>
       <td class="px-4 py-3 font-semibold text-gray-800">${lugar.nombre}${lugar.activo === false ? ' <span class="ml-1 text-[11px] font-semibold bg-gray-200 text-gray-600 rounded-full px-2 py-0.5">Inactivo</span>' : ''}</td>
       <td class="px-4 py-3 text-sm text-gray-600">${municipio}</td>
@@ -114,7 +114,7 @@ function aplicarFiltros() {
     const card = document.createElement('div');
     card.className = 'bg-white rounded-lg shadow p-4 flex gap-4';
     card.innerHTML = `
-      <img src="${imagen}" alt="Imagen de ${lugar.nombre}" class="w-24 h-24 object-cover rounded-lg border" />
+      <img src="${imagen}" alt="" loading="lazy" onerror="this.onerror=null;this.src='${PLACEHOLDER_IMAGEN}'" class="w-24 h-24 object-cover rounded-lg border" />
       <div class="flex-1">
         <div class="text-lg font-semibold text-gray-800">${lugar.nombre}${lugar.activo === false ? ' <span class="ml-1 align-middle text-[11px] font-semibold bg-gray-200 text-gray-600 rounded-full px-2 py-0.5">Inactivo</span>' : ''}</div>
         <div class="text-sm text-gray-600">Municipio: <strong>${municipio}</strong></div>
@@ -230,31 +230,39 @@ function normalizarCategorias(lugar) {
   };
 }
 
+// Supabase devuelve como máximo 1000 filas por consulta: se piden por páginas hasta tenerlos todos.
 async function cargarLugares() {
-  const { data, error } = await supabase
-    .from('LugaresTuristicos')
-    .select(`
-      id,
-      nombre,
-      municipio,
-      imagen,
-      activo,
-      lugarCategoria:lugarCategoria (
-        idCategoria,
-        categoria:categoriaLugares (
-          id,
-          nombre
+  const PAGINA = 1000;
+  const todos = [];
+  for (let desde = 0; ; desde += PAGINA) {
+    const { data, error } = await supabase
+      .from('LugaresTuristicos')
+      .select(`
+        id,
+        nombre,
+        municipio,
+        imagen,
+        activo,
+        lugarCategoria:lugarCategoria (
+          idCategoria,
+          categoria:categoriaLugares (
+            id,
+            nombre
+          )
         )
-      )
-    `);
+      `)
+      .order('id')
+      .range(desde, desde + PAGINA - 1);
 
-  if (error) {
-    console.error('Error cargando lugares turísticos:', error);
-    alert('No fue posible cargar los lugares.');
-    return [];
+    if (error) {
+      console.error('Error cargando lugares turísticos:', error);
+      alert('No fue posible cargar los lugares.');
+      return todos;
+    }
+    todos.push(...(data || []));
+    if (!data || data.length < PAGINA) break;
   }
-
-  return Array.isArray(data) ? data : [];
+  return todos;
 }
 
 function inicializarListeners() {

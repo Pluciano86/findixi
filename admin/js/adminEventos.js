@@ -676,7 +676,8 @@ function renderEventos(lista) {
 async function cargarEventos() {
   if (typeof mostrarLoader === 'function') await mostrarLoader();
   try {
-    await limpiarEventosExpirados();
+    // Se hace en segundo plano para que la lista cargue rápido
+    limpiarEventosExpirados().catch(() => {});
 
     const { data: eventosData, error: errorEventos } = await supabase
       .from('eventos')

@@ -24,8 +24,9 @@ function normalizarTexto(texto = '') {
 }
 
 function obtenerImagen(playa) {
-  const raw = (playa?.imagen || '').toString().trim();
-  if (!raw) return PLACEHOLDER_IMAGEN;
+  // Primero la portada de la galería; si no, la imagen principal (algunas guardan solo la carpeta, sin archivo)
+  const raw = (playa?.portada || playa?.imagen || '').toString().trim();
+  if (!raw || raw.endsWith('/')) return PLACEHOLDER_IMAGEN;
   if (/^https?:\/\//i.test(raw)) return raw;
   return getPublicBase(raw);
 }
@@ -103,7 +104,7 @@ function aplicarFiltros() {
     const fila = document.createElement('tr');
     fila.innerHTML = `
       <td class="px-4 py-3">
-        <img src="${imagen}" alt="Imagen de ${safeNombre}" class="w-16 h-16 object-cover rounded-lg border" />
+        <img src="${imagen}" alt="" loading="lazy" onerror="this.onerror=null;this.src='${PLACEHOLDER_IMAGEN}'" class="w-16 h-16 object-cover rounded-lg border" />
       </td>
       <td class="px-4 py-3 font-semibold text-gray-800">${safeNombre}${playa.activo === false ? ' <span class="ml-1 text-[11px] font-semibold bg-gray-200 text-gray-600 rounded-full px-2 py-0.5">Inactiva</span>' : ''}</td>
       <td class="px-4 py-3 text-sm text-gray-600">
@@ -126,7 +127,7 @@ function aplicarFiltros() {
     const card = document.createElement('div');
     card.className = 'bg-white rounded-lg shadow p-4 flex gap-4';
     card.innerHTML = `
-      <img src="${imagen}" alt="Imagen de ${safeNombre}" class="w-24 h-24 object-cover rounded-lg border" />
+      <img src="${imagen}" alt="" loading="lazy" onerror="this.onerror=null;this.src='${PLACEHOLDER_IMAGEN}'" class="w-24 h-24 object-cover rounded-lg border" />
       <div class="flex-1">
         <div class="text-lg font-semibold text-gray-800">${safeNombre}${playa.activo === false ? ' <span class="ml-1 align-middle text-[11px] font-semibold bg-gray-200 text-gray-600 rounded-full px-2 py-0.5">Inactiva</span>' : ''}</div>
         <div class="text-sm text-gray-600">Municipio: <strong>${municipio}</strong></div>
@@ -231,6 +232,10 @@ async function cargarPlayas() {
   }
 
   todasLasPlayas = Array.isArray(data) ? data : [];
+  // Portadas de la galería (imagenesPlayas)
+  const { data: portadas } = await supabase.from('imagenesPlayas').select('idPlaya, imagen').eq('portada', true);
+  const porId = new Map((portadas || []).map((r) => [Number(r.idPlaya), r.imagen]));
+  todasLasPlayas.forEach((p) => { p.portada = porId.get(Number(p.id)) || null; });
   actualizarFiltrosDisponibles();
   aplicarFiltros();
 }
