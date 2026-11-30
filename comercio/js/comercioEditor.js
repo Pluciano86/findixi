@@ -122,6 +122,7 @@ async function cargar() {
   cargarFotos();
   cargarMenu();
   cargarSucursales();
+  if (DUENO) cargarPedidos();
 }
 
 // ---------- encabezado ----------
@@ -511,6 +512,96 @@ async function llamarImagen(datos) {
   return d;
 }
 
+// ---------- Tus pedidos a Findixi (dueño) ----------
+const NOMBRE_PEDIDO = { logo: 'Cambio de logo', galeria: 'Foto para la galería', nombre: 'Cambio de nombre', coordenadas: 'Cambio de ubicación' };
+const RAZON_GENERICA = {
+  logo: 'No cumple con las guías de Findixi para logos.',
+  galeria: 'No cumple con las guías de Findixi para fotos.',
+  nombre: 'No pudimos confirmar el nombre nuevo.',
+  coordenadas: 'No pudimos confirmar la ubicación nueva.',
+};
+const claveVisto = () => `findixi_pedidos_visto_${id}`;
+const fechaCorta = (f) => (f ? new Date(f).toLocaleDateString('es-PR', { day: 'numeric', month: 'short' }) : '');
+
+function estadoPedido(p) {
+  if (p.estado === 'pendiente') return { txt: 'En revisión', cls: 'bg-[#fff4e5] text-[#9a5300]', icono: 'fa-hourglass-half' };
+  if (p.estado === 'aprobada') return { txt: p.por_ai ? 'Aprobado al momento' : 'Aprobado', cls: 'bg-[#e8f6ee] text-[#1f7a45]', icono: 'fa-check' };
+  if (p.estado === 'cancelada') return { txt: 'Quitado por Findixi', cls: 'bg-slate-100 text-slate-600', icono: 'fa-ban' };
+  return { txt: p.por_ai ? 'No pasó la revisión' : 'No aprobado', cls: 'bg-[#fdecea] text-[#a3261b]', icono: 'fa-xmark' };
+}
+function razonesPedido(p) {
+  if (p.estado === 'pendiente' || (p.estado === 'aprobada' && !p.razones.length)) return [];
+  return p.razones.length ? p.razones : (p.estado === 'rechazada' ? [RAZON_GENERICA[p.campo]] : []);
+}
+
+async function cargarPedidos() {
+  let pedidos = [];
+  try { pedidos = (await llamarImagen({ accion: 'mis_solicitudes', idComercio: id })).pedidos || []; }
+  catch (e) { console.warn('pedidos', e); return; }
+  pintarPedidos(pedidos);
+  pintarAvisoPedidos(pedidos);
+}
+
+function pintarPedidos(pedidos) {
+  $('tarjetaPedidos')?.remove();
+  const lista = pedidos.filter((p) => !(p.por_ai && p.apelado));
+  if (!lista.length) return;
+  const fila = (p) => {
+    const e = estadoPedido(p);
+    const img = p.imagen
+      ? `<img src="${esc(p.imagen)}" alt="" class="h-12 w-12 shrink-0 ${p.campo === 'logo' ? 'rounded-full object-contain bg-white ring-1 ring-black/5' : 'rounded-lg object-cover'}">`
+      : `<span class="grid h-12 w-12 shrink-0 place-items-center rounded-lg bg-slate-100 text-slate-500"><i class="fas ${p.campo === 'nombre' ? 'fa-font' : 'fa-location-dot'}"></i></span>`;
+    const razones = razonesPedido(p);
+    return `<li class="flex gap-3 py-3">${img}<div class="min-w-0 flex-1">
+      <div class="flex flex-wrap items-center gap-x-2 gap-y-1"><p class="text-[14px] font-semibold text-[#023047]">${esc(NOMBRE_PEDIDO[p.campo] || p.campo)}${p.nombre ? `: ${esc(p.nombre)}` : ''}</p>
+        <span class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[12px] font-medium ${e.cls}"><i class="fas ${e.icono} text-[10px]"></i>${e.txt}</span></div>
+      <p class="text-[12px] text-slate-500">${p.es_apelacion ? 'Apelación · ' : ''}${fechaCorta(p.creado)}${p.revisado && p.estado !== 'pendiente' ? ` · respondido ${fechaCorta(p.revisado)}` : ''}</p>
+      ${razones.length ? `<ul class="mt-1 list-disc pl-4 text-[13px] text-[#5b4636]">${razones.map((r) => `<li>${esc(r)}</li>`).join('')}</ul>` : ''}
+    </div></li>`;
+  };
+  document.querySelector('[data-panel="fotos"]').insertAdjacentHTML('beforeend', `<section id="tarjetaPedidos" class="tarjeta">
+    <h2 class="text-[16px] font-semibold text-[#023047]">Tus pedidos a Findixi</h2>
+    <p class="text-[13px] text-slate-500">Logos, fotos, nombre y ubicación que le pediste a Findixi, y lo que decidimos.</p>
+    <ul class="divide-y divide-slate-100">${lista.slice(0, 15).map(fila).join('')}</ul></section>`);
+}
+
+function pintarAvisoPedidos(pedidos) {
+  $('avisoPedidos')?.remove();
+  let visto = '';
+  try { visto = localStorage.getItem(claveVisto()) || ''; } catch { /* sin almacenamiento */ }
+  // Las respuestas de una persona de Findixi que el dueño todavía no ha visto
+  const nuevos = pedidos.filter((p) => p.estado !== 'pendiente' && !p.por_ai && p.revisado && p.revisado > visto);
+  if (!nuevos.length) return;
+  const p = nuevos[0];
+  const e = estadoPedido(p);
+  const ok = p.estado === 'aprobada';
+  const razones = razonesPedido(p);
+  const titulo = ok ? `Findixi aprobó tu ${(NOMBRE_PEDIDO[p.campo] || 'pedido').toLowerCase()}` : p.estado === 'cancelada' ? `Findixi quitó tu ${p.campo === 'logo' ? 'logo nuevo' : 'cambio'}` : `Findixi no aprobó tu ${(NOMBRE_PEDIDO[p.campo] || 'pedido').toLowerCase()}`;
+  document.querySelector('[data-panel="general"]').parentElement.insertAdjacentHTML('afterbegin', `<div id="avisoPedidos" role="status" class="rounded-2xl border ${ok ? 'border-[#bfe5cf] bg-[#f1faf4]' : 'border-[#f5c2bd] bg-[#fff5f4]'} p-4">
+    <div class="flex gap-3">
+      <span class="grid h-9 w-9 shrink-0 place-items-center rounded-full ${e.cls}"><i class="fas ${e.icono}"></i></span>
+      <div class="min-w-0 flex-1">
+        <p class="text-[15px] font-semibold text-[#023047]">${esc(titulo)}</p>
+        ${razones.length ? `<p class="text-[14px] text-[#5b4636]">${razones.map(esc).join(' ')}</p>` : ''}
+        ${nuevos.length > 1 ? `<p class="text-[12px] text-slate-500 mt-0.5">Y ${nuevos.length - 1} respuesta${nuevos.length > 2 ? 's' : ''} más.</p>` : ''}
+        <div class="mt-2 flex flex-wrap gap-2">
+          <button type="button" data-ver-pedidos class="chip bg-[#023047] text-white font-semibold">Ver mis pedidos</button>
+          <button type="button" data-entendido class="chip border border-slate-300 text-slate-600">Entendido</button>
+        </div>
+      </div>
+    </div></div>`);
+  const marcar = () => {
+    const max = nuevos.map((x) => x.revisado).sort().at(-1);
+    try { localStorage.setItem(claveVisto(), max); } catch { /* sin almacenamiento */ }
+    $('avisoPedidos')?.remove();
+  };
+  $('avisoPedidos').querySelector('[data-entendido]').onclick = marcar;
+  $('avisoPedidos').querySelector('[data-ver-pedidos]').onclick = () => {
+    marcar(); activarTab('fotos');
+    setTimeout(() => $('tarjetaPedidos')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+  };
+}
+
 // Pantalla de espera mientras se sube y la AI revisa la imagen
 function cargando(texto) {
   let el = $('capaCargando');
@@ -575,6 +666,7 @@ function ventanaImagen(tipo, r) {
             await llamarImagen({ accion: 'apelar', idComercio: id, id: r.solicitud, motivo: String(new FormData(ev.target).get('motivo') || '') });
             toast('Listo. Alguien de Findixi la revisa y te avisamos.');
             d.close();
+            cargarPedidos();
           } catch (e) { b.disabled = false; toast(`No se pudo enviar: ${e?.message || e}`, false); }
         });
       });
@@ -616,6 +708,7 @@ $('inputLogo').addEventListener('change', async (ev) => {
       if (r.aprobado) { info.logo = r.logo; $('hLogo').src = r.logo; }
       listoCargando();
       await ventanaImagen('logo', r);
+      cargarPedidos();
     } catch (e) { listoCargando(); errorFoto(e); } finally { listoCargando(); cargarFotos(); }
     return;
   }
@@ -673,6 +766,7 @@ $('inputGaleria').addEventListener('change', async (ev) => {
     if (ok) toast(`${ok} foto${ok > 1 ? 's' : ''} subida${ok > 1 ? 's' : ''}`);
     cargarFotos();
     for (const r of rechazadas) await ventanaImagen('galeria', r);
+    cargarPedidos();
     return;
   }
   for (const file of files) {
@@ -964,6 +1058,7 @@ async function pedirCambio(campo, solicitado, actualValor) {
   });
   if (error) throw error;
   toast('Listo. Findixi revisará tu pedido y te avisamos.');
+  cargarPedidos();
 }
 
 function ventanaPedido(campo) {

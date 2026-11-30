@@ -344,6 +344,32 @@ export default async function handler(request: Request) {
     const { data: comercio } = await db.from('Comercios').select('id, nombre, logo, plan_nivel').eq('id', idComercio).maybeSingle();
     if (!comercio) return fallo(404, 'No encontramos el negocio.');
 
+    // Los pedidos del negocio y lo que Findixi decidió (para el panel del dueño)
+    if (accion === 'mis_solicitudes') {
+      const { data, error } = await db.from('solicitudes_cambio_comercio')
+        .select('id, campo, estado, motivo, nota_revision, created_at, revisado_en, valor_solicitado')
+        .eq('idComercio', idComercio).in('campo', ['logo', 'galeria', 'nombre', 'coordenadas'])
+        .order('created_at', { ascending: false }).limit(25);
+      if (error) throw error;
+      const apeladas = new Set((data || []).map((r: any) => r.valor_solicitado?.apelacion_de).filter(Boolean));
+      return json(200, {
+        ok: true,
+        pedidos: (data || [])
+          .filter((r: any) => !(r.estado === 'aprobada' && r.nota_revision === 'AI' && r.campo === 'galeria'))
+          .map((r: any) => {
+            const v = r.valor_solicitado || {};
+            const ai = r.nota_revision === 'AI';
+            return {
+              id: r.id, campo: r.campo, estado: r.estado, creado: r.created_at, revisado: r.revisado_en,
+              por_ai: ai, apelado: apeladas.has(r.id), es_apelacion: Boolean(v.apelacion_de), tu_motivo: r.motivo || null,
+              imagen: r.campo === 'logo' ? v.logo || null : r.campo === 'galeria' ? v.galeria || null : null,
+              nombre: r.campo === 'nombre' ? v.nombre || null : null,
+              razones: ai ? (v.ai?.razones || []) : (r.nota_revision ? [r.nota_revision] : []),
+            };
+          }),
+      });
+    }
+
     if (accion === 'apelar') {
       const motivo = String(body.motivo || '').trim().slice(0, 600);
       if (motivo.length < 3) return fallo(400, 'Cuéntanos por qué debe aprobarse.');
