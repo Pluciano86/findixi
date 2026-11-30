@@ -118,12 +118,20 @@ function showCards(cards) {
   log.append(row); scrollDown();
 }
 
-function followUps(lastCards) {
+// Un plan trae renglones con hora ("9:00 am – …"). Después de un plan no se repite "Planifica mi día".
+const esPlan = (texto) => (String(texto || '').match(/^\s*\d{1,2}(:\d{2})?\s*(am|pm|a\.\s?m\.|p\.\s?m\.)?\s*[–-]/gim) || []).length >= 2;
+
+function followUps(lastCards, pregunta = '', respuesta = '') {
   const box = el('div', 'pv-chips');
-  const ideas = lastCards?.some((c) => c.tipo === 'playa')
-    ? [t('pv.idea.almorzar'), t('pv.idea.masCerca'), t('pv.idea.armaDia')]
-    : [t('pv.idea.otra'), t('pv.idea.queMas'), t('pv.idea.armaDia')];
-  ideas.forEach((idea, i) => { const b = el('button', i === 2 ? 'pv-primary' : null, idea); b.type = 'button'; b.onclick = () => ask(idea); box.append(b); });
+  let ideas = esPlan(respuesta)
+    ? [t('pv.idea.cambiaParada'), t('pv.idea.masBarato'), t('pv.idea.planManana')]
+    : lastCards?.some((c) => c.tipo === 'playa')
+      ? [t('pv.idea.almorzar'), t('pv.idea.masCerca'), t('pv.idea.armaDia')]
+      : [t('pv.idea.otra'), t('pv.idea.queMas'), t('pv.idea.armaDia')];
+  // Nunca sugerir lo mismo que la persona acaba de pedir.
+  const norm = (x) => String(x || '').toLowerCase().trim();
+  ideas = ideas.filter((i) => norm(i) !== norm(pregunta));
+  ideas.forEach((idea, i) => { const b = el('button', i === ideas.length - 1 ? 'pv-primary' : null, idea); b.type = 'button'; b.onclick = () => ask(idea); box.append(b); });
   log.append(box); scrollDown();
   return box;
 }
@@ -193,7 +201,7 @@ async function ask(text) {
     if (!full && !answer.textContent) answer.textContent = t('pv.err.completar');
     messages.push({ role: 'guide', text: answer.textContent, cards });
     showCards(cards);
-    lastChips = followUps(cards);
+    lastChips = followUps(cards, text, answer.textContent);
   } catch {
     answer.textContent = t('pv.err.internet');
   } finally {

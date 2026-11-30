@@ -28,7 +28,7 @@ body{margin:0;background:#121212;font-family:'Kanit',system-ui,sans-serif}
 .pv-badge.tranquilo{background:#1f7a46;color:#fff}.pv-badge.moderado{background:#8a5a00;color:#fff}.pv-badge.picado,.pv-badge.aviso{background:#b3261e;color:#fff}
 .pv-card-foot{display:flex;flex-direction:column;gap:8px}
 .pv-id{display:flex;align-items:center;gap:10px}
-.pv-logo{width:48px;height:48px;border-radius:50%;background:#3EA6C4;border:3px solid #fff;flex-shrink:0;object-fit:cover}
+.pv-logo{width:48px;height:48px;border-radius:50%;background:#fff;border:3px solid #fff;flex-shrink:0;object-fit:cover}
 .pv-id strong{display:block;font-size:19px;font-weight:600;line-height:1.1}
 .pv-id span{font-size:14px;opacity:.95}
 .pv-actions{display:flex;gap:8px}
