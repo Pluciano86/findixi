@@ -88,55 +88,100 @@ async function revisarConAI(buf: Buffer, tipo: 'logo' | 'galeria', negocio: stri
 }
 
 // ---------- acomodar el logo en el círculo ----------
-// Logo sin fondo: se recorta y se centra en un cuadrado transparente.
-// Logo con fondo de un color: se llena el cuadrado con ese color y se centra el logo.
-// Así, dentro del círculo de la app, el logo entero cabe y el fondo llena el círculo.
+// 1) Se quita el fondo de afuera (transparente o de un solo color).
+// 2) Si el logo tiene su propio fondo (una placa de color o un degradado que llega al borde),
+//    ese fondo se EXPANDE hasta llenar el círculo.
+// 3) Si no, el logo se centra y el círculo se llena con el color de fondo (o queda transparente).
+type Pixel = number[];
+async function leerBorde(sharp: any, buf: Buffer) {
+  const { data, info } = await sharp(buf).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const { width: W, height: H, channels: C } = info;
+  const pts: Pixel[] = [];
+  const paso = Math.max(1, Math.floor((W + H) / 500));
+  const tomar = (x: number, y: number) => { const i = (y * W + x) * C; pts.push([data[i], data[i + 1], data[i + 2], data[i + 3]]); };
+  for (let x = 0; x < W; x += paso) tomar(x, 0);
+  for (let y = 0; y < H; y += paso) tomar(W - 1, y);
+  for (let x = W - 1; x >= 0; x -= paso) tomar(x, H - 1);
+  for (let y = H - 1; y >= 0; y -= paso) tomar(0, y);
+  const transp = pts.filter((p) => p[3] < 20).length / pts.length;
+  const op = pts.filter((p) => p[3] >= 20);
+  const med = (k: number) => { const v = op.map((p) => p[k]).sort((m, n) => m - n); return v[Math.floor(v.length / 2)] ?? 255; };
+  const color = [med(0), med(1), med(2)];
+  const dif = (p: Pixel, q: number[]) => Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) + Math.abs(p[2] - q[2]);
+  const uniforme = op.filter((p) => dif(p, color) < 60).length / Math.max(1, op.length);
+  let saltos = 0, suma = 0;
+  for (let i = 1; i < op.length; i++) { const d = dif(op[i], op[i - 1]); suma += d; if (d > 60) saltos++; }
+  const suave = op.length > 8 && suma / op.length < 14 && saltos / op.length < 0.02;
+  return { transp, uniforme, color, suave, data, W, H, C };
+}
+
+// Radio real del dibujo (pixel más lejano del centro que no es fondo)
+function radioContenido(b: { data: Buffer; W: number; H: number; C: number }, fondo: number[] | null) {
+  const { data, W, H, C } = b;
+  const cx = (W - 1) / 2, cy = (H - 1) / 2;
+  let r2 = 0;
+  const paso = Math.max(1, Math.floor(Math.max(W, H) / 700));
+  for (let y = 0; y < H; y += paso) for (let x = 0; x < W; x += paso) {
+    const i = (y * W + x) * C;
+    if (data[i + 3] < 40) continue;
+    if (fondo && Math.abs(data[i] - fondo[0]) + Math.abs(data[i + 1] - fondo[1]) + Math.abs(data[i + 2] - fondo[2]) < 45) continue;
+    const d = (x - cx) ** 2 + (y - cy) ** 2;
+    if (d > r2) r2 = d;
+  }
+  return Math.sqrt(r2) + paso;
+}
+
 async function acomodarLogo(buf: Buffer) {
   const sharp = await cargarSharp();
   const base = await sharp(buf, { failOn: 'none' }).rotate().resize(1400, 1400, { fit: 'inside', withoutEnlargement: true }).ensureAlpha().png().toBuffer();
-  const { data, info } = await sharp(base).raw().toBuffer({ resolveWithObject: true });
-  const { width: W, height: H, channels: C } = info;
-  const borde: number[][] = [];
-  const paso = Math.max(1, Math.floor((W + H) / 400));
-  const tomar = (x: number, y: number) => { const i = (y * W + x) * C; borde.push([data[i], data[i + 1], data[i + 2], data[i + 3]]); };
-  for (let x = 0; x < W; x += paso) { tomar(x, 0); tomar(x, H - 1); }
-  for (let y = 0; y < H; y += paso) { tomar(0, y); tomar(W - 1, y); }
+  const afuera = await leerBorde(sharp, base);
+  const hex = (c: number[]) => `#${c.map((n) => n.toString(16).padStart(2, '0')).join('')}`;
 
-  const transparentes = borde.filter((p) => p[3] < 20).length / borde.length;
-  let fondo: { r: number; g: number; b: number; alpha: number };
-  let recortado: Buffer;
-  let tipoFondo: 'transparente' | 'color' | 'foto';
+  // Expandir el fondo propio del logo (placa o degradado) hasta llenar el cuadrado
+  const expandir = async (img: Buffer, borde: Awaited<ReturnType<typeof leerBorde>>) => {
+    const w = borde.W, h = borde.H;
+    // que todo lo que no es fondo (letras, dibujo) quepa dentro del círculo
+    const lado = Math.max(w, h, Math.ceil((2 * radioContenido(borde, borde.color)) / 0.92));
+    const izq = Math.floor((lado - w) / 2), arr = Math.floor((lado - h) / 2);
+    const out = await sharp(img).extend({ top: arr, bottom: lado - h - arr, left: izq, right: lado - w - izq, extendWith: 'copy' })
+      .resize(LADO, LADO).flatten({ background: '#ffffff' }).jpeg({ quality: 90 }).toBuffer();
+    return { buffer: out, ext: 'jpg', tipo: 'image/jpeg', fondo: 'expandido' as const, color: null as string | null };
+  };
 
-  if (transparentes > 0.6) {
-    tipoFondo = 'transparente';
-    fondo = { r: 0, g: 0, b: 0, alpha: 0 };
-    recortado = await sharp(base).trim({ threshold: 8 }).toBuffer().catch(() => base);
+  let contenido: Buffer;
+  let fondoAfuera: number[] | null = null;
+  if (afuera.transp > 0.6) {
+    contenido = await sharp(base).trim({ threshold: 8 }).toBuffer().catch(() => base);
+  } else if (afuera.uniforme >= 0.8) {
+    fondoAfuera = afuera.color;
+    const [r, g, b] = afuera.color;
+    contenido = await sharp(base).flatten({ background: { r, g, b } }).trim({ background: { r, g, b }, threshold: 30 }).toBuffer().catch(() => base);
+  } else if (afuera.suave) {
+    return expandir(base, afuera); // el fondo es un degradado de borde a borde
   } else {
-    const opacos = borde.filter((p) => p[3] >= 20);
-    const mediana = (k: number) => { const v = opacos.map((p) => p[k]).sort((a, b) => a - b); return v[Math.floor(v.length / 2)] ?? 255; };
-    const [r, g, b] = [mediana(0), mediana(1), mediana(2)];
-    const parecidos = opacos.filter((p) => Math.abs(p[0] - r) + Math.abs(p[1] - g) + Math.abs(p[2] - b) < 60).length / Math.max(1, opacos.length);
-    if (parecidos < 0.8) {
-      // fondo con dibujo o foto: se recorta al cuadrado por el centro
-      const out = await sharp(base).resize(LADO, LADO, { fit: 'cover' }).jpeg({ quality: 90 }).toBuffer();
-      return { buffer: out, ext: 'jpg', tipo: 'image/jpeg', fondo: 'foto' as const, color: null };
-    }
-    tipoFondo = 'color';
-    fondo = { r, g, b, alpha: 1 };
-    recortado = await sharp(base).flatten({ background: { r, g, b } })
-      .trim({ background: { r, g, b }, threshold: 30 }).toBuffer().catch(() => base);
+    const out = await sharp(base).resize(LADO, LADO, { fit: 'cover' }).flatten({ background: '#ffffff' }).jpeg({ quality: 90 }).toBuffer();
+    return { buffer: out, ext: 'jpg', tipo: 'image/jpeg', fondo: 'foto' as const, color: null };
   }
 
-  const m = await sharp(recortado).metadata();
-  const w = m.width || W, h = m.height || H;
-  const lado = Math.max(w, h, Math.ceil(Math.hypot(w, h) / 0.9));
-  const lienzo = sharp({ create: { width: lado, height: lado, channels: 4, background: fondo } })
-    .composite([{ input: recortado, gravity: 'center' }]);
-  const cuadrado = await lienzo.png().toBuffer();
+  // ¿El logo trae su propia placa de color o degradado? (ej: LEGO: cuadro rojo)
+  const dentro = await leerBorde(sharp, contenido);
+  const mismoQueAfuera = fondoAfuera && Math.abs(dentro.color[0] - fondoAfuera[0]) + Math.abs(dentro.color[1] - fondoAfuera[1]) + Math.abs(dentro.color[2] - fondoAfuera[2]) < 60;
+  if (dentro.transp < 0.1 && (dentro.uniforme >= 0.85 || dentro.suave) && !mismoQueAfuera) {
+    const r = await expandir(contenido, dentro);
+    return { ...r, color: dentro.uniforme >= 0.85 ? hex(dentro.color) : null };
+  }
+
+  // Logo suelto: se centra completo dentro del círculo
+  const radio = radioContenido(dentro, fondoAfuera);
+  const m = await sharp(contenido).metadata();
+  const w = m.width || afuera.W, h = m.height || afuera.H;
+  const lado = Math.max(w, h, Math.ceil((2 * radio) / 0.9));
+  const fondo = fondoAfuera ? { r: fondoAfuera[0], g: fondoAfuera[1], b: fondoAfuera[2], alpha: 1 } : { r: 0, g: 0, b: 0, alpha: 0 };
+  const cuadrado = await sharp({ create: { width: lado, height: lado, channels: 4, background: fondo } })
+    .composite([{ input: contenido, gravity: 'center' }]).png().toBuffer();
   const final = sharp(cuadrado).resize(LADO, LADO);
-  const color = tipoFondo === 'color' ? `#${[fondo.r, fondo.g, fondo.b].map((n) => n.toString(16).padStart(2, '0')).join('')}` : null;
-  if (tipoFondo === 'transparente') return { buffer: await final.png({ compressionLevel: 9 }).toBuffer(), ext: 'png', tipo: 'image/png', fondo: tipoFondo, color };
-  return { buffer: await final.flatten({ background: fondo }).jpeg({ quality: 90 }).toBuffer(), ext: 'jpg', tipo: 'image/jpeg', fondo: tipoFondo, color };
+  if (!fondoAfuera) return { buffer: await final.png({ compressionLevel: 9 }).toBuffer(), ext: 'png', tipo: 'image/png', fondo: 'transparente' as const, color: null };
+  return { buffer: await final.flatten({ background: fondo }).jpeg({ quality: 90 }).toBuffer(), ext: 'jpg', tipo: 'image/jpeg', fondo: 'color' as const, color: hex(fondoAfuera) };
 }
 
 // ---------- ayudas de base de datos ----------
@@ -190,6 +235,26 @@ async function ponerEnGaleria(db: any, idComercio: number, nombre: string) {
   return data;
 }
 
+// Las solicitudes nacen "pendiente" (regla S03). El cambio de estado pasa por fn_imagen_transicion.
+async function crearSolicitud(db: any, fila: Record<string, unknown>) {
+  const { data, error } = await db.from('solicitudes_cambio_comercio').insert(fila).select('id').single();
+  if (error) throw new Error(`No se pudo guardar la solicitud: ${error.message}`);
+  return data.id as string;
+}
+async function transicion(db: any, id: string, estado: string, actor: string | null, nota: string | null) {
+  const { error } = await db.rpc('fn_imagen_transicion', { p_id: id, p_estado: estado, p_actor: actor, p_nota: nota });
+  if (error) throw new Error(`No se pudo cambiar la solicitud: ${error.message}`);
+}
+// Nombre y ubicación: la vía de Moderación que ya existe (revisar + resolver)
+async function moderarS03(db: any, id: string, actor: string, decision: string, nota: string) {
+  const { data: rev, error: e1 } = await db.rpc('fn_s03_moderar_comercio', { p_action: 'review', p_kind: 'solicitud', p_id: id, p_actor: actor, p_review: null, p_decision: null, p_note: null });
+  if (e1) throw new Error(e1.message);
+  if (!rev?.ok) throw new Error(rev?.error || 'No se pudo revisar.');
+  const { data: res, error: e2 } = await db.rpc('fn_s03_moderar_comercio', { p_action: 'resolve', p_kind: 'solicitud', p_id: id, p_actor: actor, p_review: rev.review_id, p_decision: decision, p_note: nota });
+  if (e2) throw new Error(e2.message);
+  if (!res?.ok) throw new Error(res?.error || 'No se pudo resolver.');
+}
+
 async function puedeEditar(db: any, userId: string, idComercio: number, esAdmin: boolean) {
   if (esAdmin) return true;
   const [{ data: c }, { data: uc }] = await Promise.all([
@@ -231,7 +296,7 @@ export default async function handler(request: Request) {
         const anterior = s.valor_actual?.logo || null;
         const { error } = await db.from('Comercios').update({ logo: anterior }).eq('id', s.idComercio);
         if (error) throw error;
-        await db.from('solicitudes_cambio_comercio').update({ estado: 'cancelada', revisado_por: user.id, revisado_en: new Date().toISOString(), nota_revision: nota || 'Logo quitado en Moderación' }).eq('id', s.id);
+        await transicion(db, s.id, 'cancelada', user.id, nota || 'Logo quitado en Moderación');
         return json(200, { ok: true, logo: anterior });
       }
 
@@ -240,6 +305,11 @@ export default async function handler(request: Request) {
       if (s.estado !== 'pendiente') return fallo(409, 'Esa solicitud ya se resolvió.');
       const v = s.valor_solicitado || {};
 
+      if (s.campo === 'nombre' || s.campo === 'coordenadas') {
+        await moderarS03(db, s.id, user.id, decision, nota || (decision === 'aprobada' ? 'Aprobado en Moderación' : 'Rechazado en Moderación'));
+        return json(200, { ok: true });
+      }
+      if (s.campo !== 'logo' && s.campo !== 'galeria') return fallo(400, 'Este tipo de solicitud se resuelve en otra pantalla.');
       if (decision === 'aprobada') {
         if (s.campo === 'logo') {
           let nombre = v.nombre_archivo, nuevo = v.logo;
@@ -248,27 +318,13 @@ export default async function handler(request: Request) {
             nombre = listo.nombre; nuevo = listo.url;
           }
           await ponerLogo(db, s.idComercio, nombre || String(nuevo).split('/').pop(), nuevo);
-          v.logo = nuevo;
-        } else if (s.campo === 'galeria') {
+        } else {
           const nombre = String(v.nombre_archivo || '');
           if (!NOMBRE_OK.test(nombre)) return fallo(400, 'La foto de esta solicitud no es válida.');
           await ponerEnGaleria(db, s.idComercio, nombre);
-        } else if (s.campo === 'nombre') {
-          const nombre = String(v.nombre || '').trim();
-          if (!nombre) return fallo(400, 'Falta el nombre nuevo.');
-          const { error } = await db.from('Comercios').update({ nombre }).eq('id', s.idComercio);
-          if (error) throw error;
-        } else if (s.campo === 'coordenadas') {
-          const lat = Number(v.latitud), lon = Number(v.longitud);
-          if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180 || (!lat && !lon)) return fallo(400, 'Las coordenadas no son válidas. Escríbelas en el editor del negocio.');
-          const { error } = await db.from('Comercios').update({ latitud: lat, longitud: lon }).eq('id', s.idComercio);
-          if (error) throw error;
-        } else return fallo(400, 'Este tipo de solicitud se resuelve en otra pantalla.');
+        }
       }
-      const { error } = await db.from('solicitudes_cambio_comercio').update({
-        estado: decision, valor_solicitado: v, revisado_por: user.id, revisado_en: new Date().toISOString(), nota_revision: nota,
-      }).eq('id', s.id);
-      if (error) throw error;
+      await transicion(db, s.id, decision, user.id, nota);
       return json(200, { ok: true });
     }
 
@@ -282,13 +338,17 @@ export default async function handler(request: Request) {
     if (accion === 'apelar') {
       const motivo = String(body.motivo || '').trim().slice(0, 600);
       if (motivo.length < 3) return fallo(400, 'Cuéntanos por qué debe aprobarse.');
-      const { data: s } = await db.from('solicitudes_cambio_comercio').select('id, idComercio, estado, nota_revision, valor_solicitado')
+      const { data: s } = await db.from('solicitudes_cambio_comercio').select('id, idComercio, campo, estado, nota_revision, valor_solicitado')
         .eq('id', String(body.id || '')).eq('idComercio', idComercio).maybeSingle();
       if (!s || s.estado !== 'rechazada' || s.nota_revision !== 'AI') return fallo(400, 'Esta imagen no se puede apelar.');
-      const { error } = await db.from('solicitudes_cambio_comercio').update({
-        estado: 'pendiente', motivo, user_id: user.id, revisado_en: null, revisado_por: null, nota_revision: null,
-      }).eq('id', s.id);
-      if (error) throw error;
+      const { data: ya } = await db.from('solicitudes_cambio_comercio').select('id').eq('idComercio', idComercio)
+        .eq('valor_solicitado->>apelacion_de', s.id).limit(1);
+      if (ya?.length) return fallo(409, 'Ya enviaste esta imagen a revisión.');
+      await crearSolicitud(db, {
+        idComercio, user_id: user.id, campo: s.campo, motivo,
+        valor_actual: s.campo === 'logo' ? { logo: comercio.logo || null } : {},
+        valor_solicitado: { ...(s.valor_solicitado || {}), apelacion_de: s.id },
+      });
       return json(200, { ok: true });
     }
 
@@ -319,40 +379,35 @@ export default async function handler(request: Request) {
         const fila = await ponerEnGaleria(db, idComercio, nombre);
         return json(200, { ok: true, aprobado: true, foto: fila });
       }
-      const { data: s, error } = await db.from('solicitudes_cambio_comercio').insert({
-        idComercio, user_id: user.id, campo: 'galeria', estado: 'rechazada', nota_revision: 'AI', revisado_en: new Date().toISOString(),
-        valor_actual: {}, valor_solicitado: { galeria: original, nombre_archivo: nombre, ai },
-      }).select('id').single();
-      if (error) throw error;
-      return json(200, { ok: true, aprobado: false, razones: ai.razones, solicitud: s.id, imagen: original });
+      const sid = await crearSolicitud(db, { idComercio, user_id: user.id, campo: 'galeria', valor_actual: {}, valor_solicitado: { galeria: original, nombre_archivo: nombre, ai } });
+      await transicion(db, sid, 'rechazada', null, 'AI');
+      return json(200, { ok: true, aprobado: false, razones: ai.razones, solicitud: sid, imagen: original });
     }
 
     // logo
     if (ai && !ai.aprobado) {
-      const { data: s, error } = await db.from('solicitudes_cambio_comercio').insert({
-        idComercio, user_id: user.id, campo: 'logo', estado: 'rechazada', nota_revision: 'AI', revisado_en: new Date().toISOString(),
-        valor_actual: { logo: comercio.logo || null }, valor_solicitado: { logo: original, original, ai },
-      }).select('id').single();
-      if (error) throw error;
-      return json(200, { ok: true, aprobado: false, razones: ai.razones, solicitud: s.id, imagen: original });
+      const sid = await crearSolicitud(db, { idComercio, user_id: user.id, campo: 'logo', valor_actual: { logo: comercio.logo || null }, valor_solicitado: { logo: original, original, ai } });
+      await transicion(db, sid, 'rechazada', null, 'AI');
+      return json(200, { ok: true, aprobado: false, razones: ai.razones, solicitud: sid, imagen: original });
     }
 
     const listo = await subirLogoAcomodado(db, buf);
     if (!ai) {
       // La AI no contestó: lo revisa una persona
-      const { error } = await db.from('solicitudes_cambio_comercio').insert({
+      await crearSolicitud(db, {
         idComercio, user_id: user.id, campo: 'logo', valor_actual: { logo: comercio.logo || null },
         valor_solicitado: { logo: listo.url, original, nombre_archivo: listo.nombre, acomodado: true, fondo: listo.fondo, color: listo.color },
       });
-      if (error) throw error;
       return json(200, { ok: true, aprobado: false, en_revision: true, logo: listo.url });
     }
     await ponerLogo(db, idComercio, listo.nombre, listo.url);
-    await db.from('solicitudes_cambio_comercio').insert({
-      idComercio, user_id: user.id, campo: 'logo', estado: 'aprobada', nota_revision: 'AI', revisado_en: new Date().toISOString(),
-      valor_actual: { logo: comercio.logo || null },
-      valor_solicitado: { logo: listo.url, original, nombre_archivo: listo.nombre, acomodado: true, fondo: listo.fondo, color: listo.color, ai },
-    });
+    try {
+      const sid = await crearSolicitud(db, {
+        idComercio, user_id: user.id, campo: 'logo', valor_actual: { logo: comercio.logo || null },
+        valor_solicitado: { logo: listo.url, original, nombre_archivo: listo.nombre, acomodado: true, fondo: listo.fondo, color: listo.color, ai },
+      });
+      await transicion(db, sid, 'aprobada', null, 'AI');
+    } catch (e: any) { console.warn('[imagen] registro del logo aprobado', e?.message || e); }
     return json(200, { ok: true, aprobado: true, logo: listo.url, fondo: listo.fondo });
   } catch (e: any) {
     console.error('[imagen-revisar]', accion, e?.message || e);

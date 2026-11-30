@@ -484,9 +484,23 @@ async function llamarImagen(datos) {
   return d;
 }
 
-function estadoSubida(texto) {
-  $('subiendo').innerHTML = `<i class="fas fa-circle-notch fa-spin mr-1"></i>${esc(texto)}`;
+// Pantalla de espera mientras se sube y la AI revisa la imagen
+function cargando(texto) {
+  let el = $('capaCargando');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'capaCargando';
+    el.setAttribute('role', 'status');
+    el.className = 'fixed inset-0 z-[60] flex items-center justify-center bg-[#023047]/45 p-4';
+    el.innerHTML = `<div class="w-[min(320px,100%)] rounded-2xl bg-white p-6 text-center shadow-xl">
+      <div class="mx-auto h-12 w-12 rounded-full border-4 border-slate-200 border-t-[#fb8500] animate-spin"></div>
+      <p data-t class="mt-4 text-[16px] font-semibold text-[#023047]"></p>
+      <p class="mt-1 text-[13px] text-slate-500">Esto toma unos segundos.</p></div>`;
+    document.body.appendChild(el);
+  }
+  el.querySelector('[data-t]').textContent = texto;
 }
+function listoCargando() { $('capaCargando')?.remove(); }
 
 // Resultado de la revisión: logo puesto, en revisión, o rechazado (con apelación)
 function ventanaImagen(tipo, r) {
@@ -566,14 +580,16 @@ $('inputLogo').addEventListener('change', async (ev) => {
   if (!file) return;
   $('subiendo').classList.remove('hidden');
   if (DUENO) {
+    $('subiendo').classList.add('hidden');
     try {
+      cargando('Subiendo tu logo…');
       const nombre = await subirArchivo(file, 'logo');
-      estadoSubida('Revisando tu logo…');
+      cargando('Revisando tu logo y acomodándolo en el círculo…');
       const r = await llamarImagen({ accion: 'revisar', tipo: 'logo', idComercio: id, nombre });
       if (r.aprobado) { info.logo = r.logo; $('hLogo').src = r.logo; }
-      $('subiendo').classList.add('hidden');
+      listoCargando();
       await ventanaImagen('logo', r);
-    } catch (e) { errorFoto(e); } finally { $('subiendo').classList.add('hidden'); estadoSubida('Subiendo…'); cargarFotos(); }
+    } catch (e) { listoCargando(); errorFoto(e); } finally { listoCargando(); cargarFotos(); }
     return;
   }
   try {
@@ -611,11 +627,14 @@ $('inputGaleria').addEventListener('change', async (ev) => {
   $('subiendo').classList.remove('hidden');
   let ok = 0;
   if (DUENO) {
+    $('subiendo').classList.add('hidden');
     const rechazadas = [];
-    for (const file of files) {
+    for (const [i, file] of files.entries()) {
       try {
-        estadoSubida(files.length > 1 ? `Revisando foto ${ok + rechazadas.length + 1} de ${files.length}…` : 'Revisando tu foto…');
+        const cual = files.length > 1 ? ` ${i + 1} de ${files.length}` : '';
+        cargando(`Subiendo foto${cual}…`);
         const nombre = await subirArchivo(file, 'imagen');
+        cargando(`Revisando foto${cual}…`);
         const r = await llamarImagen({ accion: 'revisar', tipo: 'galeria', idComercio: id, nombre });
         if (r.aprobado) {
           imagenes.push(r.foto); ok += 1;
@@ -623,7 +642,7 @@ $('inputGaleria').addEventListener('change', async (ev) => {
         } else rechazadas.push(r);
       } catch (e) { toast(`No se pudo subir ${file.name}: ${e?.message || e}`, false); if (/1 foto/.test(e?.message || '')) break; }
     }
-    $('subiendo').classList.add('hidden'); estadoSubida('Subiendo…');
+    listoCargando();
     if (ok) toast(`${ok} foto${ok > 1 ? 's' : ''} subida${ok > 1 ? 's' : ''}`);
     cargarFotos();
     for (const r of rechazadas) await ventanaImagen('galeria', r);
