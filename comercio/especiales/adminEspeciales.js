@@ -9,7 +9,18 @@ const ORDEN = [1, 2, 3, 4, 5, 6, 0]; // la semana empieza el lunes
 const HORARIO = { almuerzo: 'el almuerzo sale de 11:00 AM a 3:00 PM', happyhour: 'el happy hour sale desde las 3:00 PM' };
 
 const idComercio = Number(new URLSearchParams(location.search).get('id') || 0);
-const hoy = new Date().getDay();
+// Fecha de hoy en Puerto Rico (YYYY-MM-DD) y día de la semana
+const hoyPR = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Puerto_Rico' }).format(new Date());
+const hoy = new Date(`${hoyPR}T12:00:00`).getDay();
+// Próxima fecha de un día de la semana (hoy si es hoy)
+function fechaDelDia(d) {
+  const f = new Date(`${hoyPR}T12:00:00`);
+  f.setDate(f.getDate() + ((d - hoy + 7) % 7));
+  return f.toISOString().slice(0, 10);
+}
+const fechaBonita = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString('es-PR', { weekday: 'long', day: 'numeric', month: 'long' });
+// ¿Sale este especial en la fecha que se está viendo?
+const saleEse = (e, d) => e.activo && Number(e.diasemana) === d && (e.permanente || !e.fecha || e.fecha === fechaDelDia(d));
 let tipo = 'almuerzo';
 let dia = hoy;
 let editando = null; // fila que se está editando (null = nueva)
@@ -82,12 +93,12 @@ function pintarTipo() {
 
 function pintarDias() {
   $('dias').innerHTML = ORDEN.map((d) => `<button type="button" class="dia" data-dia="${d}" aria-pressed="${d === dia}" aria-label="${DIAS[d]}${d === hoy ? ' (hoy)' : ''}">${CORTOS[d]}</button>`).join('');
-  $('textoDia').textContent = `${dia === hoy ? 'Hoy, ' : ''}${DIAS[dia]} · ${HORARIO[tipo]}`;
+  $('textoDia').textContent = `${dia === hoy ? 'Hoy, ' : ''}${fechaBonita(fechaDelDia(dia))} · ${HORARIO[tipo]}`;
 }
 
 function tarjeta(e) {
   const foto = urlFoto(e.imagen);
-  const marcas = [e.permanente ? 'Todas las semanas' : '', e.frecuente ? 'De siempre' : ''].filter(Boolean)
+  const marcas = [e.permanente ? 'Todas las semanas' : 'Solo este día', e.frecuente ? 'De siempre' : ''].filter(Boolean)
     .map((m) => `<span class="rounded-full bg-[#eef6fa] px-2 py-0.5 text-[11px] font-medium text-[#2a7fa3]">${m}</span>`).join(' ');
   return `<div class="tarjeta flex items-center gap-3.5">
     ${foto ? `<img src="${esc(foto)}" alt="" class="h-[72px] w-[72px] shrink-0 rounded-[14px] object-cover">` : '<div class="grid h-[72px] w-[72px] shrink-0 place-items-center rounded-[14px] bg-[#f1f5f8] text-[#9aaab6]"><i class="fa-solid fa-utensils"></i></div>'}
@@ -106,46 +117,25 @@ function tarjeta(e) {
 let filasDia = [];
 let frecuentes = [];
 
-async function limpiarVencidos() {
-  // Igual que antes: lo que no es fijo ni de siempre se borra cuando pasa su día,
-  // y los "de siempre" de otro día se apagan.
-  const { data: viejos, error } = await supabase.from('especialesDia').select('id, imagen')
-    .eq('idcomercio', idComercio).eq('tipo', tipo).eq('permanente', false).eq('frecuente', false).neq('diasemana', hoy);
-  if (error) return console.warn('limpiar', error.message);
-  if (viejos?.length) {
-    const ids = viejos.map((v) => v.id);
-    await supabase.from('especialesDia').delete().in('id', ids);
-    // la foto se borra solo si ningún otro especial (por ejemplo uno "de siempre") la usa
-    const imgs = [...new Set(viejos.map((v) => v.imagen).filter(Boolean))];
-    if (imgs.length) {
-      const { data: enUso } = await supabase.from('especialesDia').select('imagen').in('imagen', imgs);
-      const usadas = new Set((enUso || []).map((r) => r.imagen));
-      const borrar = imgs.filter((i) => !usadas.has(i));
-      if (borrar.length) await supabase.storage.from(BUCKET).remove(borrar);
-    }
-  }
-  await supabase.from('especialesDia').update({ activo: false })
-    .eq('idcomercio', idComercio).eq('tipo', tipo).eq('frecuente', true).neq('diasemana', hoy);
-}
-
 async function cargar() {
   pintarTipo();
   pintarDias();
   $('listaEspeciales').innerHTML = '<p class="text-[14px] text-[#4b6476]">Cargando…</p>';
-  await limpiarVencidos();
-  const [{ data: delDia, error }, { data: frec }] = await Promise.all([
-    supabase.from('especialesDia').select('*').eq('idcomercio', idComercio).eq('tipo', tipo).eq('diasemana', dia).eq('activo', true).order('id'),
-    supabase.from('especialesDia').select('*').eq('idcomercio', idComercio).eq('tipo', tipo).eq('frecuente', true).order('id', { ascending: false }),
-  ]);
+  // Todo lo de este tipo: lo de este día y la lista de "Tus especiales" para volver a usar
+  const { data: todos, error } = await supabase.from('especialesDia').select('*')
+    .eq('idcomercio', idComercio).eq('tipo', tipo).order('id', { ascending: false }).limit(400);
   if (error) { $('listaEspeciales').innerHTML = `<p class="text-[14px] text-[#a3261b]">No se pudieron cargar: ${esc(error.message)}</p>`; return; }
-  filasDia = delDia || [];
+  filasDia = (todos || []).filter((e) => saleEse(e, dia)).reverse();
+  const frec = [...(todos || []).filter((e) => e.frecuente), ...(todos || []).filter((e) => !e.frecuente)];
   $('listaEspeciales').innerHTML = filasDia.length
     ? filasDia.map(tarjeta).join('')
     : `<div class="tarjeta text-center text-[14px] text-[#4b6476]">No hay ${tipo === 'almuerzo' ? 'almuerzos' : 'happy hours'} para este día todavía.</div>`;
 
   // Especiales de siempre: uno por nombre
   const vistos = new Set();
-  frecuentes = (frec || []).filter((f) => { const k = String(f.nombre || '').trim().toLowerCase(); if (!k || vistos.has(k)) return false; vistos.add(k); return true; });
+  frecuentes = frec.filter((f) => { const k = String(f.nombre || '').trim().toLowerCase(); if (!k || vistos.has(k)) return false; vistos.add(k); return true; })
+    .filter((f) => !filasDia.some((x) => String(x.nombre || '').trim().toLowerCase() === String(f.nombre || '').trim().toLowerCase()))
+    .slice(0, 14);
   $('frecuentes').innerHTML = frecuentes.map((f, i) => `<button type="button" class="chip" data-frecuente="${i}">+ ${esc(f.nombre)}</button>`).join('');
   $('tarjetaFrecuentes').classList.toggle('hidden', !frecuentes.length);
 }
@@ -156,7 +146,8 @@ function abrir(fila, plantilla) {
   fotoNueva = null;
   const base = fila || plantilla || {};
   $('tituloModal').textContent = fila ? 'Editar especial' : 'Añadir especial';
-  $('subtituloModal').textContent = `${tipo === 'almuerzo' ? 'Almuerzo' : 'Happy Hour'} · ${DIAS[fila ? fila.diasemana : dia]}`;
+  const d = fila ? Number(fila.diasemana) : dia;
+  $('subtituloModal').textContent = `${tipo === 'almuerzo' ? 'Almuerzo' : 'Happy Hour'} · ${fechaBonita(fechaDelDia(d))}`;
   $('inputNombre').value = base.nombre || '';
   $('inputDescripcion').value = base.descripcion || '';
   $('inputPrecio').value = base.precio != null ? Number(base.precio).toFixed(2) : '';
@@ -205,9 +196,11 @@ $('formEspecial').addEventListener('submit', async (ev) => {
       frecuente: $('inputFrecuente').checked,
       imagen,
     };
+    const d = editando ? Number(editando.diasemana) : dia;
+    datos.fecha = datos.permanente ? null : fechaDelDia(d);
     const { error } = editando
-      ? await supabase.from('especialesDia').update(datos).eq('id', editando.id)
-      : await supabase.from('especialesDia').insert({ ...datos, idcomercio: idComercio, activo: true, diasemana: dia, tipo });
+      ? await supabase.from('especialesDia').update({ ...datos, activo: true }).eq('id', editando.id)
+      : await supabase.from('especialesDia').insert({ ...datos, idcomercio: idComercio, activo: true, diasemana: d, tipo });
     if (error) throw error;
     $('modalEspecial').close();
     toast(editando ? 'Especial guardado' : '¡Especial añadido!');
@@ -247,9 +240,10 @@ $('listaEspeciales').addEventListener('click', async (e) => {
     setTimeout(() => cargar(), 4000);
     return;
   }
-  const { error } = await supabase.from('especialesDia').delete().eq('id', fila.id);
+  // No se borra: se archiva y queda en "Tus especiales"
+  const { error } = await supabase.from('especialesDia').update({ activo: false }).eq('id', fila.id);
   if (error) return toast(`No se pudo quitar: ${error.message}`, false);
-  toast('Especial quitado');
+  toast('Quitado de este día. Queda en “Tus especiales” por si lo quieres otra vez.');
   cargar();
 });
 

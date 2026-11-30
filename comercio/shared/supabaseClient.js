@@ -114,7 +114,18 @@ const envKey = readFirstEnv([
 
 let runtimeConfig = { url: '', key: '' };
 if (!envUrl || !envKey) {
-  runtimeConfig = await fetchRuntimeSupabaseConfig();
+  // Rápido: se usa la configuración guardada de la visita anterior y se actualiza por detrás
+  const CLAVE_CFG = 'fx_sb_cfg_v1';
+  let guardada = null;
+  try { guardada = JSON.parse(sessionStorage.getItem(CLAVE_CFG) || localStorage.getItem(CLAVE_CFG) || 'null'); } catch { guardada = null; }
+  const guardar = (cfg) => { try { if (cfg?.url && cfg?.key) { const t = JSON.stringify(cfg); sessionStorage.setItem(CLAVE_CFG, t); localStorage.setItem(CLAVE_CFG, t); } } catch { /* sin almacenamiento */ } };
+  if (guardada?.url && guardada?.key) {
+    runtimeConfig = guardada;
+    fetchRuntimeSupabaseConfig().then(guardar).catch(() => {});
+  } else {
+    runtimeConfig = await fetchRuntimeSupabaseConfig();
+    guardar(runtimeConfig);
+  }
 }
 
 export const SUPABASE_URL = envUrl || runtimeConfig.url || FALLBACK_URL;

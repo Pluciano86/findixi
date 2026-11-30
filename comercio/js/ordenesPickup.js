@@ -437,7 +437,7 @@ async function validateAccessOrRedirect() {
     return null;
   }
 
-  const { data: userResp, error: userErr } = await supabase.auth.getUser();
+  const { data: userResp, error: userErr } = await supabase.auth.getSession().then(({ data, error }) => ({ data: { user: data?.session?.user || null }, error })); // local: sin ir al servidor
   const user = userResp?.user;
   if (userErr || !user) {
     window.location.href = './login.html';

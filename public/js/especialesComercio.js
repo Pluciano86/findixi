@@ -62,7 +62,8 @@ async function cargarEspecialesComercio() {
     .select('*')
     .eq('idcomercio', idComercio)
     .eq('diasemana', dia)
-    .eq('activo', true);
+    .eq('activo', true)
+    .or(`permanente.eq.true,fecha.is.null,fecha.eq.${new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Puerto_Rico' }).format(new Date())}`);
 
   if (error || !especiales) return;
 

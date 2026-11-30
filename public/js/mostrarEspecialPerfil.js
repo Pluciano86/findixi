@@ -18,7 +18,9 @@ async function cargarEspeciales(tipo) {
     .select('*')
     .eq('idcomercio', idComercio)
     .eq('tipo', tipo)
-    .eq('diasemana', hoy);
+    .eq('activo', true)
+    .eq('diasemana', hoy)
+    .or(`permanente.eq.true,fecha.is.null,fecha.eq.${new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Puerto_Rico' }).format(new Date())}`);
 
   if (error) return console.error(`Error cargando ${tipo}:`, error);
   return data || [];

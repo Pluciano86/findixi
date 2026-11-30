@@ -406,7 +406,7 @@ async function cargarNotificacionesDashboard() {
 }
 
 async function getUser() {
-  const { data, error } = await supabase.auth.getUser();
+  const { data, error } = await supabase.auth.getSession().then(({ data, error }) => ({ data: { user: data?.session?.user || null }, error })); // local: sin ir al servidor
   if (error || !data?.user) {
     window.location.href = './login.html';
     return null;
@@ -714,7 +714,7 @@ async function enviarInvitacion() {
       return;
     }
 
-    const { data: userData, error: userErr } = await supabase.auth.getUser();
+    const { data: userData, error: userErr } = await supabase.auth.getSession().then(({ data, error }) => ({ data: { user: data?.session?.user || null }, error })); // local: sin ir al servidor
     const user = userData?.user;
     if (userErr || !user) {
       console.error('Error obteniendo usuario auth', userErr);

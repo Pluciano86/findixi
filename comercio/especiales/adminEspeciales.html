@@ -48,8 +48,8 @@
       </div>
 
       <section id="tarjetaFrecuentes" class="tarjeta hidden">
-        <p class="text-[15px] font-semibold">Tus especiales de siempre</p>
-        <p class="mt-0.5 mb-2.5 text-[13px] text-[#4b6476]">Toca uno para ponerlo este día sin volver a escribirlo.</p>
+        <p class="text-[15px] font-semibold">Tus especiales</p>
+        <p class="mt-0.5 mb-2.5 text-[13px] text-[#4b6476]">Los que ya has hecho. Toca uno para ponerlo este día sin volver a escribirlo.</p>
         <div id="frecuentes" class="flex flex-wrap gap-2"></div>
       </section>
 
@@ -74,8 +74,8 @@
       <label class="block"><span class="text-[13px] font-medium">Nombre</span><input id="inputNombre" required maxlength="80" class="campo mt-1" placeholder="Ej: Carne guisada"></label>
       <label class="block"><span class="text-[13px] font-medium">Descripción</span><textarea id="inputDescripcion" rows="2" maxlength="200" class="campo mt-1" placeholder="Ej: Con arroz blanco y amarillos"></textarea></label>
       <label class="block"><span class="text-[13px] font-medium">Precio</span><input id="inputPrecio" type="number" min="0" step="0.01" required class="campo mt-1" placeholder="0.00"></label>
-      <label class="flex items-center gap-2 text-[14px]"><input id="inputPermanente" type="checkbox" class="h-4 w-4 accent-[#fb8500]">Repetir todas las semanas este día</label>
-      <label class="flex items-center gap-2 text-[14px]"><input id="inputFrecuente" type="checkbox" class="h-4 w-4 accent-[#fb8500]">Guardar en mis especiales de siempre</label>
+      <label class="flex items-center gap-2 text-[14px]"><input id="inputPermanente" type="checkbox" class="h-4 w-4 accent-[#fb8500]">Todas las semanas este día <span class="text-[#4b6476]">(si no, sale solo esta vez)</span></label>
+      <label class="flex items-center gap-2 text-[14px]"><input id="inputFrecuente" type="checkbox" class="h-4 w-4 accent-[#fb8500]">Ponerlo primero en “Tus especiales”</label>
       <div class="flex justify-end gap-2 pt-1">
         <button value="cancelar" formnovalidate class="rounded-xl border border-[#d6dee5] px-4 py-2 text-[14px] text-[#4b6476]">Cancelar</button>
         <button id="btnGuardar" value="guardar" class="rounded-xl bg-[#fb8500] px-4 py-2 text-[14px] font-semibold text-white">Guardar</button>

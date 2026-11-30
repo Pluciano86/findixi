@@ -20,7 +20,8 @@ async function cargarEspecialesDelDia() {
     .from('especialesDia')
     .select('id, nombre, descripcion, precio, tipo, diasemana, imagen, activo, idcomercio')
     .eq('activo', true)
-    .eq('diasemana', hoy);
+    .eq('diasemana', hoy)
+    .or(`permanente.eq.true,fecha.is.null,fecha.eq.${new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Puerto_Rico' }).format(new Date())}`);
 
   if (error) {
     console.error('🛑 Error cargando especiales:', error.message);

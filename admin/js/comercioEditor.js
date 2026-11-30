@@ -61,7 +61,7 @@ function toast(msg, ok = true) {
 
 // ---------- carga ----------
 async function cargar() {
-  const { data: u } = await supabase.auth.getUser();
+  const { data: u } = await supabase.auth.getSession().then(({ data, error }) => ({ data: { user: data?.session?.user || null }, error })); // local: sin ir al servidor
   if (!u?.user) { location.href = `./login.html${DUENO ? `?returnTo=${encodeURIComponent(location.pathname + location.search)}` : ''}`; return; }
   if (!Number.isFinite(id) || id <= 0) { $('cargando').textContent = 'Falta el id del comercio en el enlace.'; return; }
 
@@ -1052,7 +1052,7 @@ $('btnGuardar').onclick = guardar;
 
 // ---------- modo dueño ----------
 async function pedirCambio(campo, solicitado, actualValor) {
-  const { data: u } = await supabase.auth.getUser();
+  const { data: u } = await supabase.auth.getSession().then(({ data, error }) => ({ data: { user: data?.session?.user || null }, error })); // local: sin ir al servidor
   const { error } = await supabase.from('solicitudes_cambio_comercio').insert({
     idComercio: id, user_id: u?.user?.id || null, campo,
     valor_actual: actualValor || {}, valor_solicitado: solicitado, motivo: solicitado?.motivo || null,

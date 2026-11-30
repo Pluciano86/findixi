@@ -100,7 +100,7 @@ function getMensajeDestino(mensaje = {}) {
 }
 
 async function getUser() {
-  const { data, error } = await supabase.auth.getUser();
+  const { data, error } = await supabase.auth.getSession().then(({ data, error }) => ({ data: { user: data?.session?.user || null }, error })); // local: sin ir al servidor
   if (error || !data?.user) {
     window.location.href = './login.html';
     return null;
