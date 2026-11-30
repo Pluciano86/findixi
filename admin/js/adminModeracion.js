@@ -137,7 +137,7 @@ async function cargarDisputas(estado) {
 
 function mostrarValor(valor, clases) {
   const v = { ...(valor || {}) };
-  Object.keys(v).forEach((k) => { if (/^s0\d$/i.test(k)) delete v[k]; });
+  Object.keys(v).forEach((k) => { if (/^s0\d$/i.test(k) || ['ai', 'original', 'nombre_archivo', 'acomodado', 'fondo', 'color'].includes(k)) delete v[k]; });
   const claves = Object.keys(v);
   const esImagen = (x) => typeof x === 'string' && /^https?:\/\/.+\.(png|jpe?g|webp|gif|avif|svg)(\?.*)?$/i.test(x);
   if (claves.length && claves.every((k) => esImagen(v[k]) || v[k] == null)) {
@@ -150,6 +150,17 @@ function mostrarValor(valor, clases) {
       : `<div class="rounded-lg border ${clases} p-4 text-sm text-gray-500 text-center">Sin ${escapeHtml(k)}</div>`).join('');
   }
   return `<pre class="text-[11px] border ${clases} rounded p-2 whitespace-pre-wrap break-all">${escapeHtml(prettyJson(v))}</pre>`;
+}
+
+const NOMBRE_CAMPO = { logo: 'Logo', galeria: 'Foto de galería', nombre: 'Nombre', coordenadas: 'Ubicación', verificacion_contacto_social: 'Verificación de contacto' };
+
+function notaAI(req) {
+  const ai = req.valor_solicitado?.ai;
+  if (!ai) return '';
+  if (ai.aprobado) return '<p class="text-sm mt-3 rounded-lg bg-emerald-50 text-emerald-800 px-3 py-2"><span class="font-semibold">Aprobado por la AI</span> · ya está puesto en el negocio</p>';
+  const razones = (ai.razones || []).map((r) => `<li>${escapeHtml(r)}</li>`).join('');
+  const titulo = req.estado === 'pendiente' ? 'Apelación · la AI lo rechazó' : 'Rechazado por la AI';
+  return `<div class="text-sm mt-3 rounded-lg bg-red-50 text-red-900 px-3 py-2"><p class="font-semibold">${titulo}:</p><ul class="list-disc pl-5">${razones}</ul></div>`;
 }
 
 function renderSolicitudes(items = [], comercioMap = new Map()) {
@@ -169,23 +180,27 @@ function renderSolicitudes(items = [], comercioMap = new Map()) {
           <div class="flex items-center justify-between gap-3 flex-wrap">
             <div>
               <p class="text-sm font-semibold text-gray-900">${escapeHtml(comercio.nombre || req.nombre_comercio || 'Comercio')}</p>
-              <p class="text-xs text-gray-500">ID comercio: ${escapeHtml(req.idComercio)} · Campo: ${escapeHtml(req.campo)}</p>
+              <p class="text-xs text-gray-500">ID comercio: ${escapeHtml(req.idComercio)} · ${escapeHtml(NOMBRE_CAMPO[req.campo] || req.campo)}</p>
             </div>
             ${buildEstadoBadge(req.estado)}
           </div>
 
-          <div class="grid md:grid-cols-2 gap-3 mt-3">
+          ${req.campo === 'galeria'
+            ? `<div class="mt-3"><p class="text-xs font-semibold text-gray-600 mb-1">Foto que quiere subir</p>${mostrarValor(req.valor_solicitado, 'bg-sky-50 border-sky-100')}</div>`
+            : `<div class="grid md:grid-cols-2 gap-3 mt-3">
             <div>
-              <p class="text-xs font-semibold text-gray-600 mb-1">Valor actual</p>
+              <p class="text-xs font-semibold text-gray-600 mb-1">${req.estado === 'aprobada' ? 'Antes' : 'Ahora'}</p>
               ${mostrarValor(req.valor_actual, 'bg-gray-50 border-gray-200')}
             </div>
             <div>
-              <p class="text-xs font-semibold text-gray-600 mb-1">Valor solicitado</p>
+              <p class="text-xs font-semibold text-gray-600 mb-1">${req.estado === 'aprobada' ? 'Nuevo' : 'Lo que pide'}</p>
               ${mostrarValor(req.valor_solicitado, 'bg-sky-50 border-sky-100')}
             </div>
-          </div>
+          </div>`}
 
-          <p class="text-sm text-gray-700 mt-3"><span class="font-semibold">Motivo:</span> ${escapeHtml(req.motivo || '—')}</p>
+          ${notaAI(req)}
+          ${req.motivo ? `<p class="text-sm text-gray-700 mt-2 rounded-lg bg-sky-50 px-3 py-2"><span class="font-semibold">El dueño dice:</span> ${escapeHtml(req.motivo)}</p>` : ''}
+          ${req.nota_revision && req.nota_revision !== 'AI' ? `<p class="text-xs text-gray-500 mt-2">Nota: ${escapeHtml(req.nota_revision)}</p>` : ''}
           <p class="text-xs text-gray-500 mt-1">Creada: ${escapeHtml(formatDate(req.created_at))}</p>
 
           ${
@@ -194,7 +209,7 @@ function renderSolicitudes(items = [], comercioMap = new Map()) {
                    <button data-action="aprobar-solicitud" data-id="${escapeHtml(req.id)}" class="px-3 py-2 text-sm rounded-lg bg-emerald-600 text-white hover:bg-emerald-700">Aprobar</button>
                    <button data-action="rechazar-solicitud" data-id="${escapeHtml(req.id)}" class="px-3 py-2 text-sm rounded-lg bg-red-600 text-white hover:bg-red-700">Rechazar</button>
                  </div>`
-              : `<p class="text-xs text-gray-500 mt-2">Revisada: ${escapeHtml(formatDate(req.revisado_en))}</p>`
+              : `<div class="flex items-center gap-3 mt-2"><p class="text-xs text-gray-500">Revisada: ${escapeHtml(formatDate(req.revisado_en))}</p>${req.estado === 'aprobada' && req.campo === 'logo' && req.nota_revision === 'AI' ? `<button data-action="quitar-logo" data-id="${escapeHtml(req.id)}" class="px-3 py-1.5 text-xs rounded-lg border border-red-300 text-red-700 hover:bg-red-50">Quitar este logo</button>` : ''}</div>`
           }
         </article>
       `;
@@ -282,15 +297,26 @@ async function refreshData() {
   }
 }
 
-async function resolverSolicitud(id, decision) {
-  const nota = prompt(`Nota de revisión (${decision}):`, '') || null;
-  const { error } = await supabase.rpc('fn_admin_resolver_solicitud_cambio', {
-    p_solicitud_id: id,
-    p_decision: decision,
-    p_revisado_por: currentUserId,
-    p_nota_revision: nota,
+const API_IMAGEN = ['localhost', '127.0.0.1'].includes(location.hostname)
+  ? 'http://localhost:8888/.netlify/functions/imagen-revisar'
+  : 'https://test.findixi.com/.netlify/functions/imagen-revisar';
+
+async function llamarServidor(datos) {
+  const { data: { session } } = await supabase.auth.getSession();
+  const r = await fetch(API_IMAGEN, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token || ''}` },
+    body: JSON.stringify(datos),
   });
-  if (error) throw error;
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok || d.ok === false) throw new Error(d.error || `Error ${r.status}`);
+  return d;
+}
+
+async function resolverSolicitud(id, decision) {
+  const nota = prompt(`Nota de revisión (${decision}):`, '');
+  if (nota === null) throw new Error('cancelado');
+  await llamarServidor({ accion: 'admin_resolver', id, decision, nota });
 }
 
 async function resolverDisputa(id, decision) {
@@ -320,6 +346,10 @@ async function handleActionClick(event) {
     } else if (action === 'rechazar-solicitud') {
       await resolverSolicitud(id, 'rechazada');
       showFeedback('warning', 'Solicitud rechazada.');
+    } else if (action === 'quitar-logo') {
+      if (!confirm('¿Quitar este logo y volver al que tenía antes?')) return;
+      await llamarServidor({ accion: 'admin_quitar', id });
+      showFeedback('warning', 'Logo quitado. El negocio volvió a su logo anterior.');
     } else if (action === 'aprobar-disputa') {
       await resolverDisputa(id, 'aprobada');
       showFeedback('success', 'Disputa aprobada y comercio actualizado.');
@@ -329,6 +359,7 @@ async function handleActionClick(event) {
     }
     await refreshData();
   } catch (error) {
+    if (error?.message === 'cancelado') return;
     console.error('Error resolviendo acción:', error);
     showFeedback('error', `No se pudo completar la acción: ${error?.message || 'error desconocido'}`);
   } finally {

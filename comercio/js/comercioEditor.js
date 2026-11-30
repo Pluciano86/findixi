@@ -468,6 +468,85 @@ async function subirArchivo(file, prefijo) {
   return nombre;
 }
 
+const API_IMAGEN = ['localhost', '127.0.0.1'].includes(location.hostname)
+  ? 'http://localhost:8888/.netlify/functions/imagen-revisar'
+  : 'https://test.findixi.com/.netlify/functions/imagen-revisar';
+
+async function llamarImagen(datos) {
+  const { data: { session } } = await supabase.auth.getSession();
+  const r = await fetch(API_IMAGEN, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token || ''}` },
+    body: JSON.stringify(datos),
+  });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok || d.ok === false) throw new Error(d.error || `Error ${r.status}`);
+  return d;
+}
+
+function estadoSubida(texto) {
+  $('subiendo').innerHTML = `<i class="fas fa-circle-notch fa-spin mr-1"></i>${esc(texto)}`;
+}
+
+// Resultado de la revisión: logo puesto, en revisión, o rechazado (con apelación)
+function ventanaImagen(tipo, r) {
+  return new Promise((listo) => {
+    const esLogo = tipo === 'logo';
+    const d = document.createElement('dialog');
+    d.className = 'rounded-2xl p-0 w-[min(440px,calc(100%-24px))] backdrop:bg-[#023047]/45';
+    const circulo = (src) => `<div class="flex justify-center rounded-xl bg-slate-50 py-5"><div class="w-36 h-36 rounded-full overflow-hidden bg-white ring-1 ring-black/5" style="box-shadow:0 -12px 18px -7px rgba(0,0,0,.3)"><img src="${esc(src)}" alt="Tu logo" class="w-full h-full object-contain"></div></div>`;
+    const cerrar = '<div class="flex justify-end"><button value="ok" class="chip bg-[#023047] text-white font-semibold">¡Perfecto!</button></div>';
+    if (r.aprobado) {
+      d.innerHTML = `<form method="dialog" class="p-5 space-y-3">
+        <h3 class="text-[18px] font-semibold text-[#023047]">¡Tu logo se ve brutal!</h3>
+        ${circulo(r.logo)}
+        <p class="text-[14px] text-slate-600">Así sale en la app.${r.fondo === 'color' ? ' Llenamos el círculo con el color de fondo de tu logo.' : ''}</p>
+        <p class="flex items-center gap-2 rounded-xl bg-[#e8f6ee] px-3 py-2 text-[14px] font-medium text-[#1f7a45]"><i class="fas fa-check"></i>Ya está puesto en tu negocio</p>
+        ${cerrar}</form>`;
+    } else if (r.en_revision) {
+      d.innerHTML = `<form method="dialog" class="p-5 space-y-3">
+        <h3 class="text-[18px] font-semibold text-[#023047]">Lo estamos revisando</h3>
+        ${circulo(r.logo)}
+        <p class="text-[14px] text-slate-600">No pudimos revisarlo al momento. Alguien de Findixi lo mira y te avisamos. Mientras tanto se queda tu logo de ahora.</p>
+        ${cerrar}</form>`;
+    } else {
+      d.innerHTML = `<form method="dialog" class="p-5 space-y-3" data-paso="razones">
+        <h3 class="text-[18px] font-semibold text-[#023047]">${esLogo ? 'Esto no parece un logo' : 'Esta foto no pasó'}</h3>
+        <div class="flex justify-center rounded-xl bg-slate-50 p-3"><img src="${esc(r.imagen)}" alt="" class="max-h-40 rounded-lg object-contain"></div>
+        <ul class="list-disc pl-5 space-y-1 text-[14px] text-[#023047]">${(r.razones || []).map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
+        <div class="flex justify-end gap-2 pt-1">
+          <button value="otra" class="chip bg-[#023047] text-white font-semibold">Subir otra</button>
+          <button type="button" data-apelar class="chip border border-[#023047] text-[#023047] font-semibold">Apelar</button>
+        </div></form>`;
+      d.querySelector('[data-apelar]').addEventListener('click', () => {
+        d.querySelector('form').outerHTML = `<form method="dialog" class="p-5 space-y-3">
+          <h3 class="text-[18px] font-semibold text-[#023047]">¿Tú crees que sí va?</h3>
+          <p class="text-[14px] text-slate-600">Dinos por qué y alguien de Findixi la revisa a mano. Te avisamos.</p>
+          <label class="block"><span class="etiqueta">¿Por qué debe aprobarse?</span><div class="campo mt-1"><textarea name="motivo" rows="3" required minlength="3" placeholder="${esLogo ? 'Ej: Ese es nuestro logo oficial.' : 'Ej: Es una foto de nuestro local.'}"></textarea></div></label>
+          ${esLogo ? '<p class="text-[12px] text-slate-500">Mientras tanto se queda tu logo de ahora.</p>' : ''}
+          <div class="flex justify-end gap-2"><button value="no" formnovalidate class="chip border border-slate-300 text-slate-600">Cancelar</button><button value="si" class="chip bg-[#fb8500] text-white font-semibold">Enviar a revisión</button></div>
+        </form>`;
+        d.querySelector('form').addEventListener('submit', async (ev) => {
+          if (ev.submitter?.value !== 'si') return;
+          ev.preventDefault();
+          const b = ev.submitter; b.disabled = true;
+          try {
+            await llamarImagen({ accion: 'apelar', idComercio: id, id: r.solicitud, motivo: String(new FormData(ev.target).get('motivo') || '') });
+            toast('Listo. Alguien de Findixi la revisa y te avisamos.');
+            d.close();
+          } catch (e) { b.disabled = false; toast(`No se pudo enviar: ${e?.message || e}`, false); }
+        });
+      });
+    }
+    document.body.appendChild(d);
+    d.addEventListener('close', () => {
+      const v = d.returnValue; d.remove(); listo();
+      if (v === 'otra') $(esLogo ? 'inputLogo' : 'inputGaleria').click();
+    });
+    d.showModal();
+  });
+}
+
 async function actualizarPortadaComercio() {
   const p = imagenes.find((x) => x.portada && !x.logo);
   const url = p ? urlPublica(p.imagen) : null;
@@ -489,8 +568,12 @@ $('inputLogo').addEventListener('change', async (ev) => {
   if (DUENO) {
     try {
       const nombre = await subirArchivo(file, 'logo');
-      await pedirCambio('logo', { logo: urlPublica(nombre) }, { logo: info.logo || null });
-    } catch (e) { errorFoto(e); } finally { $('subiendo').classList.add('hidden'); }
+      estadoSubida('Revisando tu logo…');
+      const r = await llamarImagen({ accion: 'revisar', tipo: 'logo', idComercio: id, nombre });
+      if (r.aprobado) { info.logo = r.logo; $('hLogo').src = r.logo; }
+      $('subiendo').classList.add('hidden');
+      await ventanaImagen('logo', r);
+    } catch (e) { errorFoto(e); } finally { $('subiendo').classList.add('hidden'); estadoSubida('Subiendo…'); cargarFotos(); }
     return;
   }
   try {
@@ -527,6 +610,25 @@ $('inputGaleria').addEventListener('change', async (ev) => {
   }
   $('subiendo').classList.remove('hidden');
   let ok = 0;
+  if (DUENO) {
+    const rechazadas = [];
+    for (const file of files) {
+      try {
+        estadoSubida(files.length > 1 ? `Revisando foto ${ok + rechazadas.length + 1} de ${files.length}…` : 'Revisando tu foto…');
+        const nombre = await subirArchivo(file, 'imagen');
+        const r = await llamarImagen({ accion: 'revisar', tipo: 'galeria', idComercio: id, nombre });
+        if (r.aprobado) {
+          imagenes.push(r.foto); ok += 1;
+          if (r.foto.portada) { info.portada = urlPublica(r.foto.imagen); $('hPortada').src = info.portada; }
+        } else rechazadas.push(r);
+      } catch (e) { toast(`No se pudo subir ${file.name}: ${e?.message || e}`, false); if (/1 foto/.test(e?.message || '')) break; }
+    }
+    $('subiendo').classList.add('hidden'); estadoSubida('Subiendo…');
+    if (ok) toast(`${ok} foto${ok > 1 ? 's' : ''} subida${ok > 1 ? 's' : ''}`);
+    cargarFotos();
+    for (const r of rechazadas) await ventanaImagen('galeria', r);
+    return;
+  }
   for (const file of files) {
     try {
       const nombre = await subirArchivo(file, 'imagen');
@@ -881,9 +983,9 @@ function prepararDueno() {
 
   // Fotos
   const lbl = $('inputLogo').closest('label');
-  lbl.firstChild.nextSibling.textContent = 'Pedir cambio de logo';
+  lbl.firstChild.nextSibling.textContent = 'Cambiar logo';
   $('btnQuitarLogo').classList.add('hidden');
-  $('inputLogo').closest('.tarjeta').querySelector('p').textContent = 'Para cambiar el logo, Findixi lo revisa primero. Las fotos de la galería se guardan al instante.';
+  $('inputLogo').closest('.tarjeta').querySelector('p').textContent = 'Sube tu logo y lo revisamos al momento: si es un logo, lo acomodamos en el círculo y se pone solo. Las fotos de la galería también se revisan (no se aceptan flyers ni fotos con mucho texto).';
   if (!puede(1)) $('galeria').closest('.tarjeta').querySelector('p').innerHTML += ` Con tu plan puedes tener 1 foto. ${candado(1)}`;
 
   // Menú
