@@ -118,7 +118,7 @@ function tarjeta(f) {
     : `<h2 class="text-[19px] font-semibold text-slate-900 leading-snug">${esc(d.nombre || 'Sin nombre')}</h2>
        <dl class="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-2 text-[14px]">
          ${dato('Fecha', fechaBonita(d.fecha) + otras, !d.fecha)}${dato('Hora', hora12(d.hora))}${dato('Costo', d.gratis ? 'Gratis' : d.costo)}
-         ${dato('Lugar', d.lugar, !d.lugar)}${dato('Pueblo', pueblo + (d.municipio_por_defecto ? ' (por la cuenta)' : ''), !pueblo)}${dato('Categoría', cat)}
+         ${dato('Lugar', d.lugar, !d.lugar)}${dato('Pueblo', pueblo + (d.municipio_por_defecto ? ' (por la cuenta)' : ''), !pueblo)}${estado === 'pendiente' ? `<div><dt class="text-[12px] text-slate-500"><label for="cat${f.id}">Categoría</label></dt><dd class="m-0"><select id="cat${f.id}" data-cat="${f.id}" class="border border-slate-300 rounded-lg px-2 py-1 text-[14px] font-semibold max-w-full">${categorias.map((c) => `<option value="${c.id}"${c.id === d.categoria ? ' selected' : ''}>${esc(c.nombre)}</option>`).join('')}</select></dd></div>` : dato('Categoría', cat)}
        </dl>
        ${d.descripcion ? `<p class="text-[13px] text-slate-600">${esc(d.descripcion)}</p>` : ''}
        ${f.duplicado_evento_id && estado === 'pendiente' ? '<p class="text-[14px] text-slate-700 bg-indigo-50 rounded-xl px-3 py-2">Ya hay un evento publicado con un nombre parecido ese mismo día. Si es el mismo, descártalo.</p>' : ''}`;
@@ -237,6 +237,20 @@ $('edDescartar').onclick = () => conBoton($('edDescartar'), 'Descartando…', as
 });
 
 // ---------- lista ----------
+// Cambiar la categoría desde la tarjeta (se guarda enseguida)
+$('lista').addEventListener('change', async (e) => {
+  const sel = e.target.closest('select[data-cat]');
+  if (!sel) return;
+  const f = filas.find((x) => String(x.id) === sel.dataset.cat);
+  if (!f) return;
+  const datos = { ...(f.datos || {}), categoria: Number(sel.value) };
+  sel.disabled = true;
+  const { error } = await supabase.from('eventos_sugeridos').update({ datos }).eq('id', f.id);
+  sel.disabled = false;
+  if (error) { toast(`No se pudo cambiar: ${error.message}`, false); return; }
+  f.datos = datos;
+  toast('Categoría cambiada.');
+});
 $('lista').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-accion]');
   if (!b) return;

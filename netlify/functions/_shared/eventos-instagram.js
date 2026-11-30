@@ -98,6 +98,19 @@ Reglas:
 - hora en 24 horas HH:MM (6:00pm = 18:00).
 - municipio: el pueblo de Puerto Rico donde es. Si no lo dice pero el lugar es claramente de ${pueblo || 'un pueblo'}, usa ese.
 - gratis: "si" si dice gratis, libre de costo o entrada libre; "no" si da un precio; si no dice nada, "no_dice". costo: el precio tal como lo dice (ej. "$10", "$15 en la puerta"), o "".
+- categoria_id (escoge la que mejor describe lo que la gente va a HACER allí):
+  1 Concierto: un artista o banda tocando en tarima (aunque sea gratis o en una plaza).
+  2 Festival: fiestas patronales, festivales, fiestones o celebraciones grandes de un pueblo con varios artistas, kioscos y actividades por uno o varios días.
+  3 Deportivo: carreras, torneos, juegos, maratones, ciclismo, pesca.
+  4 Feria: mercaditos, ferias de artesanos, bazares, ventas navideñas, ferias de empleo, salud o agrícolas.
+  5 Actividad Familiar: pensada para niños y familias (Reyes Magos, Santa Claus, encendidos navideños, cuentacuentos, actividades infantiles).
+  6 Party / Discoteca: fiestas de noche, DJ, discotecas, bares.
+  7 Cultura / Teatro: teatro, danza, ballet, museos, exposiciones y arte, murales, clases o talleres de arte, poesía, cine, historia.
+  8 Gastronómico: el centro es la comida o la bebida (food fest, catas, festivales de comida, rutas gastronómicas).
+  10 Comedia: stand-up, comedia, improvisación.
+  13 Charla / Conferencia: charlas, conferencias, foros, orientaciones, presentaciones de libros.
+  15 Experiencia: experiencias inmersivas o recorridos guiados con taquilla (no la uses para talleres, clases ni exposiciones).
+  9 Otro: solo si ninguna otra encaja.
 - nombre: corto y claro, sin hashtags ni emojis.
 - descripcion: 1 o 2 oraciones en español, tono amigable, sin emojis ni hashtags, sin inventar.
 - confianza: "alta" si la fecha, la hora y el lugar están claros; "media" si falta algo; "baja" si dudas que sea un evento.

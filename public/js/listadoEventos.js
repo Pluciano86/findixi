@@ -788,6 +788,8 @@ function detectImageShapeHint(imageUrl = '') {
   if (/(1920x1080|1280x720|1280x768|wide|horizontal|cover)/.test(value)) return 'wide';
   if (/(1080x1080|square|1x1)/.test(value)) return 'square';
   if (/(1080x1350|1080x1920|portrait|poster|flyer|4x5|3x4)/.test(value)) return 'portrait';
+  // Flyers que vienen de Instagram (casi siempre verticales o cuadrados)
+  if (/\/galeriaeventos\/instagram\//.test(value)) return 'portrait';
   return 'unknown';
 }
 
