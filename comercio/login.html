@@ -56,7 +56,12 @@
         </div>
       </label>
       <button id="btnLogin" class="w-full bg-blue-500 hover:bg-blue-600 transition py-2.5 rounded font-semibold shadow-md">Entrar</button>
-      <p id="mensaje" class="text-center text-sm text-red-200 hidden"></p>
+      <a href="https://test.findixi.com/recuperarPassword.html" class="block text-center text-sm text-blue-200 hover:text-white">¿Olvidaste tu contraseña?</a>
+      <div class="flex items-center gap-3 text-xs text-gray-300"><span class="flex-1 h-px bg-white/20"></span>o<span class="flex-1 h-px bg-white/20"></span></div>
+      <button type="button" id="btnGoogle" class="w-full flex items-center justify-center gap-2 bg-white text-slate-800 hover:bg-slate-100 transition py-2.5 rounded font-semibold shadow-md">
+        <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="" class="w-5 h-5">Entrar con Google
+      </button>
+      <p id="mensaje" class="text-center text-sm text-red-200 hidden" role="alert"></p>
     </div>
   </div>
 
@@ -166,6 +171,11 @@
         return;
       }
 
+      await entrarAlPanel();
+    }
+
+    // Después de entrar (con contraseña o con Google): revisa que tenga negocios y lo lleva al panel
+    async function entrarAlPanel() {
       const { data: userSession } = await supabase.auth.getUser();
       const authUser = userSession?.user;
       console.log('AUTH user.id:', authUser?.id);
@@ -208,6 +218,20 @@
       const returnTo = sanitizeReturnTo(new URLSearchParams(window.location.search).get('returnTo'));
       window.location.href = returnTo || `./index.html?id=${idRedirect}`;
     }
+
+  document.getElementById('btnGoogle').addEventListener('click', async () => {
+    setMsg('');
+    const returnTo = sanitizeReturnTo(new URLSearchParams(window.location.search).get('returnTo'));
+    const vuelta = `${location.origin}${location.pathname}?google=1${returnTo ? `&returnTo=${encodeURIComponent(returnTo)}` : ''}`;
+    const { error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: vuelta } });
+    if (error) setMsg('No pudimos abrir Google. Intenta con tu correo.');
+  });
+
+  // Si vuelve de Google (o ya tenía sesión abierta), entra directo
+  (async () => {
+    const { data } = await supabase.auth.getSession();
+    if (data?.session) await entrarAlPanel();
+  })();
 
   btnLogin.addEventListener('click', handleLogin);
   password.addEventListener('keyup', (e) => e.key === 'Enter' && handleLogin());
