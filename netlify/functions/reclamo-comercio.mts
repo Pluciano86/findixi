@@ -62,7 +62,7 @@ function nombresParecidos(a: string, b: string) {
 
 // Busca el teléfono que el negocio tiene en Google (guarda el place_id para la próxima)
 async function telefonoDeGoogle(db: any, c: any) {
-  const clave = env('GOOGLE_PLACES_SERVER_KEY') || env('GOOGLE_PLACES_KEY') || env('GOOGLE_MAPS_API_KEY');
+  const clave = env('GOOGLE_PLACES_KEY') || env('GOOGLE_MAPS_API_KEY') || env('GOOGLE_PLACES_SERVER_KEY');
   if (!clave) return { tel: normalizarTel(c.telefono_referencia_google), fuente: 'guardado' };
 
   let placeId = String(c.google_place_id || '');
@@ -95,6 +95,7 @@ async function telefonoDeGoogle(db: any, c: any) {
           if (!Number.isFinite(lat) || !Number.isFinite(lon) || !p.location) return true;
           return distanciaMetros({ lat, lon }, { lat: p.location.latitude, lon: p.location.longitude }) <= 600;
         });
+        if (!bueno) console.warn('[reclamo] google sin match', c.id, lugares.length, lugares.slice(0, 3).map((p) => p.displayName?.text).join(' / '));
         if (bueno) {
           placeId = bueno.id;
           tel = normalizarTel(bueno.internationalPhoneNumber || bueno.nationalPhoneNumber);
