@@ -81,7 +81,6 @@ async function pintarInicio(id, user, cuantos) {
   ];
   const hechos = pasos.filter((p) => p[0]).length;
   const n = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
-  const aviso = session?.access_token ? await avisoPedidos(id, session.access_token) : '';
 
   $('inicioNegocio').innerHTML = `
     <div><h1 class="text-[26px] font-semibold leading-tight">¡Hola${nombre ? `, ${esc(nombre)}` : ''}!</h1>
@@ -99,7 +98,7 @@ async function pintarInicio(id, user, cuantos) {
     </section>
 
     <div data-reclamo-comercio="${id}" class="hidden"></div>
-    ${aviso}
+    <div id="avisoPedidosInicio"></div>
 
     <div class="grid grid-cols-3 gap-2 sm:gap-3">
       <div class="tarjeta !px-3 sm:!px-4"><p class="text-[12px] sm:text-[13px] text-[#4b6476]">Visitas al perfil</p><p class="mt-0.5 text-[28px] font-semibold leading-tight">${n(numeros?.viewsProfile)}</p><p class="text-[12px] text-[#4b6476]">últimos 30 días</p></div>
@@ -124,6 +123,7 @@ async function pintarInicio(id, user, cuantos) {
   $('tarjetaUsuario')?.classList.add('hidden');
   if (cuantos <= 1) $('seccionComercios')?.classList.add('hidden');
   window.pintarAvisosReclamo?.();
+  if (session?.access_token) avisoPedidos(id, session.access_token).then((html) => { if (html && $('avisoPedidosInicio')) $('avisoPedidosInicio').outerHTML = html; });
   return true;
 }
 
@@ -140,6 +140,10 @@ async function pintarInicio(id, user, cuantos) {
   void renderBusinessChrome({ active: 'dashboard', idComercio: id, basePath: '.', title: 'Inicio', showBack: false, showFooter: Boolean(id) });
   if (!id) return; // varios negocios: se queda la lista
   if (!new URLSearchParams(location.search).get('id')) history.replaceState(null, '', `?id=${id}`);
+  $('tarjetaUsuario')?.classList.add('hidden');
+  $('inicioNegocio').innerHTML = `<div class="animate-pulse space-y-3.5"><div class="h-8 w-48 rounded-lg bg-[#dde5ea]"></div>
+    <div class="h-24 rounded-[18px] bg-white"></div><div class="grid grid-cols-3 gap-3"><div class="h-24 rounded-[18px] bg-white"></div><div class="h-24 rounded-[18px] bg-white"></div><div class="h-24 rounded-[18px] bg-white"></div></div></div>`;
+  $('inicioNegocio').classList.remove('hidden');
   const ok = await pintarInicio(id, user, ids.length).catch((e) => { console.warn('[inicio]', e); return false; });
   if (!ok) $('inicioNegocio').classList.add('hidden');
 })();
