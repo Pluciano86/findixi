@@ -24,7 +24,7 @@ export default async function handler(request: Request) {
 
   const env = (key: string) => (globalThis as any).Netlify?.env?.get(key)?.trim() || process.env[key]?.trim() || '';
   const url = env('SUPABASE_URL'), serviceKey = env('SUPABASE_SERVICE_ROLE_KEY');
-  const apiKey = env('OPENAI_API_KEY') || env('OPENAI_KEY');
+  const apiKey = env('OPENAI_KEY') || env('OPENAI_API_KEY');
   const secret = sessionSecret(env);
   if (!url || !serviceKey || !apiKey || !secret) return json(503, { error: 'configuration_pending' });
 

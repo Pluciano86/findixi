@@ -28,7 +28,7 @@ export default async function handler(request: Request) {
 
   const env = (k: string) => (globalThis as any).Netlify?.env?.get(k)?.trim() || process.env[k]?.trim() || '';
   const url = env('SUPABASE_URL'), serviceKey = env('SUPABASE_SERVICE_ROLE_KEY');
-  const apiKey = env('OPENAI_API_KEY') || env('OPENAI_KEY');
+  const apiKey = env('OPENAI_KEY') || env('OPENAI_API_KEY');
   if (!url || !serviceKey || !apiKey) return json(503, { error: 'Configuración pendiente.' });
 
   let body: any;

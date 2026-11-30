@@ -22,7 +22,7 @@ export default async function handler(request: Request) {
   if (!esAdmin) { const { data } = await db.rpc('fn_is_app_admin', { p_uid: user.id }).catch(() => ({ data: false })); esAdmin = data === true; }
   if (!esAdmin) return json(403, { ok: false, error: 'Solo administradores.' });
 
-  const token = env('META_IG_TOKEN'), apiKey = env('OPENAI_API_KEY') || env('OPENAI_KEY');
+  const token = env('META_IG_TOKEN'), apiKey = env('OPENAI_KEY') || env('OPENAI_API_KEY');
   if (!token) return json(400, { ok: false, error: 'Falta conectar Instagram (META_IG_TOKEN en Netlify).' });
   if (!apiKey) return json(400, { ok: false, error: 'Falta la clave de la AI.' });
 

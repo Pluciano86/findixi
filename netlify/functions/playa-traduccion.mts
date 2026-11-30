@@ -78,7 +78,7 @@ export default async function handler(request: Request) {
 
   const env = (k: string) => (globalThis as any).Netlify?.env?.get(k)?.trim() || process.env[k]?.trim() || '';
   const supabaseUrl = env('SUPABASE_URL'), serviceKey = env('SUPABASE_SERVICE_ROLE_KEY');
-  const apiKey = env('OPENAI_API_KEY') || env('OPENAI_KEY');
+  const apiKey = env('OPENAI_KEY') || env('OPENAI_API_KEY');
   if (!supabaseUrl || !serviceKey) return responder(503, { error: 'configuration_pending' });
   const db = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
 

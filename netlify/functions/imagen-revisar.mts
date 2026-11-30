@@ -58,7 +58,7 @@ mucho_texto es true si el texto ocupa una parte importante de la imagen.`;
 }
 
 async function revisarConAI(buf: Buffer, tipo: 'logo' | 'galeria', negocio: string) {
-  const apiKey = env('OPENAI_API_KEY') || env('OPENAI_KEY');
+  const apiKey = env('OPENAI_KEY') || env('OPENAI_API_KEY');
   if (!apiKey) throw new Error('sin_ai');
   const sharp = await cargarSharp();
   const vista = await sharp(buf, { failOn: 'none' }).rotate().resize(768, 768, { fit: 'inside', withoutEnlargement: true })

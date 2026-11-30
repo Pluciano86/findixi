@@ -7,7 +7,7 @@ const env = (k: string) => (globalThis as any).Netlify?.env?.get(k)?.trim() || p
 
 export default async function handler() {
   const url = env('SUPABASE_URL'), key = env('SUPABASE_SERVICE_ROLE_KEY');
-  const token = env('META_IG_TOKEN'), apiKey = env('OPENAI_API_KEY') || env('OPENAI_KEY');
+  const token = env('META_IG_TOKEN'), apiKey = env('OPENAI_KEY') || env('OPENAI_API_KEY');
   if (!url || !key || !token || !apiKey) {
     console.warn('[eventos-instagram] falta configuración', { supabase: !!url && !!key, meta: !!token, ai: !!apiKey });
     return new Response('sin configuración', { status: 200 });
