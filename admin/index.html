@@ -4,7 +4,7 @@
   <link rel="icon" type="image/png" href="https://zgjaxanqfkweslkxtayt.supabase.co/storage/v1/object/public/findixi/loader.png">
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Panel Administración</title>
+  <title>Inicio · Findixi Admin</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
   <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;600&display=swap" rel="stylesheet">
@@ -27,8 +27,12 @@
     }
   }
 </style>
+<style>
+  body { background: #eef3f6 !important; }
+  .tarjeta { background: #fff; border: 1px solid #e2e8f0; border-radius: 1rem; padding: .9rem; box-shadow: 0 1px 2px rgba(0,0,0,.03); }
+</style>
 </head>
-<body class="bg-gray-50">
+<body>
 
   <!-- Header y Sidebar -->
   <div id="headerContainer"></div>
@@ -90,17 +94,17 @@
   </script>
 
   <!-- Perfil rápido del admin -->
-  <section class="px-6 lg:px-8 mt-4">
-    <div id="adminProfileCard" class="max-w-6xl mx-auto bg-white rounded-xl shadow-sm border border-gray-100/70 p-4 flex items-center gap-4">
-      <div class="h-14 w-14 rounded-full overflow-hidden border border-gray-200 bg-gray-100">
+  <section class="px-4 lg:px-8 mt-4">
+    <div id="adminProfileCard" class="max-w-6xl mx-auto bg-white rounded-2xl shadow-sm border border-slate-200 p-3 flex items-center gap-3">
+      <div class="h-12 w-12 rounded-full overflow-hidden border border-slate-200 bg-slate-100 shrink-0">
         <img id="adminAvatar" src="https://placehold.co/96x96?text=User" alt="Foto de perfil" class="h-full w-full object-cover">
       </div>
       <div class="flex-1 min-w-0">
-        <p class="text-xs uppercase tracking-wide text-gray-500">Administrador</p>
-        <h2 id="adminNombre" class="text-lg font-semibold text-gray-900 truncate">—</h2>
+        <p class="text-[12px] text-slate-400">Hola,</p>
+        <h2 id="adminNombre" class="text-[17px] font-semibold text-[#023047] truncate leading-tight">—</h2>
         <p id="adminEmail" class="text-sm text-gray-500 truncate">—</p>
       </div>
-      <button id="btnLogout" class="inline-flex items-center gap-2 px-3 py-2 text-sm font-medium rounded-lg bg-red-50 text-red-700 hover:bg-red-100 border border-red-100">
+      <button id="btnLogout" class="inline-flex items-center gap-2 px-3 py-2 text-[13px] font-medium rounded-full bg-slate-100 text-slate-600 hover:bg-red-50 hover:text-red-700 shrink-0">
         <i class="fa-solid fa-right-from-bracket"></i>
         Cerrar sesión
       </button>
@@ -110,11 +114,15 @@
   <!-- Header y Sidebar -->
 
     <!-- Contenido principal -->
-    <main class="flex-1 p-6 lg:p-8">
+    <main class="flex-1 px-4 py-5 lg:p-8">
       <div class="max-w-6xl mx-auto space-y-6">
         <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <h1 class="text-2xl font-semibold text-[#23b4e9]">Dashboard</h1>
-          <p class="text-sm text-gray-500">Última actualización: <span id="trafficUpdatedAt"></span></p>
+          <h1 class="text-[22px] font-semibold text-[#023047]">Necesita atención</h1>
+        </div>
+        <section id="atencionGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 -mt-3"></section>
+        <div class="flex items-baseline justify-between gap-3 pt-2">
+          <h2 class="text-[22px] font-semibold text-[#023047]">Números</h2>
+          <p class="text-[12px] text-slate-500">Actualizado: <span id="trafficUpdatedAt"></span></p>
         </div>
 
         <section class="bg-white rounded-xl shadow-sm border border-gray-100/60">
@@ -1490,5 +1498,6 @@ console.log("📅 range:", range);
       initializeUsersCard();
     });
   </script>
+  <script type="module" src="./js/dashboardAtencion.js"></script>
 </body>
 </html>
