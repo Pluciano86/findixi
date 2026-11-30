@@ -107,11 +107,11 @@ async function telefonoDeGoogle(db: any, c: any) {
   }
 
   if (placeId && (placeId !== c.google_place_id || (tel && tel !== normalizarTel(c.telefono_referencia_google)))) {
-    await db.from('Comercios').update({
+    await servidor(db, c.id, { cambios: {
       google_place_id: placeId,
       ...(tel ? { telefono_referencia_google: tel } : {}),
       google_matched_at: new Date().toISOString(),
-    }).eq('id', c.id);
+    } }).catch(() => null);
   }
   if (!tel) tel = normalizarTel(c.telefono_referencia_google);
   return { tel, fuente: placeId ? 'google' : 'guardado' };
@@ -133,6 +133,18 @@ async function telnyx(path: string, body: unknown) {
 const perfilVerify = () => env('TELNYX_VERIFY_PROFILE_ID') || VERIFY_PROFILE_DEFAULT;
 
 // ---------- utilidades de datos ----------
+// Cambios de dueño/verificación y accesos: solo por la función segura de la base de datos.
+async function servidor(db: any, idComercio: number, o: {
+  cambios?: Record<string, unknown>; dar?: string | null; quitar?: string | null;
+  siOwner?: string | null; siSinOwner?: boolean; siEstado?: string | null;
+}) {
+  const { data, error: e } = await db.rpc('fn_reclamo_servidor', {
+    p_comercio: idComercio, p_cambios: o.cambios || {}, p_dar_acceso: o.dar || null, p_quitar_acceso: o.quitar || null,
+    p_si_owner: o.siOwner || null, p_si_sin_owner: Boolean(o.siSinOwner), p_si_estado: o.siEstado || null,
+  });
+  if (e) { console.error('[reclamo] servidor', idComercio, e.message); throw new Error(e.message); }
+  return data;
+}
 async function cargarComercio(db: any, id: number) {
   const { data } = await db.from('Comercios')
     .select('id,nombre,municipio,latitud,longitud,activo,logo,portada,telefono,owner_user_id,estado_propiedad,estado_verificacion,google_place_id,telefono_referencia_google')
@@ -158,23 +170,11 @@ async function contar(db: any, filtros: Record<string, unknown>) {
   const { count } = await q;
   return Number(count || 0);
 }
-async function darAcceso(db: any, userId: string, idComercio: number) {
-  const { error: e } = await db.from('UsuarioComercios')
-    .upsert({ idUsuario: userId, idComercio, rol: 'comercio_admin' }, { onConflict: 'idUsuario,idComercio' });
-  if (e && !String(e.message).toLowerCase().includes('duplicate')) {
-    const { data: ya } = await db.from('UsuarioComercios').select('idComercio').eq('idUsuario', userId).eq('idComercio', idComercio).maybeSingle();
-    if (!ya) {
-      const { error: e2 } = await db.from('UsuarioComercios').insert({ idUsuario: userId, idComercio, rol: 'comercio_admin' });
-      if (e2) throw e2;
-    }
-  }
-}
 async function quitarAcceso(db: any, userId: string, idComercio: number) {
-  await db.from('UsuarioComercios').delete().eq('idUsuario', userId).eq('idComercio', idComercio);
-  await db.from('Comercios').update({
-    owner_user_id: null, estado_propiedad: 'no_reclamado', estado_verificacion: 'none',
-    propietario_verificado: false, bloqueo_datos_criticos: false,
-  }).eq('id', idComercio).eq('owner_user_id', userId);
+  await servidor(db, idComercio, {
+    quitar: userId, siOwner: userId,
+    cambios: { owner_user_id: null, estado_propiedad: 'no_reclamado', estado_verificacion: 'none', propietario_verificado: false, bloqueo_datos_criticos: false },
+  });
 }
 function diasRestantes(r: any) {
   if (!r?.vence_en) return null;
@@ -312,13 +312,15 @@ export default async function handler(request: Request) {
           estado: 'aprobado', vence_en: null, nota_revision: nota, revisado_por: user.id, revisado_en: ahora, updated_at: ahora,
         }).eq('id', r.id);
         if (e) return error(500, e.message);
-        await darAcceso(db, r.user_id, r.idComercio);
-        await db.from('Comercios').update({
-          owner_user_id: r.user_id, estado_propiedad: 'verificado',
-          estado_verificacion: r.metodo === 'documento' ? 'manual_aprobado' : 'otp_verificado',
-          metodo_verificacion: r.metodo === 'documento' ? 'revision_administrativa' : 'google_otp',
-          propietario_verificado: true, bloqueo_datos_criticos: false, verificado_en: ahora,
-        }).eq('id', r.idComercio);
+        await servidor(db, r.idComercio, {
+          dar: r.user_id,
+          cambios: {
+            owner_user_id: r.user_id, estado_propiedad: 'verificado',
+            estado_verificacion: r.metodo === 'documento' ? 'manual_aprobado' : 'otp_verificado',
+            metodo_verificacion: r.metodo === 'documento' ? 'revision_administrativa' : 'google_otp',
+            propietario_verificado: true, bloqueo_datos_criticos: false, verificado_en: ahora,
+          },
+        });
       } else {
         await db.from('reclamos_comercio').update({
           estado: 'rechazado', nota_revision: nota, revisado_por: user.id, revisado_en: ahora, updated_at: ahora,
@@ -326,8 +328,10 @@ export default async function handler(request: Request) {
         if (r.metodo !== 'documento' || ['provisional', 'en_revision', 'aprobado'].includes(r.estado)) {
           await quitarAcceso(db, r.user_id, r.idComercio);
         } else {
-          await db.from('Comercios').update({ estado_propiedad: 'no_reclamado', estado_verificacion: 'none' })
-            .eq('id', r.idComercio).is('owner_user_id', null).eq('estado_propiedad', 'reclamacion_pendiente');
+          await servidor(db, r.idComercio, {
+            siSinOwner: true, siEstado: 'reclamacion_pendiente',
+            cambios: { estado_propiedad: 'no_reclamado', estado_verificacion: 'none' },
+          });
         }
       }
       return json(200, { ok: true });
@@ -444,12 +448,19 @@ export default async function handler(request: Request) {
       console.error('[reclamo] insert', ne.message);
       return error(409, 'Alguien más reclamó este negocio. Escríbenos si es un error.');
     }
-    await darAcceso(db, user.id, idComercio);
-    await db.from('Comercios').update({
-      owner_user_id: user.id, estado_propiedad: 'verificado', estado_verificacion: 'otp_verificado',
-      metodo_verificacion: 'google_otp', verificado_en: ahora.toISOString(), telefono_verificado: true,
-      propietario_verificado: false, bloqueo_datos_criticos: true,
-    }).eq('id', idComercio);
+    try {
+      await servidor(db, idComercio, {
+        dar: user.id,
+        cambios: {
+          owner_user_id: user.id, estado_propiedad: 'verificado', estado_verificacion: 'otp_verificado',
+          metodo_verificacion: 'google_otp', verificado_en: ahora.toISOString(), telefono_verificado: true,
+          propietario_verificado: false, bloqueo_datos_criticos: true,
+        },
+      });
+    } catch {
+      await db.from('reclamos_comercio').update({ estado: 'cancelado', nota_revision: 'Error asignando acceso' }).eq('id', nuevo.id);
+      return error(500, 'Tu código está bien, pero no pudimos darte acceso. Intenta otra vez en un momento.');
+    }
     // Si tenía una solicitud por documentos pendiente, ya no hace falta
     await db.from('reclamos_comercio').update({ estado: 'cancelado', updated_at: ahora.toISOString() })
       .eq('idComercio', idComercio).eq('user_id', user.id).eq('estado', 'pendiente_revision');
@@ -501,8 +512,9 @@ export default async function handler(request: Request) {
       });
       if (e) return error(500, 'No pudimos guardar tu solicitud. Intenta otra vez.');
     }
-    await db.from('Comercios').update({ estado_propiedad: 'reclamacion_pendiente', estado_verificacion: 'manual_pendiente' })
-      .eq('id', idComercio).is('owner_user_id', null);
+    await servidor(db, idComercio, {
+      siSinOwner: true, cambios: { estado_propiedad: 'reclamacion_pendiente', estado_verificacion: 'manual_pendiente' },
+    }).catch(() => null);
     return json(200, { ok: true, estado: 'pendiente_revision' });
   }
 

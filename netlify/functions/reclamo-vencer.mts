@@ -13,11 +13,11 @@ export default async function handler() {
     .eq('estado', 'provisional').lt('vence_en', ahora).limit(500);
   for (const r of data || []) {
     await db.from('reclamos_comercio').update({ estado: 'vencido', updated_at: ahora }).eq('id', r.id);
-    await db.from('UsuarioComercios').delete().eq('idUsuario', r.user_id).eq('idComercio', r.idComercio);
-    await db.from('Comercios').update({
-      owner_user_id: null, estado_propiedad: 'no_reclamado', estado_verificacion: 'none',
-      propietario_verificado: false, bloqueo_datos_criticos: false,
-    }).eq('id', r.idComercio).eq('owner_user_id', r.user_id);
+    const { error } = await db.rpc('fn_reclamo_servidor', {
+      p_comercio: r.idComercio, p_quitar_acceso: r.user_id, p_si_owner: r.user_id,
+      p_cambios: { owner_user_id: null, estado_propiedad: 'no_reclamado', estado_verificacion: 'none', propietario_verificado: false, bloqueo_datos_criticos: false },
+    });
+    if (error) console.error('[reclamo-vencer]', r.idComercio, error.message);
   }
   console.log('[reclamo-vencer] vencidos:', (data || []).length);
   return new Response('ok');
