@@ -1,6 +1,7 @@
 // Cuentas de Instagram que Findixi vigila para buscar eventos. No se borran: se pausan.
 import { supabase } from '../shared/supabaseClient.js';
 
+const FN_EVENTOS = ['localhost', '127.0.0.1'].includes(location.hostname) ? 'http://localhost:8888/.netlify/functions/eventos-instagram' : 'https://test.findixi.com/.netlify/functions/eventos-instagram';
 const $ = (i) => document.getElementById(i);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 let municipios = [];
@@ -54,7 +55,7 @@ $('tabla').addEventListener('click', async (e) => {
       const { data: { session } } = await supabase.auth.getSession();
       let eventos = 0, errores = [];
       for (let vuelta = 0; vuelta < 8; vuelta++) {
-        const r = await fetch('/.netlify/functions/eventos-instagram', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token || ''}` }, body: JSON.stringify({ fuente_id: Number(b.dataset.revisar) }) });
+        const r = await fetch(FN_EVENTOS, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token || ''}` }, body: JSON.stringify({ fuente_id: Number(b.dataset.revisar) }) });
         const j = await r.json().catch(() => ({}));
         if (!r.ok || !j.ok) throw new Error(j.error || 'No se pudo revisar.');
         eventos += j.eventos || 0; errores.push(...(j.errores || []));

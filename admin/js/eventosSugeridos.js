@@ -2,6 +2,7 @@
 // hasta que un admin lo publica. Nunca se borra: se descarta.
 import { supabase } from '../shared/supabaseClient.js';
 
+const FN_EVENTOS = ['localhost', '127.0.0.1'].includes(location.hostname) ? 'http://localhost:8888/.netlify/functions/eventos-instagram' : 'https://test.findixi.com/.netlify/functions/eventos-instagram';
 const $ = (i) => document.getElementById(i);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const FECHA = /^\d{4}-\d{2}-\d{2}$/;
@@ -264,7 +265,7 @@ $('btnRevisar').onclick = () => conBoton($('btnRevisar'), 'Revisando…', async 
   const { data: { session } } = await supabase.auth.getSession();
   let total = { eventos: 0, no_eventos: 0, errores: [] };
   for (let vuelta = 0; vuelta < 8; vuelta++) {
-    const r = await fetch('/.netlify/functions/eventos-instagram', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token || ''}` }, body: '{}' });
+    const r = await fetch(FN_EVENTOS, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token || ''}` }, body: '{}' });
     const j = await r.json().catch(() => ({}));
     if (!r.ok || !j.ok) throw new Error(j.error || 'No se pudo revisar.');
     total.eventos += j.eventos || 0; total.no_eventos += j.no_eventos || 0; total.errores.push(...(j.errores || []));
