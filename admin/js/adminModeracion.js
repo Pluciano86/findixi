@@ -137,14 +137,14 @@ async function cargarDisputas(estado) {
 
 function mostrarValor(valor, clases) {
   const v = { ...(valor || {}) };
-  Object.keys(v).forEach((k) => { if (/^s0\d$/i.test(k) || ['ai', 'original', 'nombre_archivo', 'acomodado', 'fondo', 'color'].includes(k)) delete v[k]; });
+  Object.keys(v).forEach((k) => { if (/^s0\d$/i.test(k) || ['ai', 'original', 'nombre_archivo', 'acomodado', 'fondo', 'color', 'apelacion_de'].includes(k)) delete v[k]; });
   const claves = Object.keys(v);
   const esImagen = (x) => typeof x === 'string' && /^https?:\/\/.+\.(png|jpe?g|webp|gif|avif|svg)(\?.*)?$/i.test(x);
   if (claves.length && claves.every((k) => esImagen(v[k]) || v[k] == null)) {
     return claves.map((k) => k === 'logo'
-      ? `<div class="flex justify-center rounded-lg border ${clases} p-4"><div class="w-36 h-36 rounded-full overflow-hidden bg-white shadow-[0px_-12px_18px_-7px_rgba(0,0,0,0.3)] ring-1 ring-black/5 flex items-center justify-center">${v[k]
+      ? `<div class="flex flex-col items-center gap-2 rounded-lg border ${clases} p-4"><div class="w-36 h-36 rounded-full overflow-hidden bg-white shadow-[0px_-12px_18px_-7px_rgba(0,0,0,0.3)] ring-1 ring-black/5 flex items-center justify-center">${v[k]
           ? `<a href="${escapeHtml(v[k])}" target="_blank" rel="noopener" class="block w-full h-full"><img src="${escapeHtml(v[k])}" alt="logo" class="w-full h-full object-contain"></a>`
-          : '<span class="text-sm text-gray-400">Sin logo</span>'}</div></div>`
+          : '<span class="text-sm text-gray-400">Sin logo</span>'}</div>${v[k] ? `<a href="${escapeHtml(v[k])}" target="_blank" rel="noopener" class="text-xs text-sky-700 underline">Ver imagen completa</a>` : ''}</div>`
       : v[k]
       ? `<a href="${escapeHtml(v[k])}" target="_blank" rel="noopener" class="block rounded-lg border ${clases} p-2"><img src="${escapeHtml(v[k])}" alt="${escapeHtml(k)}" class="max-h-48 mx-auto object-contain"></a>`
       : `<div class="rounded-lg border ${clases} p-4 text-sm text-gray-500 text-center">Sin ${escapeHtml(k)}</div>`).join('');
