@@ -45,7 +45,7 @@
           <h1 id="nombreUsuario" class="text-[19px] font-semibold text-[#023047] leading-tight truncate">…</h1>
           <p class="text-[12px] text-slate-500 truncate"><span id="municipioUsuario"></span><span id="sepMunicipio" class="hidden"> · </span><span id="fechaRegistro"></span></p>
           <p id="emailUsuario" class="text-[12px] text-slate-400 truncate"></p>
-          <button id="btnEditarPerfil" type="button" class="mt-1 text-[13px] text-[#1e6f86] font-medium"><i class="fa-solid fa-pen mr-1 text-[11px]"></i>Editar perfil</button>
+          <button id="btnEditarPerfil" type="button" class="mt-1 text-[13px] text-[#1e6f86] font-medium"><i class="fa-solid fa-pen mr-1 text-[11px]"></i><span data-i18n="mc.editar">Editar perfil</span></button>
         </div>
       </section>
 
@@ -60,41 +60,41 @@
       <section id="accesos" class="grid gap-2" style="grid-template-columns:repeat(auto-fit,minmax(72px,1fr))">
         <button id="btnCupones" type="button" class="tarjeta acceso">
           <i class="fa-solid fa-ticket text-[19px] text-[#023047]"></i>
-          <span class="text-[12px] text-slate-700">Cupones</span>
+          <span class="text-[12px] text-slate-700" data-i18n="mc.cupones">Cupones</span>
           <span id="cuponesResumen" class="text-[11px] text-slate-400">—</span>
         </button>
         <button id="btnMensajes" type="button" class="tarjeta acceso">
           <i class="fa-solid fa-message text-[19px] text-[#023047]"></i>
-          <span class="text-[12px] text-slate-700">Mensajes</span>
-          <span class="text-[11px] text-slate-400">Avisos</span>
+          <span class="text-[12px] text-slate-700" data-i18n="mc.mensajes">Mensajes</span>
+          <span class="text-[11px] text-slate-400" data-i18n="mc.avisos">Avisos</span>
           <span id="mensajesBadge" class="hidden absolute top-1.5 right-2 min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[11px] leading-[18px] font-semibold text-center">0</span>
         </button>
         <button id="btnPedidos" type="button" class="hidden tarjeta acceso">
           <i class="fa-solid fa-bag-shopping text-[19px] text-[#023047]"></i>
-          <span class="text-[12px] text-slate-700">Pedidos</span>
-          <span class="text-[11px] text-slate-400">Ver</span>
+          <span class="text-[12px] text-slate-700" data-i18n="mc.pedidos">Pedidos</span>
+          <span class="text-[11px] text-slate-400" data-i18n="mc.ver">Ver</span>
         </button>
         <button id="btnCitas" type="button" class="hidden tarjeta acceso">
           <i class="fa-solid fa-calendar-check text-[19px] text-[#023047]"></i>
-          <span class="text-[12px] text-slate-700">Citas</span>
-          <span class="text-[11px] text-slate-400">Ver</span>
+          <span class="text-[12px] text-slate-700" data-i18n="mc.citas">Citas</span>
+          <span class="text-[11px] text-slate-400" data-i18n="mc.ver">Ver</span>
         </button>
       </section>
 
       <!-- Favoritos -->
       <section class="tarjeta p-3.5">
         <div class="flex items-center justify-between">
-          <h2 class="text-[16px] font-semibold text-[#023047]">Mis favoritos</h2>
+          <h2 class="text-[16px] font-semibold text-[#023047]" data-i18n="mc.favoritos">Mis favoritos</h2>
           <span id="favTotal" class="text-[12px] text-slate-400"></span>
         </div>
         <div id="favTabs" class="mt-2.5 flex gap-1.5 overflow-x-auto no-scrollbar">
-          <button type="button" class="pestana" data-fav="comercios" aria-pressed="true">Comercios<small></small></button>
-          <button type="button" class="pestana" data-fav="lugares" aria-pressed="false">Lugares<small></small></button>
-          <button type="button" class="pestana" data-fav="playas" aria-pressed="false">Playas<small></small></button>
-          <button type="button" class="pestana" data-fav="eventos" aria-pressed="false">Eventos<small></small></button>
+          <button type="button" class="pestana" data-fav="comercios" aria-pressed="true"><span data-i18n="mc.tabComercios">Comercios</span><small></small></button>
+          <button type="button" class="pestana" data-fav="lugares" aria-pressed="false"><span data-i18n="mc.tabLugares">Lugares</span><small></small></button>
+          <button type="button" class="pestana" data-fav="playas" aria-pressed="false"><span data-i18n="mc.tabPlayas">Playas</span><small></small></button>
+          <button type="button" class="pestana" data-fav="eventos" aria-pressed="false"><span data-i18n="mc.tabEventos">Eventos</span><small></small></button>
         </div>
-        <div id="favBuscarWrap" class="hidden mt-2.5 campo !py-1.5"><i class="fa-solid fa-magnifying-glass text-slate-400 text-[13px]"></i><input id="favBuscar" type="search" placeholder="Buscar en tus favoritos" autocomplete="off"></div>
-        <div id="favLista" class="mt-1 divide-y divide-slate-100"><p class="py-6 text-center text-[13px] text-slate-400">Cargando…</p></div>
+        <div id="favBuscarWrap" class="hidden mt-2.5 campo !py-1.5"><i class="fa-solid fa-magnifying-glass text-slate-400 text-[13px]"></i><input id="favBuscar" type="search" placeholder="Buscar en tus favoritos" data-i18n-placeholder="mc.buscarFav" autocomplete="off"></div>
+        <div id="favLista" class="mt-1 divide-y divide-slate-100"><p class="py-6 text-center text-[13px] text-slate-400" data-i18n="mc.cargando">Cargando…</p></div>
         <button id="favVerMas" type="button" class="hidden w-full pt-2 text-[13px] text-[#1e6f86] font-medium"></button>
       </section>
 
@@ -102,7 +102,7 @@
       <section class="tarjeta px-3.5 py-1">
         <div class="flex items-center gap-3 py-2.5">
           <span class="w-8 h-8 rounded-xl bg-sky-50 text-sky-700 flex items-center justify-center"><i class="fa-solid fa-language"></i></span>
-          <span class="flex-1 text-[14px] text-slate-700">Idioma</span>
+          <span class="flex-1 text-[14px] text-slate-700" data-i18n="mc.idioma">Idioma</span>
           <select id="selIdioma" class="text-[13px] text-slate-600 bg-transparent outline-none text-right">
             <option value="es">Español</option><option value="en">English</option><option value="fr">Français</option><option value="pt">Português</option>
             <option value="de">Deutsch</option><option value="it">Italiano</option><option value="zh">中文</option><option value="ko">한국어</option><option value="ja">日本語</option>
@@ -110,11 +110,11 @@
         </div>
         <button id="btnLogout" type="button" class="w-full flex items-center gap-3 py-2.5 border-t border-slate-100 text-left">
           <span class="w-8 h-8 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center"><i class="fa-solid fa-right-from-bracket"></i></span>
-          <span class="flex-1 text-[14px] text-slate-700">Cerrar sesión</span>
+          <span class="flex-1 text-[14px] text-slate-700" data-i18n="mc.cerrarSesion">Cerrar sesión</span>
         </button>
         <button id="btnBorrarCuenta" type="button" class="w-full flex items-center gap-3 py-2.5 border-t border-slate-100 text-left">
           <span class="w-8 h-8 rounded-xl bg-red-50 text-red-600 flex items-center justify-center"><i class="fa-solid fa-user-xmark"></i></span>
-          <span id="textoBorrar" class="flex-1 text-[14px] text-red-600">Pedir que borren mi cuenta</span>
+          <span id="textoBorrar" class="flex-1 text-[14px] text-red-600" data-i18n="mc.pedirBorrar">Pedir que borren mi cuenta</span>
         </button>
       </section>
     </main>
@@ -126,39 +126,39 @@
       <div class="hoja w-full max-w-md bg-[#eef3f6] rounded-t-3xl sm:rounded-3xl">
         <form id="formEditarPerfil" class="p-3.5 space-y-3">
           <div class="flex items-center justify-between px-1">
-            <h3 class="text-[17px] font-semibold text-[#023047]">Editar perfil</h3>
+            <h3 class="text-[17px] font-semibold text-[#023047]" data-i18n="mc.editar">Editar perfil</h3>
             <button type="button" id="btnCancelarX" class="w-9 h-9 rounded-full bg-white text-slate-500" aria-label="Cerrar"><i class="fa-solid fa-xmark"></i></button>
           </div>
           <section class="tarjeta p-3 flex items-center gap-3">
             <img id="imagenActual" src="https://placehold.co/80x80?text=User" alt="" class="w-14 h-14 rounded-full object-cover bg-slate-100 border">
             <img id="previewFoto" alt="" class="hidden w-14 h-14 rounded-full object-cover border-2 border-[#3ea6c4]">
-            <label class="ml-auto inline-flex items-center gap-2 rounded-full bg-[#023047] text-white px-3.5 py-1.5 text-[13px] cursor-pointer"><i class="fa-solid fa-camera"></i>Cambiar foto<input type="file" id="inputFoto" accept="image/*" class="hidden"></label>
+            <label class="ml-auto inline-flex items-center gap-2 rounded-full bg-[#023047] text-white px-3.5 py-1.5 text-[13px] cursor-pointer"><i class="fa-solid fa-camera"></i><span data-i18n="mc.cambiarFoto">Cambiar foto</span><input type="file" id="inputFoto" accept="image/*" class="hidden"></label>
           </section>
           <section class="tarjeta p-3 space-y-2.5">
             <div class="grid grid-cols-2 gap-2">
-              <label class="block"><span class="etiqueta">Nombre</span><div class="campo mt-0.5"><input type="text" id="inputNombre" required></div></label>
-              <label class="block"><span class="etiqueta">Apellido</span><div class="campo mt-0.5"><input type="text" id="inputApellido"></div></label>
+              <label class="block"><span class="etiqueta" data-i18n="mc.nombre">Nombre</span><div class="campo mt-0.5"><input type="text" id="inputNombre" required></div></label>
+              <label class="block"><span class="etiqueta" data-i18n="mc.apellido">Apellido</span><div class="campo mt-0.5"><input type="text" id="inputApellido"></div></label>
             </div>
-            <label class="block"><span class="etiqueta">Pueblo</span><div class="campo mt-0.5"><select id="inputMunicipio"><option value="">Escoge tu pueblo</option></select></div></label>
-            <label class="block"><span class="etiqueta">Teléfono <span id="telVerificado" class="hidden text-green-600"><i class="fa-solid fa-check"></i> verificado</span></span><div class="campo mt-0.5"><input type="tel" id="inputTelefono" placeholder="787-555-1234"></div></label>
+            <label class="block"><span class="etiqueta" data-i18n="mc.pueblo">Pueblo</span><div class="campo mt-0.5"><select id="inputMunicipio"><option value="">Escoge tu pueblo</option></select></div></label>
+            <label class="block"><span class="etiqueta"><span data-i18n="mc.telefono">Teléfono</span> <span id="telVerificado" class="hidden text-green-600"><i class="fa-solid fa-check"></i> <span data-i18n="mc.verificado">verificado</span></span></span><div class="campo mt-0.5"><input type="tel" id="inputTelefono" placeholder="787-555-1234"></div></label>
           </section>
           <section class="tarjeta p-3 space-y-2.5">
-            <p class="text-[12px] text-slate-500">Opcional · nos ayuda a recomendarte mejor</p>
-            <label class="block"><span class="etiqueta">Cumpleaños</span><div class="campo mt-0.5"><input type="date" id="inputNacimiento"></div></label>
+            <p class="text-[12px] text-slate-500" data-i18n="mc.opcional">Opcional · nos ayuda a recomendarte mejor</p>
+            <label class="block"><span class="etiqueta" data-i18n="mc.cumple">Cumpleaños</span><div class="campo mt-0.5"><input type="date" id="inputNacimiento"></div></label>
             <div>
-              <span class="etiqueta">Género</span>
+              <span class="etiqueta" data-i18n="mc.genero">Género</span>
               <input type="hidden" id="inputGenero">
               <div id="opcionesGenero" class="mt-1 flex flex-wrap gap-1.5">
-                <button type="button" class="opcion" data-genero="mujer">Mujer</button>
-                <button type="button" class="opcion" data-genero="hombre">Hombre</button>
-                <button type="button" class="opcion" data-genero="otro">Otro</button>
-                <button type="button" class="opcion" data-genero="">Prefiero no decir</button>
+                <button type="button" class="opcion" data-genero="mujer" data-i18n="mc.mujer">Mujer</button>
+                <button type="button" class="opcion" data-genero="hombre" data-i18n="mc.hombre">Hombre</button>
+                <button type="button" class="opcion" data-genero="otro" data-i18n="mc.otro">Otro</button>
+                <button type="button" class="opcion" data-genero="" data-i18n="mc.noDecir">Prefiero no decir</button>
               </div>
             </div>
           </section>
           <div class="flex justify-end gap-2 pb-2">
-            <button type="button" id="btnCancelar" class="rounded-full bg-slate-200 text-slate-700 px-4 py-2 text-[14px]">Cancelar</button>
-            <button type="submit" class="rounded-full bg-[#fb8500] text-white px-5 py-2 text-[14px] font-medium">Guardar</button>
+            <button type="button" id="btnCancelar" class="rounded-full bg-slate-200 text-slate-700 px-4 py-2 text-[14px]" data-i18n="mc.cancelar">Cancelar</button>
+            <button type="submit" data-i18n="mc.guardar" class="rounded-full bg-[#fb8500] text-white px-5 py-2 text-[14px] font-medium">Guardar</button>
           </div>
         </form>
       </div>
@@ -168,11 +168,11 @@
     <div id="modalMensajes" class="fixed inset-0 bg-black/50 hidden z-[10000] items-end sm:items-center justify-center">
       <div class="hoja w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-4 space-y-3">
         <div class="flex items-center justify-between">
-          <h3 class="text-[17px] font-semibold text-[#023047]">Mensajes</h3>
+          <h3 class="text-[17px] font-semibold text-[#023047]" data-i18n="mc.mensajes">Mensajes</h3>
           <button id="modalMensajesCerrar" class="w-9 h-9 rounded-full bg-slate-100 text-slate-500" aria-label="Cerrar"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <div id="mensajesLista" class="space-y-2 text-sm text-gray-800">
-          <p class="text-slate-400 text-sm" id="mensajesVacio">No tienes mensajes.</p>
+          <p class="text-slate-400 text-sm" id="mensajesVacio" data-i18n="mc.sinMensajes">No tienes mensajes.</p>
         </div>
       </div>
     </div>
@@ -181,32 +181,32 @@
     <div id="modalCupones" class="hidden fixed inset-0 bg-black/50 z-[10000] flex items-end sm:items-center justify-center">
       <div class="hoja w-full max-w-md bg-[#eef3f6] rounded-t-3xl sm:rounded-3xl p-3.5 space-y-3">
         <div class="flex items-center justify-between px-1">
-          <h3 class="text-[17px] font-semibold text-[#023047]">Mis cupones</h3>
+          <h3 class="text-[17px] font-semibold text-[#023047]" data-i18n="mc.misCupones">Mis cupones</h3>
           <button id="btnCerrarCupones" type="button" class="w-9 h-9 rounded-full bg-white text-slate-500" aria-label="Cerrar"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <div class="flex gap-1 rounded-full bg-white border border-slate-200 p-1">
-          <button type="button" data-cupon-tab="guardados" class="flex-1 rounded-full border px-3 py-1.5 text-[13px] font-medium">Para usar <span id="cuponesGuardadosBadge" class="ml-1 rounded-full px-1.5 text-[11px]">0</span></button>
-          <button type="button" data-cupon-tab="redimidos" class="flex-1 rounded-full border px-3 py-1.5 text-[13px] font-medium">Usados <span id="cuponesRedimidosBadge" class="ml-1 rounded-full px-1.5 text-[11px]">0</span></button>
+          <button type="button" data-cupon-tab="guardados" class="flex-1 rounded-full border px-3 py-1.5 text-[13px] font-medium"><span data-i18n="mc.paraUsar">Para usar</span> <span id="cuponesGuardadosBadge" class="ml-1 rounded-full px-1.5 text-[11px]">0</span></button>
+          <button type="button" data-cupon-tab="redimidos" class="flex-1 rounded-full border px-3 py-1.5 text-[13px] font-medium"><span data-i18n="mc.usados">Usados</span> <span id="cuponesRedimidosBadge" class="ml-1 rounded-full px-1.5 text-[11px]">0</span></button>
         </div>
         <details class="text-[13px]">
-          <summary class="cursor-pointer text-slate-500 px-1">Filtrar</summary>
+          <summary class="cursor-pointer text-slate-500 px-1" data-i18n="mc.filtrar">Filtrar</summary>
           <div class="grid grid-cols-3 gap-1.5 mt-2">
             <select id="cuponFiltroComercio" class="rounded-xl border border-slate-200 bg-white px-2 py-1.5 text-[12px]"></select>
             <select id="cuponFiltroMunicipio" class="rounded-xl border border-slate-200 bg-white px-2 py-1.5 text-[12px]"></select>
             <select id="cuponFiltroCategoria" class="rounded-xl border border-slate-200 bg-white px-2 py-1.5 text-[12px]"></select>
           </div>
-          <button id="btnLimpiarFiltrosCupones" type="button" class="mt-1.5 text-[12px] text-[#1e6f86]">Quitar filtros</button>
+          <button id="btnLimpiarFiltrosCupones" type="button" class="mt-1.5 text-[12px] text-[#1e6f86]" data-i18n="mc.quitarFiltros">Quitar filtros</button>
         </details>
         <p id="cuponesModalMensaje" class="hidden text-center text-[13px] text-slate-500 py-4"></p>
         <div data-cupon-panel="guardados" class="space-y-2.5">
           <p id="cuponesGuardadosMensaje" class="hidden text-center text-[13px] text-slate-500 py-4"></p>
           <div id="cuponesGuardadosLista" class="space-y-2.5"></div>
-          <button id="btnCargarMasGuardados" type="button" class="hidden w-full text-[13px] text-[#1e6f86] py-2">Ver más</button>
+          <button id="btnCargarMasGuardados" type="button" class="hidden w-full text-[13px] text-[#1e6f86] py-2" data-i18n="mc.verMas">Ver más</button>
         </div>
         <div data-cupon-panel="redimidos" class="hidden space-y-2.5">
           <p id="cuponesRedimidosMensaje" class="hidden text-center text-[13px] text-slate-500 py-4"></p>
           <div id="cuponesRedimidosLista" class="space-y-2.5"></div>
-          <button id="btnCargarMasRedimidos" type="button" class="hidden w-full text-[13px] text-[#1e6f86] py-2">Ver más</button>
+          <button id="btnCargarMasRedimidos" type="button" class="hidden w-full text-[13px] text-[#1e6f86] py-2" data-i18n="mc.verMas">Ver más</button>
         </div>
       </div>
     </div>
@@ -220,7 +220,7 @@
         <p id="modalCuponQrNombre" class="text-[18px] font-semibold text-[#e76f00] leading-tight"></p>
         <p id="modalCuponQrDescripcion" class="hidden text-[13px] text-slate-600"></p>
         <img id="modalCuponQrImg" alt="" class="w-56 h-56 mx-auto">
-        <p class="text-[12px] text-slate-400">Enséñale este código al comercio para usar el cupón.</p>
+        <p class="text-[12px] text-slate-400" data-i18n="mc.qrAyuda">Enséñale este código al comercio para usar el cupón.</p>
       </div>
     </div>
 
@@ -228,16 +228,16 @@
     <div id="modalBorrar" class="hidden fixed inset-0 bg-black/50 z-[10000] flex items-end sm:items-center justify-center">
       <div class="hoja w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-4 space-y-3">
         <div class="flex items-center justify-between">
-          <h3 class="text-[17px] font-semibold text-[#023047]">Borrar mi cuenta</h3>
+          <h3 class="text-[17px] font-semibold text-[#023047]" data-i18n="mc.borrarTitulo">Borrar mi cuenta</h3>
           <button id="btnCerrarBorrar" type="button" class="w-9 h-9 rounded-full bg-slate-100 text-slate-500" aria-label="Cerrar"><i class="fa-solid fa-xmark"></i></button>
         </div>
-        <p class="text-[14px] text-slate-600">Vamos a borrar tu cuenta y tus datos (perfil, favoritos y cupones). Te avisaremos por email cuando esté hecho. Mientras tanto puedes seguir usando Findixi.</p>
-        <label class="block"><span class="etiqueta">¿Por qué te vas? (opcional)</span>
+        <p class="text-[14px] text-slate-600" data-i18n="mc.borrarTexto">Vamos a borrar tu cuenta y tus datos (perfil, favoritos y cupones). Te avisaremos por email cuando esté hecho. Mientras tanto puedes seguir usando Findixi.</p>
+        <label class="block"><span class="etiqueta" data-i18n="mc.porQue">¿Por qué te vas? (opcional)</span>
           <textarea id="motivoBorrar" rows="3" maxlength="500" class="mt-1 w-full rounded-xl border border-slate-200 p-2.5 text-[14px] outline-none focus:border-[#3ea6c4]"></textarea></label>
         <p id="errorBorrar" class="hidden text-[13px] text-red-600"></p>
         <div class="flex justify-end gap-2">
-          <button id="btnCancelarBorrar" type="button" class="rounded-full bg-slate-100 text-slate-700 px-4 py-2 text-[14px]">Cancelar</button>
-          <button id="btnConfirmarBorrar" type="button" class="rounded-full bg-red-600 text-white px-4 py-2 text-[14px] font-medium">Pedir que la borren</button>
+          <button id="btnCancelarBorrar" type="button" class="rounded-full bg-slate-100 text-slate-700 px-4 py-2 text-[14px]" data-i18n="mc.cancelar">Cancelar</button>
+          <button id="btnConfirmarBorrar" type="button" class="rounded-full bg-red-600 text-white px-4 py-2 text-[14px] font-medium" data-i18n="mc.borrarBoton">Pedir que la borren</button>
         </div>
       </div>
     </div>

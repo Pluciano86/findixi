@@ -2249,7 +2249,7 @@ async function init() {
       .order('nombre', { ascending: true });
 
     if (!errorMunicipios && municipios) {
-      inputMunicipio.innerHTML = '<option value="">Selecciona un municipio</option>';
+      inputMunicipio.innerHTML = `<option value="">${t('mc.escogePueblo')}</option>`;
       municipios.forEach(m => {
         const opt = document.createElement('option');
         opt.value = m.id;
@@ -2571,7 +2571,7 @@ formEditar?.addEventListener('submit', async (e) => {
     }
 
     modal.classList.add('hidden');
-    window.dispatchEvent(new CustomEvent('cuenta:aviso', { detail: 'Perfil guardado' }));
+    window.dispatchEvent(new CustomEvent('cuenta:aviso', { detail: t('mc.perfilGuardado') }));
     await init();
   } catch (err) {
     console.error(err);

@@ -2,7 +2,10 @@
 // teléfono (OTP), mensajes, cupones, pedidos y citas. Aquí: favoritos en pestañas (incluye eventos),
 // insignia Up, "Completa tu perfil", idioma y la solicitud para borrar la cuenta.
 import { supabase } from '../shared/supabaseClient.js';
-import { setLang, getLang } from './i18n.js';
+import { setLang, getLang, t, translateDom } from './i18n.js';
+
+const LOCALES = { es: 'es-PR', en: 'en-US', fr: 'fr-FR', pt: 'pt-BR', de: 'de-DE', it: 'it-IT', zh: 'zh-CN', ko: 'ko-KR', ja: 'ja-JP' };
+const loc = () => LOCALES[(getLang() || 'es').split('-')[0]] || 'es-PR';
 
 const $ = (id) => document.getElementById(id);
 const isLocal = ['127.0.0.1', 'localhost'].includes(location.hostname);
@@ -36,7 +39,7 @@ function pintarPerfil({ perfil, user }) {
   uid = user?.id || perfil.id;
   $('badgeUp').classList.toggle('hidden', perfil.membresiaUp !== true);
   const desde = perfil.creado_en || user?.created_at;
-  if (desde) $('fechaRegistro').textContent = `desde ${new Date(desde).toLocaleDateString('es-PR', { month: 'short', year: 'numeric' }).replace('.', '')}`;
+  if (desde) $('fechaRegistro').textContent = t('mc.desde', { fecha: new Date(desde).toLocaleDateString(loc(), { month: 'short', year: 'numeric' }).replace('.', '') });
   const muni = $('municipioUsuario');
   if (/no disponible/i.test(muni.textContent)) muni.textContent = '';
   $('sepMunicipio').classList.toggle('hidden', !muni.textContent.trim());
@@ -48,11 +51,11 @@ function pintarPerfil({ perfil, user }) {
   marcarGenero(perfil.genero || '');
 
   const falta = [];
-  if (!perfil.imagen || /placehold/.test(perfil.imagen)) falta.push('tu foto');
-  if (!perfil.municipio) falta.push('tu pueblo');
-  if (!perfil.fechaNacimiento) falta.push('tu cumpleaños');
+  if (!perfil.imagen || /placehold/.test(perfil.imagen)) falta.push(t('mc.tuFoto'));
+  if (!perfil.municipio) falta.push(t('mc.tuPueblo'));
+  if (!perfil.fechaNacimiento) falta.push(t('mc.tuCumple'));
   $('completarPerfil').classList.toggle('hidden', !falta.length);
-  if (falta.length) $('completarTexto').textContent = `Completa tu perfil: falta ${falta.length > 1 ? `${falta.slice(0, -1).join(', ')} y ${falta.at(-1)}` : falta[0]}`;
+  if (falta.length) $('completarTexto').textContent = t('mc.completa', { cosas: falta.length > 1 ? `${falta.slice(0, -1).join(', ')}${t('mc.y')}${falta.at(-1)}` : falta[0] });
   if (!favs.comercios) cargarFavoritos();
   cargarResumenCupones();
 }
@@ -86,7 +89,7 @@ $('btnCancelarX').onclick = () => $('btnCancelar').click();
 async function cargarResumenCupones() {
   if (!uid) return;
   const { count, error } = await supabase.from('cuponesUsuarios').select('id', { count: 'exact', head: true }).eq('idUsuario', uid).eq('redimido', false);
-  $('cuponesResumen').textContent = error ? 'Ver' : count ? `${count} para usar` : 'Ninguno';
+  $('cuponesResumen').textContent = error ? t('mc.ver') : count ? t('mc.paraUsarN', { n: count }) : t('mc.ninguno');
   $('cuponesResumen').className = `text-[11px] ${count ? 'text-[#e76f00]' : 'text-slate-400'}`;
 }
 
@@ -132,7 +135,7 @@ async function favPlayas() {
     const { data: imgs } = await supabase.from('imagenesPlayas').select('idPlaya, imagen').in('idPlaya', filas.map((x) => x.playa.id)).eq('portada', true);
     (imgs || []).forEach((i) => portadas.set(Number(i.idPlaya), i.imagen));
   }
-  return filas.map((x) => ({ id: x.playa.id, nombre: x.playa.nombre, sub: [x.playa.municipio, x.playa.costa ? `Costa ${x.playa.costa}` : ''].filter(Boolean).join(' · '),
+  return filas.map((x) => ({ id: x.playa.id, nombre: x.playa.nombre, sub: [x.playa.municipio, x.playa.costa ? t('mc.costa', { c: x.playa.costa }) : ''].filter(Boolean).join(' · '),
     foto: fotoOk(portadas.get(Number(x.playa.id))) || fotoOk(x.playa.imagen), href: `${base}/perfilPlaya.html?id=${x.playa.id}`, tabla: 'favoritosPlayas', col: 'idplaya' }));
 }
 
@@ -146,22 +149,22 @@ async function favEventos() {
     const fechas = sedes.flatMap((s) => (s.eventoFechas || []).map((f) => f.fecha)).sort();
     const prox = fechas.find((f) => f >= HOY);
     const pueblos = [...new Set(sedes.map((s) => s.Municipios?.nombre).filter(Boolean))];
-    const cuando = prox ? (prox === HOY ? 'Hoy' : new Date(`${prox}T12:00:00`).toLocaleDateString('es-PR', { weekday: 'short', day: 'numeric', month: 'short' }).replace(/\./g, '')) : 'Ya pasó';
-    return { id: x.evento.id, nombre: x.evento.nombre, sub: [cuando, pueblos.length > 1 ? `${pueblos.length} pueblos` : pueblos[0]].filter(Boolean).join(' · '),
+    const cuando = prox ? (prox === HOY ? t('mc.hoy') : new Date(`${prox}T12:00:00`).toLocaleDateString(loc(), { weekday: 'short', day: 'numeric', month: 'short' }).replace(/\./g, '')) : t('mc.yaPaso');
+    return { id: x.evento.id, nombre: x.evento.nombre, sub: [cuando, pueblos.length > 1 ? t('mc.pueblosN', { n: pueblos.length }) : pueblos[0]].filter(Boolean).join(' · '),
       pasado: !prox, foto: fotoOk(x.evento.imagen), href: `${base}/perfilEvento.html?id=${x.evento.id}`, tabla: 'favoritosEventos', col: 'idevento' };
   }).sort((a, b) => Number(a.pasado) - Number(b.pasado));
 }
 
 const VACIO = {
-  comercios: ['fa-store', 'Toca el corazón en un comercio para guardarlo aquí.', 'Buscar comercios', '/index.html'],
-  lugares: ['fa-location-dot', 'Guarda lugares que quieras visitar.', 'Ver lugares', '/listadoLugares.html'],
-  playas: ['fa-umbrella-beach', 'Guarda tus playas para encontrarlas rápido.', 'Ver playas', '/listadoPlayas.html'],
-  eventos: ['fa-calendar-days', 'Guarda eventos para no perdértelos.', 'Ver eventos', '/listadoEventos.html'],
+  comercios: ['fa-store', 'mc.vacioComercios', 'mc.ctaComercios', '/index.html'],
+  lugares: ['fa-location-dot', 'mc.vacioLugares', 'mc.ctaLugares', '/listadoLugares.html'],
+  playas: ['fa-umbrella-beach', 'mc.vacioPlayas', 'mc.ctaPlayas', '/listadoPlayas.html'],
+  eventos: ['fa-calendar-days', 'mc.vacioEventos', 'mc.ctaEventos', '/listadoEventos.html'],
 };
 
 function pintarFavoritos() {
   const total = Object.values(favs).reduce((a, l) => a + (l?.length || 0), 0);
-  $('favTotal').textContent = total ? `${total} guardados` : '';
+  $('favTotal').textContent = total ? t('mc.guardados', { n: total }) : '';
   document.querySelectorAll('#favTabs [data-fav]').forEach((b) => {
     b.setAttribute('aria-pressed', String(b.dataset.fav === tab));
     const n = favs[b.dataset.fav]?.length || 0;
@@ -174,19 +177,19 @@ function pintarFavoritos() {
   const mostrar = expandido || q ? filtrada : filtrada.slice(0, POR_VISTA);
   if (!lista.length) {
     const [ic, txt, cta, href] = VACIO[tab];
-    $('favLista').innerHTML = `<div class="py-6 text-center"><i class="fa-solid ${ic} text-[22px] text-slate-300"></i><p class="mt-1.5 text-[13px] text-slate-500">${txt}</p><a href="${base}${href}" class="inline-block mt-2 text-[13px] font-medium text-[#1e6f86]">${cta}</a></div>`;
+    $('favLista').innerHTML = `<div class="py-6 text-center"><i class="fa-solid ${ic} text-[22px] text-slate-300"></i><p class="mt-1.5 text-[13px] text-slate-500">${esc(t(txt))}</p><a href="${base}${href}" class="inline-block mt-2 text-[13px] font-medium text-[#1e6f86]">${esc(t(cta))}</a></div>`;
   } else {
     $('favLista').innerHTML = mostrar.map((x, i) => `<div class="flex items-center gap-3 py-2.5">
       <a href="${x.href}" class="flex items-center gap-3 min-w-0 flex-1">
         <img src="${esc(x.foto || SIN_FOTO)}" alt="" loading="lazy" onerror="this.onerror=null;this.src='${SIN_FOTO}'" class="${x.redonda ? 'w-11 h-11 rounded-full object-contain p-0.5 border border-slate-200' : 'w-14 h-11 rounded-xl object-cover'} bg-slate-100 shrink-0 ${x.pasado ? 'grayscale opacity-60' : ''}">
         <span class="min-w-0"><span class="block text-[14px] font-medium truncate ${x.pasado ? 'text-slate-400' : 'text-slate-800'}">${esc(x.nombre)}</span><span class="block text-[12px] text-slate-500 truncate">${esc(x.sub)}</span></span>
       </a>
-      <button type="button" data-quitar="${i}" class="w-9 h-9 shrink-0 rounded-full text-[#e11d48] hover:bg-rose-50" aria-label="Quitar de favoritos"><i class="fa-solid fa-heart"></i></button>
-    </div>`).join('') || '<p class="py-5 text-center text-[13px] text-slate-400">Nada con ese nombre.</p>';
+      <button type="button" data-quitar="${i}" class="w-9 h-9 shrink-0 rounded-full text-[#e11d48] hover:bg-rose-50" aria-label="${esc(t('mc.quitarFav'))}"><i class="fa-solid fa-heart"></i></button>
+    </div>`).join('') || `<p class="py-5 text-center text-[13px] text-slate-400">${esc(t('mc.nadaNombre'))}</p>`;
   }
   const resto = filtrada.length - mostrar.length;
   $('favVerMas').classList.toggle('hidden', !(resto > 0 || (expandido && filtrada.length > POR_VISTA && !q)));
-  $('favVerMas').textContent = resto > 0 ? `Ver los ${filtrada.length}` : 'Ver menos';
+  $('favVerMas').textContent = resto > 0 ? t('mc.verTodos', { n: filtrada.length }) : t('mc.verMenos');
   $('favLista').dataset.vista = JSON.stringify(mostrar.map((x) => x.id));
 }
 
@@ -210,12 +213,12 @@ $('favLista').addEventListener('click', async (e) => {
   const t = tab;
   b.disabled = true;
   const { error } = await supabase.from(item.tabla).delete().eq('idusuario', uid).eq(item.col, item.id);
-  if (error) { b.disabled = false; aviso('No se pudo quitar. Intenta otra vez.'); return; }
+  if (error) { b.disabled = false; aviso(t('mc.noQuitar')); return; }
   lista.splice(pos, 1);
   pintarFavoritos();
-  aviso(`Quitaste ${item.nombre}`, { texto: 'Deshacer', fn: async () => {
+  aviso(t('mc.quitaste', { nombre: item.nombre }), { texto: t('mc.deshacer'), fn: async () => {
     const { error: e2 } = await supabase.from(item.tabla).insert({ idusuario: uid, [item.col]: item.id });
-    if (e2) { aviso('No se pudo deshacer.'); return; }
+    if (e2) { aviso(t('mc.noDeshacer')); return; }
     favs[t].splice(pos, 0, item);
     pintarFavoritos();
   } });
@@ -225,14 +228,15 @@ $('favLista').addEventListener('click', async (e) => {
 const selIdioma = $('selIdioma');
 selIdioma.value = (getLang() || 'es').split('-')[0];
 if (!selIdioma.value) selIdioma.value = 'es';
-selIdioma.addEventListener('change', () => { setLang(selIdioma.value); aviso('Idioma cambiado'); });
+selIdioma.addEventListener('change', () => { setLang(selIdioma.value); aviso(t('mc.idiomaCambiado')); });
 
 // ---------- pedir que borren la cuenta (no borra nada al instante; el admin la atiende) ----------
 async function revisarSolicitud() {
   if (!uid) return;
   const { data } = await supabase.from('solicitudes_borrar_cuenta').select('id, estado, creado').eq('usuario_id', uid).eq('estado', 'pendiente').maybeSingle();
   if (data) {
-    $('textoBorrar').textContent = 'Pediste borrar tu cuenta · en proceso';
+    $('textoBorrar').setAttribute('data-i18n', 'mc.borrarPendiente');
+    $('textoBorrar').textContent = t('mc.borrarPendiente');
     $('btnBorrarCuenta').dataset.pendiente = '1';
   }
 }
@@ -240,24 +244,33 @@ window.addEventListener('cuenta:perfil', revisarSolicitud);
 if (window.__cuentaPerfil) revisarSolicitud();
 
 $('btnBorrarCuenta').onclick = () => {
-  if ($('btnBorrarCuenta').dataset.pendiente) { aviso('Ya recibimos tu solicitud. Te escribiremos por email.'); return; }
+  if ($('btnBorrarCuenta').dataset.pendiente) { aviso(t('mc.yaRecibimos')); return; }
   $('errorBorrar').classList.add('hidden');
   $('modalBorrar').classList.remove('hidden');
 };
 ['btnCerrarBorrar', 'btnCancelarBorrar'].forEach((id) => { $(id).onclick = () => $('modalBorrar').classList.add('hidden'); });
 $('btnConfirmarBorrar').onclick = async () => {
   const btn = $('btnConfirmarBorrar');
-  btn.disabled = true; btn.textContent = 'Enviando…';
+  btn.disabled = true; btn.textContent = t('mc.enviando');
   const email = window.__cuentaPerfil?.perfil?.email || window.__cuentaPerfil?.user?.email || null;
   const { error } = await supabase.from('solicitudes_borrar_cuenta').insert({ usuario_id: uid, email, motivo: $('motivoBorrar').value.trim().slice(0, 500) || null });
-  btn.disabled = false; btn.textContent = 'Pedir que la borren';
+  btn.disabled = false; btn.textContent = t('mc.borrarBoton');
   if (error) {
-    $('errorBorrar').textContent = 'No se pudo enviar. Intenta otra vez en un rato.';
+    $('errorBorrar').textContent = t('mc.noEnviar');
     $('errorBorrar').classList.remove('hidden');
     return;
   }
   $('modalBorrar').classList.add('hidden');
-  $('textoBorrar').textContent = 'Pediste borrar tu cuenta · en proceso';
+  $('textoBorrar').setAttribute('data-i18n', 'mc.borrarPendiente');
+  $('textoBorrar').textContent = t('mc.borrarPendiente');
   $('btnBorrarCuenta').dataset.pendiente = '1';
-  aviso('Solicitud enviada. Te avisaremos por email.');
+  aviso(t('mc.enviada'));
 };
+
+// Traducir la página y volver a pintar lo dinámico al cambiar de idioma
+translateDom();
+window.addEventListener('lang:changed', () => {
+  if (window.__cuentaPerfil) pintarPerfil(window.__cuentaPerfil);
+  if (favs.comercios) pintarFavoritos();
+  cargarResumenCupones();
+});
