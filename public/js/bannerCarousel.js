@@ -98,9 +98,17 @@ async function ubicacionSiYaDioPermiso() {
 }
 
 let contextoPromise = null;
+const SIN_CONTEXTO = { idMunicipio: null, idArea: null };
+// Nunca puede trancar la página: si en 2.5 s no sabemos el pueblo, salen los de Todo PR.
 function contextoBanners() {
   if (contextoPromise) return contextoPromise;
-  contextoPromise = (async () => {
+  const limite = new Promise((ok) => setTimeout(() => ok(SIN_CONTEXTO), 2500));
+  contextoPromise = Promise.race([buscarContexto().catch(() => SIN_CONTEXTO), limite]);
+  return contextoPromise;
+}
+
+function buscarContexto() {
+  return (async () => {
     const municipios = await cargarMunicipios();
     const porId = (id) => municipios.find((m) => Number(m.id) === Number(id)) || null;
     const conArea = (m) => (m ? { idMunicipio: Number(m.id), idArea: m.idArea != null ? Number(m.idArea) : null } : null);
@@ -134,9 +142,8 @@ function contextoBanners() {
         if (u?.municipio && porId(u.municipio)) return conArea(porId(u.municipio));
       }
     } catch { /* sin perfil */ }
-    return { idMunicipio: null, idArea: null };
+    return SIN_CONTEXTO;
   })();
-  return contextoPromise;
 }
 
 async function fetchGlobalBanners() {
