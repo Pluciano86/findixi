@@ -4,344 +4,129 @@
   <link rel="icon" type="image/png" href="https://zgjaxanqfkweslkxtayt.supabase.co/storage/v1/object/public/findixi/loader.png">
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title data-i18n="login.title">Iniciar Sesión</title>
+  <title data-i18n="lg.titulo">Entrar · Findixi</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            oscuro: '#0e3652',
-            celeste: '#3ea6c4'
-          },
-          fontFamily: {
-            sans: ['Kanit', 'sans-serif']
-          }
-        }
-      }
-    }
-  </script>
-  <style>
-    @keyframes fadeUp {
-      from {
-        opacity: 0;
-        transform: translateY(12px);
-      }
-      to {
-        opacity: 1;
-        transform: translateY(0);
-      }
-    }
-    .fade-up-enter {
-      animation: fadeUp 0.45s ease forwards;
-    }
-    @keyframes pulseGlow {
-      0% {
-        transform: scale(1);
-        box-shadow: 0 0 0 rgba(0, 200, 255, 0.25);
-      }
-      70% {
-        transform: scale(1.05);
-        box-shadow: 0 0 25px rgba(0, 200, 255, 0.35);
-      }
-      100% {
-        transform: scale(1);
-        box-shadow: 0 0 0 rgba(0, 200, 255, 0.25);
-      }
-    }
-    @keyframes spin {
-      from {
-        transform: rotate(0deg);
-      }
-      to {
-        transform: rotate(360deg);
-      }
-    }
-    @keyframes blink {
-      0% { opacity: 0.5; }
-      100% { opacity: 1; }
-    }
-  </style>
+  <script>tailwind.config = { theme: { extend: { fontFamily: { sans: ['Kanit', 'sans-serif'] } } } }</script>
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <style>
+    body { background: #eef3f6; }
+    .campo { display: flex; align-items: center; gap: .5rem; border: 1px solid #e2e8f0; background: #fff; border-radius: .9rem; padding: .7rem .85rem; }
+    .campo:focus-within { border-color: #3ea6c4; box-shadow: 0 0 0 3px rgba(62,166,196,.15); }
+    .campo input, .campo select { width: 100%; background: transparent; outline: none; font-size: 16px; color: #0f172a; }
+    .etiqueta { font-size: 13px; color: #64748b; }
+    .pestana { flex: 1; border-radius: 999px; padding: .5rem; font-size: 14px; color: #475569; }
+    .pestana[aria-selected="true"] { background: #023047; color: #fff; }
+    .boton { display: flex; width: 100%; align-items: center; justify-content: center; gap: .55rem; border-radius: 999px; padding: .8rem 1rem; font-size: 15px; font-weight: 500; }
+    .boton:disabled { opacity: .6; }
+    .tarjeta { background: #fff; border: 1px solid #e2e8f0; border-radius: 1rem; }
+    .error { font-size: 13px; color: #b91c1c; background: #fef2f2; border: 1px solid #fecaca; border-radius: .75rem; padding: .55rem .75rem; }
+    .chk { width: 18px; height: 18px; accent-color: #023047; flex-shrink: 0; margin-top: 2px; }
+  </style>
   <script type="module" src="./js/i18n.js"></script>
 </head>
+<body class="font-sans">
+<div class="min-h-screen flex justify-center">
+  <div class="w-full max-w-md">
 
-<body class="bg-oscuro min-h-screen text-white flex flex-col justify-center items-center gap-6 px-6 text-center font-sans">
-  <div id="globalLoader" class="fixed inset-0 bg-black/70 z-[9998] hidden items-center justify-center flex-col gap-4 transition-opacity duration-500 opacity-0">
-    <img src="https://zgjaxanqfkweslkxtayt.supabase.co/storage/v1/object/public/findixi/loader.png" alt="Loader" data-i18n-alt="login.loaderAlt" class="w-20 h-20 md:w-24 md:h-24 animate-spin" style="animation: spin 1.5s linear infinite;">
-    <p class="text-white text-lg font-medium tracking-wide" style="animation: blink 1.5s ease-in-out infinite alternate;" data-i18n="login.loader">Creando tu cuenta...</p>
-  </div>
+    <!-- Entrar / Crear cuenta -->
+    <div id="vistaAcceso">
+      <header class="bg-[#023047] pt-12 pb-10 text-center">
+        <img src="https://zgjaxanqfkweslkxtayt.supabase.co/storage/v1/object/public/findixi/logoFindixi.png" alt="Findixi" class="h-12 mx-auto">
+        <p class="mt-2 text-[14px] text-[#cfe8f0]" data-i18n="lg.lema">Lo bueno de Puerto Rico, cerca de ti</p>
+      </header>
 
-  <!-- Logo -->
-  <img src="https://zgjaxanqfkweslkxtayt.supabase.co/storage/v1/object/public/findixi/logoFindixi.png" alt="Logo" class="w-48 mt-12 mb-8">
+      <main class="-mt-5 relative rounded-t-3xl bg-[#eef3f6] px-5 pt-5 pb-10 space-y-3.5">
+        <div class="flex rounded-full bg-white border border-slate-200 p-1" role="tablist">
+          <button type="button" id="tabEntrar" class="pestana" role="tab" aria-selected="true" data-i18n="lg.entrar">Entrar</button>
+          <button type="button" id="tabCrear" class="pestana" role="tab" aria-selected="false" data-i18n="lg.crearCuenta">Crear cuenta</button>
+        </div>
 
-  <!-- Botón para mostrar login -->
-  <button id="btnMostrarLogin" class="bg-celeste text-white font-medium py-3 px-6 rounded-lg text-lg w-full max-w-xs" data-i18n="login.showLogin">Entrar a mi Cuenta</button>
-
-  <!-- Formulario de Login -->
-  <form id="formLogin" class="hidden w-full max-w-xs text-left">
-    <label class="block text-white text-sm mb-1" data-i18n="login.emailLabel">Email</label>
-    <input type="email" id="emailLogin" class="w-full px-3 py-2 rounded bg-white text-black mb-3" required />
-
-    <label class="block text-white text-sm mb-1" data-i18n="login.passwordLabel">Contraseña</label>
-    <div class="relative">
-      <input type="password" id="passwordLogin" class="w-full px-3 py-2 pr-10 rounded bg-white text-black mb-3" required />
-      <i id="togglePasswordLogin" class="fas fa-eye-slash absolute top-3 right-3 cursor-pointer text-gray-500"></i>
-    </div>
-
-    <button type="submit" class="w-full bg-celeste text-white text-lg font-medium py-2 rounded mt-2" data-i18n="login.signIn">Iniciar Sesión</button>
-    <p id="errorMensaje" class="text-red-500 mt-2 text-sm hidden"></p>
-
-    <div class="mt-6 mb-4">
-      <button type="button" data-login-provider="google" class="w-full flex items-center justify-center gap-2 border border-gray-300 bg-white text-black py-2 rounded font-medium">
-        <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" class="w-5 h-5" />
-        <span data-i18n="login.signInGoogle">Entrar con Google</span>
-      </button>
-    </div>
-
-    <p class="text-sm text-white text-center">
-      <span data-i18n="login.noAccount">¿No tienes cuenta?</span>
-      <button type="button" id="linkMostrarRegistro" class="underline text-celeste" data-i18n="login.register">Regístrate</button>
-    </p>
-  </form>
-
-  <div id="linksRecuperacion" class="hidden w-full max-w-xs text-sm text-center space-y-2">
-    <a href="./recuperarPassword.html" class="text-white underline block" data-i18n="login.forgotPassword">¿Olvidaste tu contraseña?</a>
-  </div>
-
-  <!-- Botón para mostrar registro -->
-  <button id="btnMostrarRegistro" class="bg-white text-celeste font-medium py-3 px-6 rounded-lg text-lg w-full max-w-xs" data-i18n="login.showRegister">Crear Cuenta</button>
-
-  <!-- Formulario de Registro -->
-  <form id="formRegistro" class="hidden w-full max-w-xs text-left" enctype="multipart/form-data">
-    <label class="block text-white text-sm mb-1" data-i18n="login.firstName">Nombre</label>
-    <input type="text" id="nombreRegistro" class="w-full px-3 py-2 rounded bg-white text-black mb-3" required />
-
-    <label class="block text-white text-sm mb-1" data-i18n="login.lastName">Apellido</label>
-    <input type="text" id="apellidoRegistro" class="w-full px-3 py-2 rounded bg-white text-black mb-3" required />
-
-    <label class="block text-white text-sm mb-1" data-i18n="login.emailLabel">Email</label>
-    <input type="email" id="emailRegistro" class="w-full px-3 py-2 rounded bg-white text-black mb-3" required />
-
-    <label id="telefonoLabel" class="block text-white text-sm mb-1" data-i18n="login.phoneOptionalLabel">Teléfono (opcional)</label>
-    <input type="tel" id="telefonoRegistro" class="w-full px-3 py-2 rounded bg-white text-black mb-1 border border-transparent" placeholder="(787) 123-4567" data-i18n-placeholder="login.phonePlaceholder" />
-    <p id="telefonoError" class="text-red-500 text-sm mt-1 hidden">El número de teléfono debe tener 10 dígitos.</p>
-    <div class="mb-3"></div>
-
-    <label class="flex items-start gap-2 text-white text-sm mb-3">
-      <input type="checkbox" id="consentimientoSms" class="mt-1" checked />
-      <span data-i18n="login.smsConsent">Recibir notificaciones por texto de ofertas exclusivas de Findixi y de tus comercios favoritos.</span>
-    </label>
-
-    <div id="terminosWrapper" class="flex flex-col gap-2 mb-4 text-left">
-      <label class="flex items-start gap-2 text-white text-sm">
-        <input type="checkbox" id="terminosCheckbox" class="mt-1 accent-celeste" disabled />
-        <span>
-          He leído y acepto los
-          <button type="button" id="abrirTerminos" class="text-celeste underline">Términos y condiciones y la Política de privacidad de Findixi.</button>
-        </span>
-      </label>
-      <p id="terminosError" class="text-red-500 text-sm hidden">Debes aceptar los Términos y condiciones y la Política de privacidad de Findixi.</p>
-    </div>
-
-    <label class="block text-white text-sm mb-1" data-i18n="login.municipioOptional">Municipio (opcional)</label>
-    <select id="municipio" class="w-full px-3 py-2 rounded bg-white text-black mb-3">
-      <option value="" data-i18n="login.municipioPlaceholder">Selecciona un municipio</option>
-      <option value="1">Adjuntas</option>
-      <option value="2">Aguada</option>
-      <option value="3">Aguadilla</option>
-      <option value="4">Aguas Buenas</option>
-      <option value="5">Aibonito</option>
-      <option value="6">Añasco</option>
-      <option value="7">Arecibo</option>
-      <option value="8">Arroyo</option>
-      <option value="9">Barceloneta</option>
-      <option value="10">Barranquitas</option>
-      <option value="11">Bayamón</option>
-      <option value="12">Cabo Rojo</option>
-      <option value="13">Caguas</option>
-      <option value="14">Camuy</option>
-      <option value="15">Canóvanas</option>
-      <option value="16">Carolina</option>
-      <option value="17">Cataño</option>
-      <option value="18">Cayey</option>
-      <option value="19">Ceiba</option>
-      <option value="20">Ciales</option>
-      <option value="21">Cidra</option>
-      <option value="22">Coamo</option>
-      <option value="23">Comerío</option>
-      <option value="24">Corozal</option>
-      <option value="25">Culebra</option>
-      <option value="26">Dorado</option>
-      <option value="27">Fajardo</option>
-      <option value="28">Florida</option>
-      <option value="29">Guánica</option>
-      <option value="30">Guayama</option>
-      <option value="31">Guayanilla</option>
-      <option value="32">Guaynabo</option>
-      <option value="33">Gurabo</option>
-      <option value="34">Hatillo</option>
-      <option value="35">Hormigueros</option>
-      <option value="36">Humacao</option>
-      <option value="37">Isabela</option>
-      <option value="38">Jayuya</option>
-      <option value="39">Juana Díaz</option>
-      <option value="40">Juncos</option>
-      <option value="41">Lajas</option>
-      <option value="42">Lares</option>
-      <option value="43">Las Marías</option>
-      <option value="44">Las Piedras</option>
-      <option value="45">Loíza</option>
-      <option value="46">Luquillo</option>
-      <option value="47">Manatí</option>
-      <option value="48">Maricao</option>
-      <option value="49">Maunabo</option>
-      <option value="50">Mayagüez</option>
-      <option value="51">Moca</option>
-      <option value="52">Morovis</option>
-      <option value="53">Naguabo</option>
-      <option value="54">Naranjito</option>
-      <option value="55">Orocovis</option>
-      <option value="56">Patillas</option>
-      <option value="57">Peñuelas</option>
-      <option value="58">Ponce</option>
-      <option value="59">Quebradillas</option>
-      <option value="60">Rincón</option>
-      <option value="61">Río Grande</option>
-      <option value="62">Sabana Grande</option>
-      <option value="63">Salinas</option>
-      <option value="64">San Germán</option>
-      <option value="65">San Juan</option>
-      <option value="66">San Lorenzo</option>
-      <option value="67">San Sebastián</option>
-      <option value="68">Santa Isabel</option>
-      <option value="69">Toa Alta</option>
-      <option value="70">Toa Baja</option>
-      <option value="71">Trujillo Alto</option>
-      <option value="72">Utuado</option>
-      <option value="73">Vega Alta</option>
-      <option value="74">Vega Baja</option>
-      <option value="75">Vieques</option>
-      <option value="76">Villalba</option>
-      <option value="77">Yabucoa</option>
-      <option value="78">Yauco</option>
-    </select>
-
-<!-- Contraseña -->
-<label class="block text-white text-sm mb-1" data-i18n="login.passwordLabel">Contraseña</label>
-<div class="relative">
-  <input type="password" id="passwordRegistro" class="w-full px-3 py-2 pr-10 rounded bg-white text-black border border-transparent mb-1" required />
-  <i id="togglePasswordRegistro" class="fas fa-eye-slash absolute top-3 right-3 cursor-pointer text-gray-500"></i>
-</div>
-<p id="passwordRegistroMensaje" class="text-xs text-red-400 mb-3 hidden" data-i18n="login.passwordMin">La contraseña debe tener al menos 6 caracteres.</p>
-
-<!-- Confirmar contraseña -->
-<label class="block text-white text-sm mb-1" data-i18n="login.confirmPassword">Confirmar Contraseña</label>
-<div class="relative">
-  <input type="password" id="confirmarPassword" class="w-full px-3 py-2 pr-10 rounded bg-white text-black mb-3" required />
-  <i id="toggleConfirmarPassword" class="fas fa-eye-slash absolute top-3 right-3 cursor-pointer text-gray-500"></i>
-</div>
-
-    <button type="submit" class="w-full bg-celeste text-white text-lg font-medium py-2 rounded" data-i18n="login.registerBtn">Registrarme</button>
-    <p id="errorRegistro" class="text-red-500 mt-2 text-sm hidden"></p>
-
-    <div class="mt-8 mb-4">
-      <button type="button" data-login-provider="google" class="w-full flex items-center justify-center gap-2 border border-gray-300 bg-white text-black py-2 rounded font-medium">
-        <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" class="w-5 h-5" />
-        <span data-i18n="login.signInGoogle">Entrar con Google</span>
-      </button>
-    </div>
-
-    <p class="text-sm text-white text-center">
-      <span data-i18n="login.haveAccount">¿Ya tienes cuenta?</span>
-      <button type="button" id="linkMostrarLogin" class="underline text-celeste" data-i18n="login.loginLink">Inicia sesión</button>
-    </p>
-  </form>
-
-  <!-- Continuar sin cuenta -->
-  <a href="javascript:history.back()" class="text-sm underline text-white mt-2 mb-10" data-i18n="login.continueWithout">
-  Continuar sin Cuenta
-  </a>
-
-  <!-- Scripts -->
-  <script type="module" src="./js/logearse.js"></script>
-
-  <script src="js/bloquearPantalla.js"></script>
-  <div id="modalTerminos" class="fixed inset-0 bg-black/50 z-[10000] hidden items-center justify-center px-4">
-    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[85vh] flex flex-col">
-      <div class="text-center flex items-center justify-between px-6 py-4 border-b">
-        <h2 class="text-center text-lg font-semibold text-gray-800">Términos y condiciones y Política de privacidad</h2>
-        <button type="button" id="cerrarModalTerminos" class="text-gray-500 hover:text-gray-700">
-          <i class="fas fa-times"></i>
+        <button type="button" id="btnApple" class="hidden boton bg-black text-white"><i class="fa-brands fa-apple text-[18px]"></i><span data-i18n="lg.conApple">Continuar con Apple</span></button>
+        <button type="button" id="btnGoogle" class="boton bg-white border border-slate-200 text-slate-700">
+          <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="" class="w-[18px] h-[18px]">
+          <span data-i18n="lg.conGoogle">Continuar con Google</span>
         </button>
-      </div>
-      <div id="modalContenido" class="px-6 py-4 overflow-y-auto text-sm text-gray-700 space-y-4" style="max-height: 60vh;">
-        <p><strong>TÉRMINOS Y CONDICIONES — FINDIXI</strong></p>
-        <p>Última actualización: abril 2025</p>
-        <p>Al crear una cuenta en Findixi, aceptas los siguientes términos:</p>
-        <ol class="text-start list-decimal pl-5 space-y-3">
-          <li>
-            <strong>Uso de la plataforma</strong><br />
-            Findixi conecta usuarios con comercios locales. Debes usar la plataforma solo para fines legales y respetar estas condiciones en todo momento.
-          </li>
-          <li>
-            <strong>Tu cuenta</strong><br />
-            Eres responsable de proteger tus credenciales y de toda actividad que ocurra en tu cuenta. Notifícanos de inmediato ante cualquier uso no autorizado.
-          </li>
-          <li>
-            <strong>Listados de comercios</strong><br />
-            Cada comercio es responsable de la exactitud de su información. Findixi puede remover contenido que incumpla nuestras políticas sin previo aviso.
-          </li>
-          <li>
-            <strong>Comunicaciones</strong><br />
-            Al crear tu cuenta, aceptas recibir comunicaciones de Findixi relacionadas con tu cuenta y actividad en la plataforma, incluyendo SMS.
-            <p class="mt-2">La frecuencia de SMS puede variar · Pueden aplicar cargos de mensajes y datos · Responde STOP para cancelar · Responde HELP para asistencia</p>
-          </li>
-          <li>
-            <strong>Propiedad intelectual</strong><br />
-            El contenido, marca y materiales de la plataforma pertenecen a Findixi, salvo indicación contraria. No puedes reproducirlos sin autorización escrita.
-          </li>
-          <li>
-            <strong>Limitación de responsabilidad</strong><br />
-            Findixi no se responsabiliza por acciones, servicios o productos ofrecidos por los comercios listados en la plataforma.
-          </li>
-          <li>
-            <strong>Cambios a estos términos</strong><br />
-            Podemos actualizar estos términos en cualquier momento. El uso continuo de la plataforma implica aceptación de los cambios.
-          </li>
-          <li>
-            <strong>Contacto</strong><br />
-            Para preguntas sobre estos términos escríbenos a info@findixi.com
-          </li>
-        </ol>
 
-        <p><strong>POLÍTICA DE PRIVACIDAD — FINDIXI</strong></p>
-        <p>Última actualización: abril 2025</p>
-        <p>En Findixi respetamos tu privacidad. Esta política explica qué información recopilamos, cómo la usamos y cómo la protegemos.</p>
-        <ol class="text-start list-decimal pl-5 space-y-3">
-          <li><strong>Información que recopilamos</strong><br />Cuando creas una cuenta o usas Findixi, podemos recopilar: nombre, dirección de correo electrónico, número de teléfono, ubicación aproximada, y datos de uso de la plataforma.</li>
-          <li><strong>Cómo usamos tu información</strong><br />Usamos tu información para: operar y mejorar la plataforma, enviarte comunicaciones relacionadas con tu cuenta, conectarte con comercios locales relevantes, y cumplir con obligaciones legales.</li>
-          <li><strong>Comunicaciones por SMS</strong><br />Al registrarte, aceptas recibir mensajes de texto (SMS) de Findixi relacionados con tu cuenta y actividad en la plataforma. La frecuencia puede variar. Pueden aplicar cargos de mensajes y datos según tu plan. Responde STOP en cualquier momento para cancelar. Responde HELP para asistencia.</li>
-          <li><strong>Compartir información</strong><br />No vendemos tu información personal a terceros. Podemos compartirla con proveedores de servicios que nos ayudan a operar la plataforma, siempre bajo acuerdos de confidencialidad. También podemos divulgarla si la ley lo requiere.</li>
-          <li><strong>Cookies y tecnologías similares</strong><br />Findixi puede usar cookies para mejorar tu experiencia, analizar el uso de la plataforma y personalizar contenido. Puedes configurar tu navegador para rechazar cookies, aunque esto puede afectar algunas funciones.</li>
-          <li><strong>Seguridad de tu información</strong><br />Aplicamos medidas técnicas y organizativas razonables para proteger tu información. Sin embargo, ningún sistema es completamente seguro. Te recomendamos usar contraseñas únicas y mantener tus credenciales protegidas.</li>
-          <li><strong>Retención de datos</strong><br />Conservamos tu información mientras tu cuenta esté activa o según sea necesario para cumplir con obligaciones legales. Puedes solicitar la eliminación de tu cuenta y datos en cualquier momento escribiéndonos.</li>
-          <li><strong>Tus derechos</strong><br />Tienes derecho a: acceder a tu información personal, corregir datos incorrectos, solicitar la eliminación de tu cuenta, y oponerte al uso de tu información para comunicaciones de marketing.</li>
-          <li><strong>Menores de edad</strong><br />Findixi no está dirigido a menores de 13 años. No recopilamos intencionalmente información de menores. Si crees que un menor ha creado una cuenta, contáctanos para eliminarla.</li>
-          <li><strong>Cambios a esta política</strong><br />Podemos actualizar esta política en cualquier momento. Te notificaremos por correo electrónico o mediante un aviso en la plataforma ante cambios importantes. El uso continuo de Findixi implica aceptación de la política actualizada.</li>
-          <li><strong>Contacto</strong><br />Para ejercer tus derechos o hacer preguntas sobre esta política:<br />Correo: info@findixi.com</li>
-        </ol>
+        <div class="flex items-center gap-3 text-[12px] text-slate-400"><span class="flex-1 h-px bg-slate-200"></span><span data-i18n="lg.oEmail">o con tu email</span><span class="flex-1 h-px bg-slate-200"></span></div>
+
+        <form id="formAcceso" class="space-y-3" novalidate>
+          <label id="filaNombre" class="hidden block"><span class="etiqueta" data-i18n="lg.nombre">Nombre</span>
+            <div class="campo mt-1"><input id="inputNombre" type="text" autocomplete="given-name" maxlength="60" data-i18n-placeholder="lg.nombrePh" placeholder="Cómo te llamas"></div></label>
+          <label class="block"><span class="etiqueta" data-i18n="lg.email">Email</span>
+            <div class="campo mt-1"><input id="inputEmail" type="email" autocomplete="email" inputmode="email" placeholder="tu@email.com" required></div></label>
+          <label class="block"><span class="etiqueta" data-i18n="lg.contrasena">Contraseña</span>
+            <div class="campo mt-1">
+              <input id="inputPassword" type="password" autocomplete="current-password" required>
+              <button type="button" id="verPassword" class="text-slate-400 w-6" aria-label="Ver contraseña"><i class="fa-regular fa-eye"></i></button>
+            </div>
+            <span id="ayudaPassword" class="hidden mt-1 block text-[12px] text-slate-500" data-i18n="lg.minimo">Mínimo 8 caracteres</span>
+          </label>
+          <div id="filaOlvido" class="text-right"><a href="./recuperarPassword.html" class="text-[13px] text-[#1e6f86]" data-i18n="lg.olvido">¿Se te olvidó la contraseña?</a></div>
+          <p id="errorAcceso" class="hidden error"></p>
+          <button type="submit" id="btnEnviar" class="boton bg-[#fb8500] text-white" data-i18n="lg.entrar">Entrar</button>
+          <p id="lineaTerminos" class="hidden text-center text-[12px] text-slate-500 leading-snug">
+            <span data-i18n="lg.aceptasAlCrear">Al crear tu cuenta aceptas los</span>
+            <a href="./terms-of-service.html" target="_blank" class="text-[#1e6f86] underline" data-i18n="lg.terminos">Términos</a>
+            <span data-i18n="lg.yLa">y la</span>
+            <a href="./privacy-policy.html" target="_blank" class="text-[#1e6f86] underline" data-i18n="lg.privacidad">Política de privacidad</a>.
+          </p>
+        </form>
+
+        <a id="linkSinCuenta" href="./index.html" class="block text-center text-[14px] text-slate-500 pt-1" data-i18n="lg.sinCuenta">Seguir sin cuenta</a>
+      </main>
+    </div>
+
+    <!-- Bienvenida (después de crear la cuenta o de entrar por primera vez con Google/Apple) -->
+    <div id="vistaBienvenida" class="hidden px-5 pt-12 pb-10 space-y-3.5">
+      <div class="text-center">
+        <div class="w-16 h-16 rounded-full bg-[#fff3e6] mx-auto flex items-center justify-center"><i class="fa-solid fa-champagne-glasses text-[26px] text-[#e76f00]"></i></div>
+        <h1 id="tituloBienvenida" class="mt-3 text-[22px] font-semibold text-[#023047]">¡Bienvenido!</h1>
+        <p class="text-[14px] text-slate-500" data-i18n="lg.dosCositas">Dos cositas y estás listo</p>
       </div>
-      <div class="px-6 py-4 border-t flex justify-end gap-3">
-        <button type="button" id="cancelarModalTerminos" class="px-4 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-100">Cancelar</button>
-        <button type="button" id="aceptarTerminosBtn" class="px-4 py-2 rounded-lg bg-celeste text-white font-semibold disabled:opacity-40 disabled:cursor-not-allowed" disabled>Aceptar</button>
+      <section class="tarjeta p-4 space-y-3">
+        <label class="block"><span class="etiqueta" data-i18n="lg.dePueblo">¿De qué pueblo eres?</span>
+          <div class="campo mt-1"><select id="selPueblo"><option value="" data-i18n="lg.escogePueblo">Escoge tu pueblo</option></select></div>
+          <span class="mt-1 block text-[12px] text-slate-400" data-i18n="lg.paraCerca">Para enseñarte lo que hay cerca</span></label>
+        <label class="block"><span class="etiqueta" data-i18n="lg.telefonoOpc">Teléfono (opcional)</span>
+          <div class="campo mt-1"><input id="inputTelefono" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="(787) 123-4567"></div></label>
+      </section>
+      <section class="tarjeta p-4 space-y-3">
+        <label class="flex gap-2.5 text-[13px] text-slate-700 leading-snug">
+          <input type="checkbox" id="chkSms" class="chk">
+          <span><span data-i18n="lg.smsTexto">Quiero recibir ofertas por texto de Findixi y de mis comercios favoritos.</span>
+            <span class="block text-[11px] text-slate-400 mt-0.5" data-i18n="lg.smsLegal">La frecuencia varía · Pueden aplicar cargos de mensajes y datos · Responde STOP para cancelar o HELP para ayuda</span></span>
+        </label>
+        <label id="filaTerminos" class="hidden flex gap-2.5 text-[13px] text-slate-700 leading-snug">
+          <input type="checkbox" id="chkTerminos" class="chk">
+          <span><span data-i18n="lg.acepto">Acepto los</span> <a href="./terms-of-service.html" target="_blank" class="text-[#1e6f86] underline" data-i18n="lg.terminos">Términos</a> <span data-i18n="lg.yLa">y la</span> <a href="./privacy-policy.html" target="_blank" class="text-[#1e6f86] underline" data-i18n="lg.privacidad">Política de privacidad</a></span>
+        </label>
+      </section>
+      <p id="errorBienvenida" class="hidden error"></p>
+      <button type="button" id="btnEmpezar" class="boton bg-[#fb8500] text-white" data-i18n="lg.empezar">Empezar</button>
+      <button type="button" id="btnDespues" class="block w-full text-center text-[14px] text-slate-500" data-i18n="lg.despues">Lo hago después</button>
+    </div>
+
+    <!-- Código del teléfono -->
+    <div id="modalCodigo" class="hidden fixed inset-0 z-[10000] bg-black/50 flex items-end sm:items-center justify-center">
+      <div class="w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-5 space-y-3">
+        <h3 class="text-[18px] font-semibold text-[#023047]" data-i18n="lg.codigoTitulo">Verifica tu teléfono</h3>
+        <p id="codigoTexto" class="text-[14px] text-slate-600"></p>
+        <div class="campo"><input id="inputCodigo" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456" class="tracking-[.4em] text-center"></div>
+        <p id="errorCodigo" class="hidden error"></p>
+        <div class="flex gap-2">
+          <button type="button" id="btnCodigoLuego" class="boton bg-slate-100 text-slate-700" data-i18n="lg.despues">Lo hago después</button>
+          <button type="button" id="btnCodigoOk" class="boton bg-[#023047] text-white" data-i18n="lg.verificar">Verificar</button>
+        </div>
       </div>
     </div>
+
+    <div id="cargando" class="hidden fixed inset-0 z-[10001] bg-[#023047]/70 flex flex-col items-center justify-center gap-3">
+      <img src="https://zgjaxanqfkweslkxtayt.supabase.co/storage/v1/object/public/findixi/loader.png" alt="" class="w-16 h-16 animate-spin">
+    </div>
   </div>
-<script>
-  document.addEventListener('DOMContentLoaded', () => { if (window.initI18n) window.initI18n(); });
-</script>
-  <script type="module" src="js/introSplash.js"></script>
-  <script type="module" src="js/betaBanner.js"></script>
+</div>
+<script type="module" src="./js/logearse.js"></script>
+<script type="module" src="js/betaBanner.js"></script>
 </body>
 </html>
