@@ -76,7 +76,7 @@ async function revisarConAI(buf: Buffer, tipo: 'logo' | 'galeria', negocio: stri
       ] }],
       text: { format: { type: 'json_schema', name: 'revision_imagen', schema: ESQUEMA, strict: true } },
     }),
-    signal: AbortSignal.timeout(25000),
+    signal: AbortSignal.timeout(7000), // la función tiene ~10 s; si la AI tarda, lo revisa una persona
   });
   if (!r.ok) throw new Error(`ai_${r.status}: ${(await r.text().catch(() => '')).slice(0, 300)}`);
   const d = await r.json();
@@ -163,12 +163,21 @@ async function acomodarLogo(buf: Buffer) {
     return { buffer: out, ext: 'jpg', tipo: 'image/jpeg', fondo: 'foto' as const, color: null };
   }
 
-  // ¿El logo trae su propia placa de color o degradado? (ej: LEGO: cuadro rojo)
+  // ¿El logo trae su propia placa de color o degradado? (ej: LEGO: cuadro rojo con un filo negro)
+  // Se mira un poco hacia adentro para saltar el filo o la línea del borde.
   const dentro = await leerBorde(sharp, contenido);
-  const mismoQueAfuera = fondoAfuera && Math.abs(dentro.color[0] - fondoAfuera[0]) + Math.abs(dentro.color[1] - fondoAfuera[1]) + Math.abs(dentro.color[2] - fondoAfuera[2]) < 60;
-  if (dentro.transp < 0.1 && (dentro.uniforme >= 0.85 || dentro.suave) && !mismoQueAfuera) {
-    const r = await expandir(contenido, dentro);
-    return { ...r, color: dentro.uniforme >= 0.85 ? hex(dentro.color) : null };
+  const k = Math.max(3, Math.round(Math.min(dentro.W, dentro.H) * 0.02));
+  let placa: Buffer | null = null;
+  if (dentro.W > 4 * k && dentro.H > 4 * k) {
+    placa = await sharp(contenido).extract({ left: k, top: k, width: dentro.W - 2 * k, height: dentro.H - 2 * k }).png().toBuffer();
+  }
+  if (placa) {
+    const p = await leerBorde(sharp, placa);
+    const mismoQueAfuera = fondoAfuera && Math.abs(p.color[0] - fondoAfuera[0]) + Math.abs(p.color[1] - fondoAfuera[1]) + Math.abs(p.color[2] - fondoAfuera[2]) < 60;
+    if (p.transp < 0.1 && (p.uniforme >= 0.85 || p.suave) && !mismoQueAfuera) {
+      const r = await expandir(placa, p);
+      return { ...r, color: p.uniforme >= 0.85 ? hex(p.color) : null };
+    }
   }
 
   // Logo suelto: se centra completo dentro del círculo

@@ -458,12 +458,33 @@ async function archivar(filas, motivo) {
   if (e2) throw e2;
 }
 
+// Achica fotos grandes en el teléfono/computadora antes de subirlas (sube rápido aunque la señal esté lenta)
+async function achicar(file) {
+  if (!/^image\/(jpeg|png|webp)$/i.test(file.type) || file.size < 1.2 * 1024 * 1024) return file;
+  try {
+    const bmp = await createImageBitmap(file);
+    const escala = Math.min(1, 2000 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas');
+    c.width = Math.round(bmp.width * escala); c.height = Math.round(bmp.height * escala);
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    const png = file.type === 'image/png';
+    const blob = await new Promise((r) => c.toBlob(r, png ? 'image/png' : 'image/jpeg', 0.88));
+    if (!blob || blob.size >= file.size) return file;
+    return new File([blob], file.name.replace(/\.\w+$/, png ? '.png' : '.jpg'), { type: blob.type });
+  } catch { return file; }
+}
+
+const conTiempo = (promesa, ms, mensaje) => Promise.race([promesa, new Promise((_, no) => setTimeout(() => no(new Error(mensaje)), ms))]);
+
 async function subirArchivo(file, prefijo) {
   if (!file?.type?.startsWith('image/')) throw new Error('El archivo no es una imagen.');
+  if (DUENO) file = await achicar(file);
   if (file.size > 8 * 1024 * 1024) throw new Error('La imagen pesa más de 8 MB.');
   const ext = (file.name.split('.').pop() || 'jpg').toLowerCase();
   const nombre = `${prefijo}_${Date.now()}_${crypto.randomUUID()}.${ext}`;
-  const { error } = await supabase.storage.from(BUCKET).upload(nombre, file, { cacheControl: '3600', upsert: false, contentType: file.type });
+  const { error } = await conTiempo(
+    supabase.storage.from(BUCKET).upload(nombre, file, { cacheControl: '3600', upsert: false, contentType: file.type }),
+    90000, 'La subida está tardando demasiado. Revisa tu conexión e intenta otra vez.');
   if (error) throw error;
   return nombre;
 }
@@ -474,11 +495,17 @@ const API_IMAGEN = ['localhost', '127.0.0.1'].includes(location.hostname)
 
 async function llamarImagen(datos) {
   const { data: { session } } = await supabase.auth.getSession();
-  const r = await fetch(API_IMAGEN, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token || ''}` },
-    body: JSON.stringify(datos),
-  });
+  let r;
+  try {
+    r = await fetch(API_IMAGEN, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token || ''}` },
+      body: JSON.stringify(datos),
+      signal: AbortSignal.timeout(40000),
+    });
+  } catch (e) {
+    throw new Error(e?.name === 'TimeoutError' ? 'La revisión está tardando demasiado. Intenta otra vez en un ratito.' : 'No pudimos conectar. Revisa tu conexión e intenta otra vez.');
+  }
   const d = await r.json().catch(() => ({}));
   if (!r.ok || d.ok === false) throw new Error(d.error || `Error ${r.status}`);
   return d;
