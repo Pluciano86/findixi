@@ -121,13 +121,25 @@ async function pintarInicio(id, user, cuantos) {
     </section>`;
   $('inicioNegocio').classList.remove('hidden');
   $('tarjetaUsuario')?.classList.add('hidden');
-  if (cuantos <= 1) $('seccionComercios')?.classList.add('hidden');
+  $('seccionComercios')?.classList.toggle('hidden', cuantos <= 1);
   window.pintarAvisosReclamo?.();
   if (session?.access_token) avisoPedidos(id, session.access_token).then((html) => { if (html && $('avisoPedidosInicio')) $('avisoPedidosInicio').outerHTML = html; });
   return true;
 }
 
+function esqueleto() {
+  $('tarjetaUsuario')?.classList.add('hidden');
+  if ($('inicioNegocio').dataset.esqueleto) return;
+  $('inicioNegocio').dataset.esqueleto = '1';
+  $('inicioNegocio').innerHTML = `<div class="animate-pulse space-y-3.5"><div class="h-8 w-48 rounded-lg bg-[#dde5ea]"></div>
+    <div class="h-24 rounded-[18px] bg-white"></div><div class="grid grid-cols-3 gap-3"><div class="h-24 rounded-[18px] bg-white"></div><div class="h-24 rounded-[18px] bg-white"></div><div class="h-24 rounded-[18px] bg-white"></div></div></div>`;
+  $('inicioNegocio').classList.remove('hidden');
+}
+
 (async () => {
+  // Con ?id= ya sabemos que es un negocio: el esqueleto sale enseguida
+  const conId = Number(new URLSearchParams(location.search).get('id') || 0) > 0;
+  if (conId) { esqueleto(); $('seccionComercios')?.classList.add('hidden'); }
   const { data: { session } } = await supabase.auth.getSession();
   const user = session?.user;
   if (!user) { location.href = './login.html'; return; }
@@ -138,12 +150,12 @@ async function pintarInicio(id, user, cuantos) {
   if (!id && ids.length === 1) id = ids[0];
 
   void renderBusinessChrome({ active: 'dashboard', idComercio: id, basePath: '.', title: 'Inicio', showBack: false, showFooter: Boolean(id) });
-  if (!id) return; // varios negocios: se queda la lista
+  if (!id) { // varios negocios: se queda la lista
+    $('inicioNegocio').classList.add('hidden'); $('tarjetaUsuario')?.classList.remove('hidden'); $('seccionComercios')?.classList.remove('hidden');
+    return;
+  }
   if (!new URLSearchParams(location.search).get('id')) history.replaceState(null, '', `?id=${id}`);
-  $('tarjetaUsuario')?.classList.add('hidden');
-  $('inicioNegocio').innerHTML = `<div class="animate-pulse space-y-3.5"><div class="h-8 w-48 rounded-lg bg-[#dde5ea]"></div>
-    <div class="h-24 rounded-[18px] bg-white"></div><div class="grid grid-cols-3 gap-3"><div class="h-24 rounded-[18px] bg-white"></div><div class="h-24 rounded-[18px] bg-white"></div><div class="h-24 rounded-[18px] bg-white"></div></div></div>`;
-  $('inicioNegocio').classList.remove('hidden');
+  esqueleto();
   const ok = await pintarInicio(id, user, ids.length).catch((e) => { console.warn('[inicio]', e); return false; });
   if (!ok) $('inicioNegocio').classList.add('hidden');
 })();
