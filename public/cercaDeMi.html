@@ -27,12 +27,12 @@
 
   <div id="headerContainer" class="h-16 shrink-0 z-40"></div>
 
-<section
-  class="px-3 py-2 bg-white text-center border-b shadow shrink-0"
-  style="position: sticky; top: 0; z-index: 1000;"
->
 
-  <h2 class="text-lg font-medium mb-2" >Explora cerca de ti</h2>
+
+  <main class="flex-1 relative min-h-[240px]">
+<section id="mapaControles" class="mapa-controles">
+
+  <h2 class="sr-only">Explora cerca de ti</h2>
 
   <div id="geoFallbackPanel" class="hidden rounded-2xl border border-amber-200 bg-amber-50 px-3 py-3 text-left">
     <p class="text-sm font-semibold text-amber-900" data-i18n="cerca.geoFallbackTitle">
@@ -76,7 +76,7 @@
     </div>
   </div>
 
-<div class="place-types" aria-label="Tipos de lugares">
+<div class="place-types" aria-label="Tipos de lugares" hidden>
 <button type="button" data-place-type="all" aria-pressed="true">Todos</button>
 <button type="button" data-place-type="commerce" aria-pressed="false">Comercios</button>
 <button type="button" data-place-type="beach" aria-pressed="false">Playas</button>
@@ -106,7 +106,15 @@
 
 
 
-  <div id="panelFiltros" class="mt-4 space-y-4 hidden">
+  <div id="chipsMapa" class="chips-mapa" aria-label="Qué buscar">
+  <button type="button" data-chip="todos" aria-pressed="true"><i class="fa-solid fa-border-all" aria-hidden="true"></i>Todos</button>
+  <button type="button" data-chip="comida" aria-pressed="false"><i class="fa-solid fa-utensils" aria-hidden="true"></i>Comida</button>
+  <button type="button" data-chip="jangueo" aria-pressed="false"><i class="fa-solid fa-martini-glass" aria-hidden="true"></i>Jangueo</button>
+  <button type="button" data-chip="coffee" aria-pressed="false"><i class="fa-solid fa-mug-hot" aria-hidden="true"></i>Coffee shops</button>
+  <button type="button" data-chip="playas" aria-pressed="false"><i class="fa-solid fa-umbrella-beach" aria-hidden="true"></i>Playas</button>
+</div>
+
+<div id="panelFiltros" class="mt-4 space-y-4 hidden">
     <label for="filtroCategoria" class="block text-left text-sm font-medium">Categoría</label>
 <select
     id="filtroCategoria"
@@ -154,20 +162,27 @@
       </div>
     </div>
   </div>
-  <button id="togglePlaceList" type="button" class="list-toggle">Ver lista</button>
-  <div class="nearby-toolbar">
-    <div id="mapStatus" role="status" aria-live="polite">Buscando tu ubicación…</div>
 
-  </div>
 </section>
-
-  <main class="flex-1 relative min-h-[240px]">
     <button id="centrarMapa" type="button" aria-label="Centrar mapa en mi ubicación" title="Centrar mapa en mi ubicación"><i class="fas fa-location-arrow" aria-hidden="true"></i></button>
     <div id="map" class="absolute inset-0 w-full h-full pb-1 z-0"></div>
     <div id="nearbyList" hidden aria-label="Lugares en esta zona"></div>
     <section id="selectedCommerce" hidden aria-label="Comercio seleccionado" class="commerce-sheet">
       <button id="closeCommerce" type="button" aria-label="Cerrar comercio" class="sheet-close">×</button>
       <div id="selectedCommerceContent"></div>
+    </section>
+
+    <!-- Hoja de abajo: cuántos hay y los más cercanos; se sube para ver la lista -->
+    <section id="hojaLugares" class="hoja-lugares" aria-label="Lugares cerca">
+      <button type="button" id="hojaAgarre" class="hoja-agarre" aria-label="Ver lista"><span></span></button>
+      <div class="hoja-cabeza">
+        <div class="min-w-0">
+          <p id="hojaTitulo" class="hoja-titulo">Buscando lugares…</p>
+          <p id="mapStatus" role="status" aria-live="polite" class="hoja-estado">Buscando tu ubicación…</p>
+        </div>
+        <button id="togglePlaceList" type="button" class="hoja-ver-lista">Ver lista <i class="fa-solid fa-chevron-up" aria-hidden="true"></i></button>
+      </div>
+      <div id="hojaCarrusel" class="hoja-carrusel"></div>
     </section>
   </main>
 
@@ -248,6 +263,40 @@
   #centrarMapa { position: absolute; right: 14px; bottom: 38px; z-index: 500; display: grid; place-items: center; width: 48px; height: 48px; background: #023047; color: white; border: 2px solid white; border-radius: 50%; font-size: 19px; box-shadow: 0 3px 12px #02304740; }
   #centrarMapa:focus-visible, .nearby-search-area:focus-visible { outline: 3px solid #f58220; outline-offset: 2px; }
   .nearby-search-area { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 500; width: max-content; max-width: calc(100% - 112px); padding: 8px 14px; min-height: 44px; box-shadow: 0 3px 12px #02304726; border: 1px solid #f58220; background: #fff4e9; color: #023047; border-radius: 12px; font-size: 14px; }
+
+  /* === Diseño nuevo: mapa a pantalla completa === */
+  .mapa-controles { position:absolute; top:0; left:0; right:0; z-index:700; padding:10px 12px 6px; background:linear-gradient(to bottom, rgba(255,255,255,.96) 55%, rgba(255,255,255,0)); text-align:center; }
+  .mapa-controles .nearby-search-row > label { background:#fff; box-shadow:0 2px 10px #02304724; }
+  .mapa-controles #btnToggleFiltros { background:#fff; box-shadow:0 2px 10px #02304724; }
+  .mapa-controles #btnToggleFiltros span { display:none; }
+  .chips-mapa { display:flex; gap:8px; overflow-x:auto; padding:8px 0 4px; scrollbar-width:none; }
+  .chips-mapa::-webkit-scrollbar { display:none; }
+  .chips-mapa button { flex-shrink:0; display:inline-flex; align-items:center; gap:6px; border-radius:999px; padding:6px 14px; font-size:14px; font-weight:500; white-space:nowrap; background:#fff; color:#023047; box-shadow:0 2px 8px #0230472b; }
+  .chips-mapa button i { font-size:12px; }
+  .chips-mapa button[aria-pressed="true"] { background:#023047; color:#fff; }
+  .mapa-controles #panelFiltros:not(.hidden) { top:auto; position:relative; left:auto; right:auto; text-align:left; }
+  .hoja-lugares { position:absolute; left:0; right:0; bottom:0; z-index:640; background:#fff; border-radius:22px 22px 0 0; box-shadow:0 -6px 24px #0230472e; padding-bottom:12px; touch-action:pan-x; }
+  .hoja-lugares[hidden] { display:none; }
+  .hoja-lugares.en-lista .hoja-carrusel { display:none; }
+  .hoja-agarre { display:block; width:100%; padding:8px 0 2px; }
+  .hoja-agarre span { display:block; width:40px; height:5px; border-radius:99px; background:#d1d5db; margin:0 auto; }
+  .hoja-cabeza { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:2px 16px 8px; }
+  .hoja-titulo { font-size:15px; font-weight:600; color:#023047; }
+  .hoja-estado { font-size:12px; color:#6b7280; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .hoja-ver-lista { flex-shrink:0; font-size:13px; font-weight:500; color:#3ea6c4; }
+  .hoja-carrusel { display:flex; gap:12px; overflow-x:auto; padding:0 16px 2px; scrollbar-width:none; scroll-snap-type:x proximity; }
+  .hoja-carrusel::-webkit-scrollbar { display:none; }
+  .hoja-tarjeta { flex-shrink:0; width:160px; border-radius:16px; overflow:hidden; background:#fff; border:1px solid #f1f5f9; box-shadow:0 2px 8px #0230471f; text-align:left; scroll-snap-align:start; }
+  .hoja-tarjeta img { width:100%; height:84px; object-fit:cover; background:#f1f5f9; }
+  .hoja-tarjeta div { padding:7px 10px 9px; line-height:1.25; }
+  .hoja-tarjeta strong { display:block; font-size:14px; font-weight:600; color:#023047; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .hoja-tarjeta small { display:block; font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .hoja-tarjeta .t-tipo { color:#3ea6c4; }
+  .hoja-tarjeta .t-linea { color:#6b7280; margin-top:2px; }
+  .hoja-tarjeta .t-linea b { font-weight:500; }
+  #nearbyList { padding-top:150px; padding-bottom:110px; }
+  #centrarMapa { bottom: 222px !important; }
+  #map .leaflet-top { top: 128px; }
   #footerContainer { height: auto; }
   #footerContainer [data-footer-fixed] { position: relative !important; left: auto !important; bottom: auto !important; transform: none !important; }
 

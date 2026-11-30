@@ -258,6 +258,92 @@ function syncPlaceControls() {
   if (placeType === 'beach') { $panelFiltros.classList.add('hidden'); $btnToggleFiltros.setAttribute('aria-expanded', 'false'); }
   $search.placeholder = 'Busca un comercio o una playa';
 }
+let promesaCategorias = Promise.resolve();
+// Botones de categoría: qué tipo de lugar y qué categoría de comercio
+const CHIPS = {
+  todos: { tipo: 'all', categoria: '' },
+  comida: { tipo: 'commerce', categoria: '1' },
+  jangueo: { tipo: 'commerce', categoria: '11' },
+  coffee: { tipo: 'commerce', categoria: '4' },
+  playas: { tipo: 'beach', categoria: '' },
+};
+function chipActual() {
+  const cat = $filtroCategoria?.value || '';
+  return Object.keys(CHIPS).find((k) => CHIPS[k].tipo === placeType && CHIPS[k].categoria === cat) || (placeType === 'beach' ? 'playas' : null);
+}
+function syncChips() {
+  const actual = chipActual();
+  document.querySelectorAll('#chipsMapa [data-chip]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.chip === actual)));
+}
+async function elegirChip(clave) {
+  const chip = CHIPS[clave];
+  if (!chip) return;
+  closeCommerce();
+  placeType = chip.tipo;
+  syncPlaceControls();
+  await promesaCategorias;
+  if (chip.categoria && !$filtroCategoria.querySelector(`option[value="${chip.categoria}"]`)) {
+    const op = document.createElement('option'); op.value = chip.categoria; op.textContent = clave; $filtroCategoria.appendChild(op);
+  }
+  const cambiaCategoria = ($filtroCategoria.value || '') !== chip.categoria;
+  $filtroCategoria.value = chip.categoria;
+  syncChips();
+  if (cambiaCategoria) loadNearby(); else aplicarFiltros();
+}
+function textoBotonLista() {
+  const b = document.getElementById('togglePlaceList');
+  if (b) b.innerHTML = listMode ? 'Ver mapa <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>' : 'Ver lista <i class="fa-solid fa-chevron-up" aria-hidden="true"></i>';
+  document.getElementById('hojaLugares')?.classList.toggle('en-lista', listMode);
+}
+// Las tarjetas de la hoja de abajo: los 10 más cercanos
+function renderHoja() {
+  const titulo = document.getElementById('hojaTitulo');
+  const carrusel = document.getElementById('hojaCarrusel');
+  if (!titulo || !carrusel) return;
+  const n = currentPlaces.length;
+  const que = placeType === 'beach' ? (n === 1 ? 'playa' : 'playas') : (n === 1 ? 'lugar' : 'lugares');
+  titulo.textContent = n ? `${n} ${que} en esta zona` : 'Nada en esta zona todavía';
+  carrusel.replaceChildren();
+  currentPlaces.map((p) => ({ p, km: kmDesdeUsuario(p) }))
+    .sort((a, b) => (a.km ?? 1e9) - (b.km ?? 1e9))
+    .slice(0, 10)
+    .forEach(({ p, km }) => {
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'hoja-tarjeta';
+      const img = document.createElement('img');
+      img.src = p.portada || p.imagen || p.logo || PLACEHOLDER_LOGO;
+      img.alt = '';
+      img.loading = 'lazy';
+      img.onerror = () => { img.onerror = null; img.src = PLACEHOLDER_LOGO; };
+      const info = document.createElement('div');
+      const nombre = document.createElement('strong'); nombre.textContent = p.nombre || '';
+      const tipo = document.createElement('small'); tipo.className = 't-tipo';
+      tipo.textContent = [p.isBeach ? 'Playa' : (obtenerCategoriasOriginales(p)[0] || ''), p.municipio || p.pueblo || ''].filter(Boolean).join(' · ');
+      const linea = document.createElement('small'); linea.className = 't-linea';
+      const open = p.abierto ?? p.abiertoAhora ?? p.abierto_ahora;
+      if (!p.isBeach && (open === true || open === false)) {
+        const o = document.createElement('b');
+        o.textContent = open ? 'Abierto' : 'Cerrado';
+        o.style.color = open ? '#15803d' : '#6b7280';
+        linea.append(o);
+      }
+      if (km != null) {
+        if (linea.childNodes.length) linea.append(document.createTextNode(' · '));
+        linea.append(document.createTextNode(`🚗 ${calcularTiempoEnVehiculo(km).texto.replace(/^0 min$/, '1 min')}`));
+      }
+      info.append(nombre, tipo, linea);
+      card.append(img, info);
+      card.addEventListener('click', () => {
+        const marker = markersLayer.getLayers().find((m) => m.placeKey === placeKey(p));
+        if (!marker) return;
+        const abrir = () => showCommerce(p, marker);
+        if (typeof markersLayer.zoomToShowLayer === 'function') markersLayer.zoomToShowLayer(marker, abrir);
+        else { map.setView(marker.getLatLng(), Math.max(map.getZoom(), 15)); abrir(); }
+      });
+      carrusel.append(card);
+    });
+}
 // Distancia en km desde la persona (o desde el centro del mapa si no hay ubicación)
 function kmDesdeUsuario(p) {
   const lat = Number(p.latitud ?? p.lat), lon = Number(p.longitud ?? p.lon);
@@ -293,7 +379,7 @@ function renderPlaceList() {
     text.append(nombre, tipo, linea);
     button.append(photo,text);
     button.onclick = () => {
-      listMode = false; list.hidden = true; document.getElementById('togglePlaceList').textContent = 'Ver lista';
+      listMode = false; list.hidden = true; textoBotonLista();
       const marker = markersLayer.getLayers().find(m => m.placeKey === placeKey(p));
       if (marker) showCommerce(p,marker);
     };
@@ -321,7 +407,8 @@ async function loadBeaches() {
 // lo justo para enseñar los 3 más cercanos, en vez de decir que no hay nada.
 const ajusteHecho = new Set();
 function mostrarLoMasCercano() {
-  if (ajusteHecho.has(placeType)) return false;
+  const claveAjuste = `${placeType}:${$filtroCategoria?.value || ''}`;
+  if (ajusteHecho.has(claveAjuste)) return false;
   const c = map.getCenter();
   const candidatos = [
     ...(placeType === 'commerce' ? [] : beaches),
@@ -331,7 +418,7 @@ function mostrarLoMasCercano() {
     .sort((a, b) => a.km - b.km)
     .slice(0, 3);
   if (!candidatos.length) return false;
-  ajusteHecho.add(placeType);
+  ajusteHecho.add(claveAjuste);
   const puntos = [[c.lat, c.lng], ...candidatos.map((x) => [Number(x.p.latitud), Number(x.p.longitud)])];
   map.once('moveend', () => aplicarFiltros());
   map.fitBounds(L.latLngBounds(puntos), { padding: [50, 50], maxZoom: 15 });
@@ -355,6 +442,8 @@ function renderPlaces(comercios) {
     ? parts.join(' · ') + ' en esta zona'
     : (hayFiltros ? 'No encontramos coincidencias con estos filtros' : 'No hay lugares en esta zona todavía. Aleja el mapa para ver más.'));
   renderPlaceList();
+  renderHoja();
+  syncChips();
 }
 let viewportSearchTimer;
 let loadedViewport = null;
@@ -380,6 +469,7 @@ let selectedMarker = null;
 function closeCommerce() {
   document.getElementById('selectedCommerce').hidden = true;
   mapStatus.hidden = false;
+  const hojaL = document.getElementById('hojaLugares'); if (hojaL) hojaL.hidden = false;
   selectedMarker?.getElement()?.classList.remove('place-selected');
   selectedPlaceKey = null;
   selectedMarker?.getElement()?.focus();
@@ -468,6 +558,7 @@ function showCommerce(comercio, marker) {
   content.append(summary, actions);
   document.getElementById('selectedCommerce').hidden = false;
   mapStatus.hidden = false;
+  const hojaL = document.getElementById('hojaLugares'); if (hojaL) hojaL.hidden = true;
   document.getElementById('closeCommerce').focus({preventScroll: true});
 }
 
@@ -1517,8 +1608,21 @@ async function locateUser() {
   syncPlaceControls();
   document.getElementById('togglePlaceList').onclick = () => {
     listMode = !listMode; closeCommerce(); document.getElementById('nearbyList').hidden = !listMode;
-    document.getElementById('togglePlaceList').textContent = listMode ? 'Ver mapa' : 'Ver lista'; renderPlaceList();
+    textoBotonLista(); renderPlaceList();
   };
+  // Hoja de abajo: tocar o deslizar hacia arriba abre la lista; hacia abajo vuelve al mapa
+  const hoja = document.getElementById('hojaLugares');
+  document.getElementById('hojaAgarre')?.addEventListener('click', () => document.getElementById('togglePlaceList').click());
+  let yInicio = null;
+  hoja?.addEventListener('touchstart', (e) => { yInicio = e.touches[0].clientY; }, { passive: true });
+  hoja?.addEventListener('touchend', (e) => {
+    if (yInicio == null) return;
+    const dy = e.changedTouches[0].clientY - yInicio;
+    yInicio = null;
+    if ((dy < -30 && !listMode) || (dy > 30 && listMode)) document.getElementById('togglePlaceList').click();
+  }, { passive: true });
+  // Botones de categoría sobre el mapa
+  document.querySelectorAll('#chipsMapa [data-chip]').forEach((b) => b.addEventListener('click', () => elegirChip(b.dataset.chip)));
   window.addEventListener('pagehide', saveMapView);
   loadBeaches();
   document.querySelectorAll('[data-place-type]').forEach(button => button.addEventListener('click', () => {
@@ -1551,6 +1655,7 @@ async function locateUser() {
   document.addEventListener('keydown', event => { if (event.key === 'Escape') closeCommerce(); });
   updateRadioLabel();
   const categoriesReady = cargarCategoriasDropdown();
+  promesaCategorias = categoriesReady;
   cargarMunicipiosFallback();
 
   $radio?.addEventListener('input', updateRadioLabel);
