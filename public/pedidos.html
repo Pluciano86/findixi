@@ -23,6 +23,8 @@
       border: 1px solid #e9eef5;
       box-shadow: 0 10px 28px -20px rgba(15, 23, 42, 0.45);
     }
+    /* Si ya salió el mensaje de "Pronto", no se repite el de cargando. */
+    #ordersEmpty:not(.hidden) + #ordersLoading { display: none; }
   </style>
 </head>
 <body class="app-bg text-gray-800">
@@ -35,8 +37,8 @@
               <i class="fa-solid fa-arrow-left"></i>
             </a>
             <div>
-              <h1 class="text-xl font-medium text-slate-800">Mis pedidos</h1>
-              <p class="text-sm font-medium text-slate-500">Seguimiento de tus órdenes</p>
+              <h1 class="text-xl font-medium text-slate-800" data-i18n="pronto.pedidos">Mis pedidos</h1>
+              <p class="text-sm font-medium text-slate-500" data-i18n="pronto.pedidosSub">Seguimiento de tus órdenes</p>
             </div>
           </div>
           <button id="btnRefresh" class="w-10 h-10 rounded-full border border-gray-200 flex items-center justify-center text-gray-600 hover:bg-gray-50">
@@ -45,20 +47,26 @@
         </div>
         <div class="px-4 pb-3">
           <div class="flex items-center gap-1 rounded-2xl bg-slate-100 p-1">
-            <button id="tabActivos" class="tab-btn flex-1 rounded-xl px-3 py-2.5 text-sm font-medium transition">Activos</button>
-            <button id="tabPasados" class="tab-btn flex-1 rounded-xl px-3 py-2.5 text-sm font-medium transition">Pasados</button>
+            <button id="tabActivos" class="tab-btn flex-1 rounded-xl px-3 py-2.5 text-sm font-medium transition" data-i18n="pronto.activos">Activos</button>
+            <button id="tabPasados" class="tab-btn flex-1 rounded-xl px-3 py-2.5 text-sm font-medium transition" data-i18n="pronto.pasados">Pasados</button>
           </div>
         </div>
       </header>
 
       <main class="px-4 py-4 space-y-4 pb-8">
         <div id="ordersEmpty" class="hidden text-center text-gray-500 py-12 rounded-3xl border border-slate-200 bg-slate-50 px-4">
-          <div class="text-4xl mb-3">🧾</div>
-          <p class="text-base font-medium text-slate-600">Aún no tienes pedidos registrados en este dispositivo.</p>
-          <p class="text-sm font-medium mt-2 text-slate-500">Cuando completes un pago, aquí verás el estado y detalles.</p>
+          <div class="text-4xl mb-3">🚀</div>
+          <p class="text-lg font-semibold text-slate-700" data-i18n="pronto.titulo">¡Esto viene pronto! 🚀</p>
+          <p class="text-sm font-medium mt-2 text-slate-500" data-i18n="pronto.texto">Estamos trabajando pa' que desde Findixi puedas reservar, sacar citas, pedir comida y conseguir cupones de tus sitios favoritos.</p>
+          <p class="text-sm font-medium mt-2 text-slate-400" data-i18n="pronto.nota">Cuando esté listo, aquí vas a ver todo lo tuyo.</p>
+          <a href="index.html" class="inline-block mt-5 rounded-full bg-[#fb8500] px-5 py-2.5 text-sm font-semibold text-white" data-i18n="pronto.boton">Explorar Findixi</a>
         </div>
         <div id="ordersLoading" class="hidden text-center text-gray-500 py-12 rounded-3xl border border-slate-200 bg-slate-50 px-4">
-          <p class="text-base font-medium text-slate-600">Cargando pedidos...</p>
+          <div class="text-4xl mb-3">🚀</div>
+          <p class="text-lg font-semibold text-slate-700" data-i18n="pronto.titulo">¡Esto viene pronto! 🚀</p>
+          <p class="text-sm font-medium mt-2 text-slate-500" data-i18n="pronto.texto">Estamos trabajando pa' que desde Findixi puedas reservar, sacar citas, pedir comida y conseguir cupones de tus sitios favoritos.</p>
+          <p class="text-sm font-medium mt-2 text-slate-400" data-i18n="pronto.nota">Cuando esté listo, aquí vas a ver todo lo tuyo.</p>
+          <a href="index.html" class="inline-block mt-5 rounded-full bg-[#fb8500] px-5 py-2.5 text-sm font-semibold text-white" data-i18n="pronto.boton">Explorar Findixi</a>
         </div>
         <div id="ordersContainer" class="space-y-4"></div>
       </main>
@@ -68,5 +76,10 @@
   <script type="module" src="./shared/supabaseClient.js"></script>
   <script type="module" src="./js/pedidos.js"></script>
   <script type="module" src="./js/dailyBetaPopup.js"></script>
+  <script type="module">
+    import { translateDom } from './js/i18n.js';
+    translateDom();
+    window.addEventListener('lang:changed', () => translateDom());
+  </script>
 </body>
 </html>

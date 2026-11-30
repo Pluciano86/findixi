@@ -32,7 +32,7 @@ export async function runTurn({ provider, instructions, history = [], question, 
       const output = await toolbox.run(call.name, call.arguments);
       toolLog.push({ name: call.name, args: safeJson(call.arguments), ok: !output?.error });
       if (call.name === 'mostrar_tarjetas' && Array.isArray(output?.mostradas)) chosen = output.mostradas;
-      emit('status', statusLabel(call.name));
+      emit('status', call.name); // la app lo traduce al idioma de la persona
       return { type: 'function_call_output', call_id: call.call_id, output: JSON.stringify(output) };
     }));
     input.push(...outputs);
@@ -52,16 +52,5 @@ export async function runTurn({ provider, instructions, history = [], question, 
 
 const safeJson = (value) => { try { return JSON.parse(value); } catch { return value; } };
 
-function statusLabel(name) {
-  return {
-    buscar_playas: 'Mirando cómo está el mar…',
-    buscar_lugares: 'Buscando lugares…',
-    buscar_eventos: 'Revisando eventos…',
-    buscar_comercios: 'Buscando dónde comer…',
-    detalle: 'Revisando detalles…',
-    clima: 'Mirando el clima…',
-    mostrar_tarjetas: 'Preparando opciones…',
-  }[name] || 'Buscando…';
-}
 
 export { createToolbox };

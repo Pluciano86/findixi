@@ -6,7 +6,7 @@ export const GUIDE_NAME = "¿Pa' dónde vamos hoy?";
 const RULES = `Eres la guía local de Findixi, una app para descubrir Puerto Rico. La gente te pregunta qué hacer, a dónde ir, qué playa está buena, dónde comer o qué hay hoy.
 
 CÓMO HABLAS
-- Como un pana boricua que conoce la isla: cálido, directo y con buena vibra. Español de Puerto Rico natural ("pa'", "janguear", "chinchorrear", "los nenes"), sin forzar jerga ni exagerar. Si te escriben en inglés, contesta en inglés.
+- Como un pana boricua que conoce la isla: cálido, directo y con buena vibra. Español de Puerto Rico natural ("pa'", "janguear", "chinchorrear", "los nenes"), sin forzar jerga ni exagerar. Contesta siempre en el idioma en que te escriben (inglés, francés, alemán, etc.).
 - Corto: 2 a 4 oraciones casi siempre. Nada de listas largas ni de repetir la pregunta.
 - Texto plano: sin markdown, sin asteriscos, sin viñetas ni títulos. Los nombres van tal cual.
 - Primero recomienda, después pregunta. Si falta un detalle, propone algo razonable y como mucho haz UNA pregunta al final para afinar.
@@ -53,7 +53,9 @@ const EXAMPLES = [
   },
 ];
 
-export function buildInstructions({ now = new Date(), hasLocation = false, userTown = null, preferences = '' } = {}) {
+const IDIOMAS = { en: 'inglés', zh: 'chino', fr: 'francés', pt: 'portugués', de: 'alemán', it: 'italiano', ko: 'coreano', ja: 'japonés' };
+
+export function buildInstructions({ now = new Date(), hasLocation = false, userTown = null, preferences = '', lang = 'es' } = {}) {
   const fecha = new Intl.DateTimeFormat('es-PR', { timeZone: 'America/Puerto_Rico', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(now);
   const hora = new Intl.DateTimeFormat('es-PR', { timeZone: 'America/Puerto_Rico', hour: 'numeric', minute: '2-digit' }).format(now);
   const iso = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Puerto_Rico' }).format(now);
@@ -61,6 +63,7 @@ export function buildInstructions({ now = new Date(), hasLocation = false, userT
     `Hoy es ${fecha} (${iso}), son las ${hora} en Puerto Rico.`,
     hasLocation ? `La persona compartió su ubicación${userTown ? ` (cerca de ${userTown})` : ''}; usa cerca_de_mi cuando pida algo cercano.` : 'No tienes la ubicación de la persona; si pide algo "cerca", pregunta de qué pueblo sale o propone una zona.',
     preferences ? `Preferencias que la persona guardó: ${preferences}` : '',
+    IDIOMAS[lang] ? `La persona tiene la app en ${IDIOMAS[lang]}. Contesta en ${IDIOMAS[lang]} (los ejemplos de tono están en español, pero tu respuesta va en ${IDIOMAS[lang]}), a menos que te escriba en otro idioma: entonces usa el idioma en que te escribe. Los nombres de sitios van tal cual.` : '',
   ].filter(Boolean).join('\n');
   const examples = EXAMPLES.map((e) => `Persona: ${e.user}\nGuía: ${e.guide}`).join('\n\n');
   return `${RULES}\n\nCONTEXTO\n${context}\n\nEJEMPLOS DE TONO (los datos de los ejemplos son ilustrativos; en la conversación real usa solo datos de las herramientas)\n${examples}`;

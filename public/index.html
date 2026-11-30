@@ -56,13 +56,13 @@ video::-webkit-media-controls-overlay-play-button {
     <div class="fe-home-intro">
       <h1 id="homeExperienceTitle">¿En qué te puedo ayudar hoy?</h1>
       <form id="homeExperienceForm" class="fe-home-form" action="experience.html">
-        <label for="homeExperienceQuestion" class="sr-only">¿Qué te gustaría encontrar?</label>
-        <input id="homeExperienceQuestion" maxlength="1000" placeholder="Pregúntale a Findixi…" autocomplete="off">
-        <button type="submit" aria-label="Preguntar"><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button>
+        <label for="homeExperienceQuestion" class="sr-only" data-i18n="pv.queEncontrar">¿Qué te gustaría encontrar?</label>
+        <input id="homeExperienceQuestion" maxlength="1000" placeholder="Pregúntale a Findixi…" data-i18n-placeholder="pv.preguntale" autocomplete="off">
+        <button type="submit" aria-label="Preguntar" data-i18n-aria="pv.preguntar"><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button>
       </form>
       <div id="homeExperienceHistory" hidden>
-        <p class="fe-home-history-label">Tus búsquedas recientes</p>
-        <div id="homeExperienceTags" class="fe-home-ideas" aria-label="Búsquedas anteriores"></div>
+        <p class="fe-home-history-label" data-i18n="pv.recientes">Tus búsquedas recientes</p>
+        <div id="homeExperienceTags" class="fe-home-ideas" aria-label="Búsquedas anteriores" data-i18n-aria="pv.anteriores"></div>
       </div>
     </div>
   </div>

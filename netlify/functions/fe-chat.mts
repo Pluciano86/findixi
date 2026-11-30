@@ -84,7 +84,7 @@ export default async function handler(request: Request) {
     apiKey, model: env('FE_MODEL') || env('FE_OPENAI_MODEL') || DEFAULT_FE_MODEL,
     reasoningEffort: env('FE_REASONING_EFFORT') || 'low',
   });
-  const instructions = buildInstructions({ hasLocation: !!userLocation, userTown, preferences });
+  const instructions = buildInstructions({ hasLocation: !!userLocation, userTown, preferences, lang: ['en','zh','fr','pt','de','it','ko','ja'].includes(body?.lang) ? body.lang : 'es' });
   const history = Array.isArray(state.history) ? state.history.slice(-6) : [];
 
   const encoder = new TextEncoder();

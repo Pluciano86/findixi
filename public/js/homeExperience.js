@@ -1,6 +1,10 @@
 import { supabase } from '../shared/supabaseClient.js';
 import { frequentSearches } from './experienceSearchTags.js';
 import { rotarEjemplos } from './ejemplosRotativos.js';
+import { t, translateDom } from './i18n.js';
+
+let nombreUsuario='';
+const ponerTitulo=()=>{title.textContent=nombreUsuario?t('pv.tituloNombre',{nombre:nombreUsuario}):t('pv.titulo');};
 
 const form=document.querySelector('#homeExperienceForm');
 const input=document.querySelector('#homeExperienceQuestion');
@@ -28,11 +32,13 @@ function openExperience(text){
   window.location.assign('experience.html');
 }
 rotarEjemplos(input);
+translateDom(document.querySelector('.fe-home')||document);ponerTitulo();
+window.addEventListener('lang:changed',()=>{translateDom(document.querySelector('.fe-home')||document);ponerTitulo();});
 form.addEventListener('submit',event=>{event.preventDefault();openExperience(input.value.trim());});
 
 async function personalize(user){
   const current=++revision;
-  title.textContent='¿En qué te puedo ayudar hoy?';
+  nombreUsuario='';ponerTitulo();
   tags.replaceChildren();
   historyPanel.hidden=true;
   if(!user)return;
@@ -43,7 +49,7 @@ async function personalize(user){
     ]);
     if(current!==revision)return;
     const name=String(profile.data?.nombre||'').trim().split(/\s+/)[0];
-    if(name)title.textContent=name+', ¿en qué te puedo ayudar hoy?';
+    if(name){nombreUsuario=name;ponerTitulo();}
     if(memory.error||!memory.data?.consent)return;
     for(const item of frequentSearches(memory.data.messages)){
       const button=document.createElement('button');
@@ -60,7 +66,7 @@ async function personalize(user){
 // Defer database work outside the auth callback; clear previous account data immediately.
 supabase.auth.onAuthStateChange((_event,session)=>{
   revision++;
-  title.textContent='¿En qué te puedo ayudar hoy?';
+  nombreUsuario='';ponerTitulo();
   tags.replaceChildren();
   historyPanel.hidden=true;
   const scheduled=revision;

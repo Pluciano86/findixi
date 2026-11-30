@@ -3,6 +3,7 @@
 import { supabase } from '../shared/supabaseClient.js';
 import { fotoPlaya, PLAYA_PLACEHOLDER, textoSinImagen } from './playaSinImagen.js';
 import { rotarEjemplos } from './ejemplosRotativos.js';
+import { t, getLang, translateDom } from './i18n.js';
 
 const ENDPOINT = '/.netlify/functions/fe-chat';
 const STORE_KEY = 'findixi-pv-chat';
@@ -47,7 +48,7 @@ function richText(node, text) {
   });
 }
 
-const SEA = { tranquilo: 'Mar tranquilo', moderado: 'Olas moderadas', picado: 'Mar picado', aviso: 'Aviso en el mar' };
+const SEA = { tranquilo: 1, moderado: 1, picado: 1, aviso: 1 };
 
 function card(c) {
   const a = el('article', 'pv-card');
@@ -64,9 +65,9 @@ function card(c) {
     if (foto) { img.onerror = sinFoto; img.src = foto; } else sinFoto();
   } else if (cover) { const img = el('img', 'pv-cover'); img.src = cover; img.alt = ''; img.loading = 'lazy'; img.onerror = () => img.remove(); a.append(img); }
   let badge = null;
-  if (c.tipo === 'playa' && c.mar?.estado && SEA[c.mar.estado]) badge = el('span', `pv-badge ${c.mar.estado}`, SEA[c.mar.estado] + (c.mar.olas_pies != null ? ` · ${c.mar.olas_pies} pies` : ''));
-  else if (c.tipo === 'evento' && c.fecha) badge = el('span', 'pv-badge', new Date(c.fecha + 'T12:00:00').toLocaleDateString('es-PR', { weekday: 'short', day: 'numeric', month: 'short' }) + (c.horainicio ? ` · ${c.horainicio.slice(0, 5)}` : ''));
-  else if (c.gratis === true) badge = el('span', 'pv-badge', 'Gratis');
+  if (c.tipo === 'playa' && c.mar?.estado && SEA[c.mar.estado]) badge = el('span', `pv-badge ${c.mar.estado}`, t(`pv.mar.${c.mar.estado}`) + (c.mar.olas_pies != null ? ` · ${t('pv.pies', { n: c.mar.olas_pies })}` : ''));
+  else if (c.tipo === 'evento' && c.fecha) badge = el('span', 'pv-badge', new Date(c.fecha + 'T12:00:00').toLocaleDateString(getLang() === 'es' ? 'es-PR' : getLang(), { weekday: 'short', day: 'numeric', month: 'short' }) + (c.horainicio ? ` · ${c.horainicio.slice(0, 5)}` : ''));
+  else if (c.gratis === true) badge = el('span', 'pv-badge', t('pv.gratis'));
   a.append(badge || el('span'));
   const foot = el('div', 'pv-card-foot');
   const id = el('div', 'pv-id');
@@ -79,12 +80,12 @@ function card(c) {
   const actions = el('div', 'pv-actions');
   const lat = Number(c.latitud), lon = Number(c.longitud);
   if (Number.isFinite(lat) && Number.isFinite(lon)) {
-    const go = el('a', 'go', 'Cómo llegar');
+    const go = el('a', 'go', t('pv.comoLlegar'));
     go.href = `https://www.google.com/maps/dir/?api=1&destination=${lat},${lon}`; go.target = '_blank'; go.rel = 'noopener';
     actions.append(go);
   }
   const more = c.tipo === 'evento' && safeUrl(c.boleteria) ? safeUrl(c.boleteria) : safeUrl(c.perfil, true);
-  if (more) { const see = el('a', 'see', c.tipo === 'evento' && c.boleteria ? 'Boletos' : 'Ver'); see.href = more; if (!more.startsWith(window.location.origin)) { see.target = '_blank'; see.rel = 'noopener'; } actions.append(see); }
+  if (more) { const see = el('a', 'see', c.tipo === 'evento' && c.boleteria ? t('pv.boletos') : t('pv.ver')); see.href = more; if (!more.startsWith(window.location.origin)) { see.target = '_blank'; see.rel = 'noopener'; } actions.append(see); }
   foot.append(id, actions);
   a.append(foot);
 
@@ -95,7 +96,7 @@ function card(c) {
     a.classList.add('pv-card-link');
     a.setAttribute('role', 'link');
     a.setAttribute('tabindex', '0');
-    a.setAttribute('aria-label', c.nombre || 'Ver perfil');
+    a.setAttribute('aria-label', c.nombre || t('pv.verPerfil'));
     const abrir = (ev) => {
       if (ev.target.closest('a, button')) return;
       ev.preventDefault();
@@ -117,16 +118,16 @@ function showCards(cards) {
 function followUps(lastCards) {
   const box = el('div', 'pv-chips');
   const ideas = lastCards?.some((c) => c.tipo === 'playa')
-    ? ['¿Y pa\' almorzar cerca?', 'Algo más cerca', 'Arma mi día']
-    : ['Otra opción', '¿Qué más hay cerca?', 'Arma mi día'];
-  ideas.forEach((t, i) => { const b = el('button', i === 2 ? 'pv-primary' : null, t); b.type = 'button'; b.onclick = () => ask(t); box.append(b); });
+    ? [t('pv.idea.almorzar'), t('pv.idea.masCerca'), t('pv.idea.armaDia')]
+    : [t('pv.idea.otra'), t('pv.idea.queMas'), t('pv.idea.armaDia')];
+  ideas.forEach((idea, i) => { const b = el('button', i === 2 ? 'pv-primary' : null, idea); b.type = 'button'; b.onclick = () => ask(idea); box.append(b); });
   log.append(box); scrollDown();
   return box;
 }
 
 let position = null;
 async function maybeLocation(text) {
-  const wants = /\bcerca\b|aqu[ií]|por aqu[ií]|donde estoy|near me|close by/i.test(text);
+  const wants = /\bcerca\b|aqu[ií]|por aqu[ií]|donde estoy|near me|close by|nearby|près|perto|in der nähe|vicino|附近|近く|근처/i.test(text);
   let granted = false;
   try { granted = (await navigator.permissions?.query({ name: 'geolocation' }))?.state === 'granted'; } catch { /* unsupported */ }
   if (!wants && !granted) return position;
@@ -164,7 +165,7 @@ async function ask(text) {
   bubble('user', text); messages.push({ role: 'user', text });
   input.value = ''; input.style.height = 'auto';
   const answer = bubble('guide', ''); answer.classList.add('pv-typing');
-  const status = el('p', 'pv-status', 'Pensando…'); answer.parentElement.after(status);
+  const status = el('p', 'pv-status', t('pv.pensando')); answer.parentElement.after(status);
   let full = '', cards = [];
   try {
     const { data: { session: auth } } = await supabase.auth.getSession();
@@ -172,26 +173,26 @@ async function ask(text) {
     const response = await fetch(ENDPOINT, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...(auth ? { Authorization: `Bearer ${auth.access_token}` } : {}) },
-      body: JSON.stringify({ question: text, session, userLocation: loc ? { latitud: loc.latitud, longitud: loc.longitud } : null }),
+      body: JSON.stringify({ question: text, lang: getLang(), session, userLocation: loc ? { latitud: loc.latitud, longitud: loc.longitud } : null }),
     });
     if (!response.ok) {
       const data = await response.json().catch(() => ({}));
-      answer.textContent = response.status === 429 ? 'Dame un minutito y vuelve a preguntarme.' : 'No pude conectar ahora. Inténtalo otra vez.';
+      answer.textContent = response.status === 429 ? t('pv.err.429') : t('pv.err.conectar');
       return;
     }
     for await (const [event, data] of readEvents(response)) {
       if (event === 'text') { full += data; richText(answer, full); scrollDown(); status.textContent = ''; }
-      else if (event === 'status') status.textContent = data;
+      else if (event === 'status') { const k = `pv.st.${data}`; const s = t(k); status.textContent = s === k ? (/^[a-z_]+$/.test(String(data)) ? t('pv.st.default') : data) : s; }
       else if (event === 'cards') cards = data;
       else if (event === 'done') session = data.session;
-      else if (event === 'error') answer.textContent = full || (data.error === 'timeout' ? 'Me tardé demasiado buscando. ¿Lo intentamos otra vez?' : 'No pude completar la búsqueda ahora. Inténtalo otra vez.');
+      else if (event === 'error') answer.textContent = full || (data.error === 'timeout' ? t('pv.err.timeout') : t('pv.err.completar'));
     }
-    if (!full && !answer.textContent) answer.textContent = 'No pude completar la búsqueda ahora. Inténtalo otra vez.';
+    if (!full && !answer.textContent) answer.textContent = t('pv.err.completar');
     messages.push({ role: 'guide', text: answer.textContent, cards });
     showCards(cards);
     lastChips = followUps(cards);
   } catch {
-    answer.textContent = 'No pude conectar. Revisa tu internet e inténtalo otra vez.';
+    answer.textContent = t('pv.err.internet');
   } finally {
     answer.classList.remove('pv-typing'); status.remove();
     busy = false; send.disabled = false; persist(); input.focus();
@@ -201,6 +202,8 @@ async function ask(text) {
 form.addEventListener('submit', (e) => { e.preventDefault(); ask(input.value); });
 input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); } });
 input.addEventListener('input', () => { input.style.height = 'auto'; input.style.height = `${Math.min(input.scrollHeight, 120)}px`; });
+translateDom(document.querySelector('.pv-main') || document);
+window.addEventListener('lang:changed', () => translateDom(document.querySelector('.pv-main') || document));
 rotarEjemplos(input);
 document.querySelectorAll('#pv-examples button').forEach((b) => { b.onclick = () => ask(b.textContent); });
 $('#pv-reset').onclick = () => { session = null; messages = []; persist(); log.replaceChildren(); intro.hidden = false; lastChips = null; };
