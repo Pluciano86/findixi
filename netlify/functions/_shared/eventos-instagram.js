@@ -16,6 +16,38 @@ export const CATEGORIAS = {
   14: 'Comicon / Cosplay', 15: 'Experiencia', 16: 'Magia / Ilusionismo',
 };
 
+// Guía de cada categoría (por nombre, así sirve aunque cambien los ids).
+const GUIA = {
+  'concierto': 'un artista o banda tocando en tarima (aunque sea gratis o en una plaza).',
+  'festival': 'fiestas patronales, festivales o celebraciones grandes de un pueblo con varios artistas, kioscos y actividades.',
+  'deportivo': 'carreras, torneos, juegos, maratones, ciclismo, pesca.',
+  'feria': 'mercaditos, ferias de artesanos, bazares, ferias de empleo, salud o agrícolas.',
+  'actividad familiar': 'pensada para niños y familias (Reyes Magos, Santa Claus, cuentacuentos, actividades infantiles).',
+  'party discoteca': 'fiestas de noche, DJ, discotecas, bares.',
+  'cultura teatro': 'teatro, danza, ballet, ópera, cine, poesía, historia y tradiciones.',
+  'arte exposiciones': 'exposiciones, galerías, murales, develaciones de arte, clases o talleres de pintura y arte, artesanía como arte.',
+  'gastronomico': 'el centro es la comida o la bebida (food fest, catas, festivales de comida, rutas gastronómicas).',
+  'comedia': 'stand-up, comedia, improvisación.',
+  'charla conferencia': 'charlas, conferencias, foros, orientaciones, presentaciones de libros.',
+  'experiencia': 'experiencias inmersivas o recorridos guiados con taquilla (no la uses para talleres, clases ni exposiciones).',
+  'experiencia navidena': 'SOLO en temporada navideña: fiestones navideños, parrandas, trullas, encendidos de luces, mercaditos y villas navideñas.',
+  'otro': 'solo si ninguna otra encaja.',
+};
+const esNavidad = (hoy) => { const md = hoy.slice(5); return md >= '11-15' || md <= '01-25'; };
+
+export async function cargarCategorias(db) {
+  const { data } = await db.from('categoriaEventos').select('id,nombre').order('id');
+  return data?.length ? data : Object.entries(CATEGORIAS).map(([id, nombre]) => ({ id: Number(id), nombre }));
+}
+
+function guiaCategorias(cats, hoy) {
+  const navidad = esNavidad(hoy);
+  return cats
+    .filter((c) => navidad || norm(c.nombre) !== 'experiencia navidena')
+    .map((c) => `  ${c.id} ${c.nombre}${GUIA[norm(c.nombre)] ? `: ${GUIA[norm(c.nombre)]}` : ''}`)
+    .join('\n');
+}
+
 export const norm = (v) => String(v ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
 
 export function hoyPR(now = new Date()) {
@@ -67,7 +99,7 @@ export function imagenDelPost(p) {
 }
 
 // ---------- AI ----------
-const ESQUEMA = {
+function esquema(ids) { return {
   type: 'object', additionalProperties: false,
   required: ['es_evento', 'nombre', 'fecha', 'hora', 'otras_fechas', 'lugar', 'direccion', 'municipio', 'gratis', 'costo', 'categoria_id', 'descripcion', 'confianza'],
   properties: {
@@ -81,13 +113,13 @@ const ESQUEMA = {
     municipio: { type: 'string' },
     gratis: { type: 'string', enum: ['si', 'no', 'no_dice'] },
     costo: { type: 'string' },
-    categoria_id: { type: 'integer', enum: Object.keys(CATEGORIAS).map(Number) },
+    categoria_id: { type: 'integer', enum: ids },
     descripcion: { type: 'string' },
     confianza: { type: 'string', enum: ['alta', 'media', 'baja'] },
   },
-};
+}; }
 
-function instrucciones({ hoy, cuenta, pueblo, fechaPost }) {
+function instrucciones({ hoy, cuenta, pueblo, fechaPost, cats }) {
   return `Lees posts de Instagram de cuentas de turismo y municipios de Puerto Rico para Findixi, una guía de lo que hay que hacer en la isla.
 Mira la imagen (muchas veces es un flyer) y el texto del post, y decide si anuncia UN evento con fecha al que la gente puede ir (concierto, festival, feria, clase, actividad familiar, deporte, charla, etc.).
 NO es evento: fotos bonitas del pueblo, promociones de negocios sin fecha, recordatorios generales, felicitaciones, resúmenes de algo que ya pasó, sorteos, avisos de servicio.
@@ -98,26 +130,15 @@ Reglas:
 - hora en 24 horas HH:MM (6:00pm = 18:00).
 - municipio: el pueblo de Puerto Rico donde es. Si no lo dice pero el lugar es claramente de ${pueblo || 'un pueblo'}, usa ese.
 - gratis: "si" si dice gratis, libre de costo o entrada libre; "no" si da un precio; si no dice nada, "no_dice". costo: el precio tal como lo dice (ej. "$10", "$15 en la puerta"), o "".
-- categoria_id (escoge la que mejor describe lo que la gente va a HACER allí):
-  1 Concierto: un artista o banda tocando en tarima (aunque sea gratis o en una plaza).
-  2 Festival: fiestas patronales, festivales, fiestones o celebraciones grandes de un pueblo con varios artistas, kioscos y actividades por uno o varios días.
-  3 Deportivo: carreras, torneos, juegos, maratones, ciclismo, pesca.
-  4 Feria: mercaditos, ferias de artesanos, bazares, ventas navideñas, ferias de empleo, salud o agrícolas.
-  5 Actividad Familiar: pensada para niños y familias (Reyes Magos, Santa Claus, encendidos navideños, cuentacuentos, actividades infantiles).
-  6 Party / Discoteca: fiestas de noche, DJ, discotecas, bares.
-  7 Cultura / Teatro: teatro, danza, ballet, museos, exposiciones y arte, murales, clases o talleres de arte, poesía, cine, historia.
-  8 Gastronómico: el centro es la comida o la bebida (food fest, catas, festivales de comida, rutas gastronómicas).
-  10 Comedia: stand-up, comedia, improvisación.
-  13 Charla / Conferencia: charlas, conferencias, foros, orientaciones, presentaciones de libros.
-  15 Experiencia: experiencias inmersivas o recorridos guiados con taquilla (no la uses para talleres, clases ni exposiciones).
-  9 Otro: solo si ninguna otra encaja.
+- categoria_id (escoge la que mejor describe lo que la gente va a HACER allí; en temporada navideña, lo navideño va en Experiencia Navideña):
+${guiaCategorias(cats, hoy)}
 - nombre: corto y claro, sin hashtags ni emojis.
 - descripcion: 1 o 2 oraciones en español, tono amigable, sin emojis ni hashtags, sin inventar.
 - confianza: "alta" si la fecha, la hora y el lugar están claros; "media" si falta algo; "baja" si dudas que sea un evento.
-Si no es un evento, es_evento false y lo demás vacío (categoria_id 9, gratis "no_dice", confianza "alta").`;
+Si no es un evento, es_evento false y lo demás vacío (categoria_id el de Otro, gratis "no_dice", confianza "alta").`;
 }
 
-export async function leerConAI({ imagenB64, caption, hoy, cuenta, pueblo, fechaPost, apiKey, model, fetchImpl = fetch, timeoutMs = 20000 }) {
+export async function leerConAI({ imagenB64, caption, hoy, cuenta, pueblo, fechaPost, apiKey, model, cats, fetchImpl = fetch, timeoutMs = 20000 }) {
   const content = [{ type: 'input_text', text: `Texto del post:\n${String(caption || '(sin texto)').slice(0, 2500)}` }];
   if (imagenB64) content.push({ type: 'input_image', image_url: `data:image/jpeg;base64,${imagenB64}`, detail: 'auto' });
   const m = model || DEFAULT_FE_MODEL;
@@ -126,9 +147,9 @@ export async function leerConAI({ imagenB64, caption, hoy, cuenta, pueblo, fecha
     headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({
       model: m, store: false, ...modelRequestOptions(m),
-      instructions: instrucciones({ hoy, cuenta, pueblo, fechaPost }),
+      instructions: instrucciones({ hoy, cuenta, pueblo, fechaPost, cats }),
       input: [{ role: 'user', content }],
-      text: { format: { type: 'json_schema', name: 'evento_instagram', schema: ESQUEMA, strict: true } },
+      text: { format: { type: 'json_schema', name: 'evento_instagram', schema: esquema(cats.map((c) => c.id)), strict: true } },
     }),
     signal: AbortSignal.timeout(Math.max(2000, timeoutMs)),
   });
@@ -146,7 +167,7 @@ export async function leerConAI({ imagenB64, caption, hoy, cuenta, pueblo, fecha
 const FECHA = /^\d{4}-\d{2}-\d{2}$/;
 const HORA = /^([01]\d|2[0-3]):[0-5]\d$/;
 
-export function limpiarDatos(ai, { municipios, municipioFuente }) {
+export function limpiarDatos(ai, { municipios, municipioFuente, cats = null }) {
   const t = (v, max = 200) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
   const muni = municipios.find((m) => norm(m.nombre) === norm(ai.municipio)) || null;
   const datos = {
@@ -160,7 +181,7 @@ export function limpiarDatos(ai, { municipios, municipioFuente }) {
     municipio_por_defecto: !muni && municipioFuente != null,
     gratis: ai.gratis === 'si' ? true : ai.gratis === 'no' ? false : null,
     costo: t(ai.costo, 80),
-    categoria: CATEGORIAS[ai.categoria_id] ? ai.categoria_id : 9,
+    categoria: (cats ? cats.some((c) => c.id === ai.categoria_id) : CATEGORIAS[ai.categoria_id]) ? ai.categoria_id : 9,
     descripcion: t(ai.descripcion, 600),
   };
   const faltan = [];
@@ -199,7 +220,7 @@ export async function revisarCuentas(db, { token, apiKey, model, igUserId, soloF
   let renovado = false;
   let q = db.from('fuentes_eventos').select('*').eq('activo', true).order('ultima_revision', { ascending: true, nullsFirst: true });
   if (soloFuenteId) q = db.from('fuentes_eventos').select('*').eq('id', soloFuenteId);
-  const [{ data: fuentes }, { data: municipios }] = await Promise.all([q, db.from('Municipios').select('id,nombre')]);
+  const [{ data: fuentes }, { data: municipios }, cats] = await Promise.all([q, db.from('Municipios').select('id,nombre'), cargarCategorias(db)]);
   const resumen = { cuentas: 0, nuevos: 0, eventos: 0, no_eventos: 0, pendientes_por_tiempo: 0, errores: [] };
 
   for (const f of fuentes || []) {
@@ -235,7 +256,7 @@ export async function revisarCuentas(db, { token, apiKey, model, igUserId, soloF
       if (!quedaTiempo(6500)) { resumen.pendientes_por_tiempo += nuevos.length - i; break; }
       await Promise.all(nuevos.slice(i, i + 3).map(async (p) => {
         try {
-          const fila = await procesarPost(db, p, { f, pueblo, municipios: municipios || [], hoy, apiKey, model, sharp, fetchImpl, restante });
+          const fila = await procesarPost(db, p, { f, pueblo, municipios: municipios || [], cats, hoy, apiKey, model, sharp, fetchImpl, restante });
           resumen.nuevos++;
           if (fila.estado === 'no_evento') resumen.no_eventos++; else if (fila.estado === 'pendiente') resumen.eventos++;
           terminados++;
@@ -250,7 +271,7 @@ export async function revisarCuentas(db, { token, apiKey, model, igUserId, soloF
   return resumen;
 }
 
-async function procesarPost(db, p, { f, pueblo, municipios, hoy, apiKey, model, sharp, fetchImpl, restante }) {
+async function procesarPost(db, p, { f, pueblo, municipios, cats, hoy, apiKey, model, sharp, fetchImpl, restante }) {
   const src = imagenDelPost(p);
   let buf = null;
   if (src) {
@@ -263,14 +284,14 @@ async function procesarPost(db, p, { f, pueblo, municipios, hoy, apiKey, model, 
     guardada = await sharp(buf, { failOn: 'none' }).rotate().resize(1600, 1600, { fit: 'inside', withoutEnlargement: true }).flatten({ background: '#ffffff' }).jpeg({ quality: 85 }).toBuffer();
   }
   const fechaPost = p.timestamp ? hoyPR(new Date(p.timestamp)) : hoy;
-  const ai = await leerConAI({ imagenB64: vista?.toString('base64'), caption: p.caption, hoy, cuenta: f.usuario, pueblo, fechaPost, apiKey, model, fetchImpl, timeoutMs: restante() - 1200 });
+  const ai = await leerConAI({ imagenB64: vista?.toString('base64'), caption: p.caption, hoy, cuenta: f.usuario, pueblo, fechaPost, apiKey, model, cats, fetchImpl, timeoutMs: restante() - 1200 });
 
   const base = { fuente_id: f.id, post_id: p.id, permalink: p.permalink || null, post_fecha: p.timestamp || null, caption: String(p.caption || '').slice(0, 4000) };
   if (!ai.es_evento) {
     const { data } = await db.from('eventos_sugeridos').insert({ ...base, estado: 'no_evento', confianza: ai.confianza }).select('estado').single();
     return data || { estado: 'no_evento' };
   }
-  const { datos, faltan } = limpiarDatos(ai, { municipios, municipioFuente: f.municipio_id });
+  const { datos, faltan } = limpiarDatos(ai, { municipios, municipioFuente: f.municipio_id, cats });
   const ultima = [datos.fecha, ...datos.otras_fechas].filter(Boolean).sort().pop();
   const estado = ultima && ultima < hoy ? 'pasado' : 'pendiente';
 
