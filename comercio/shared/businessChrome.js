@@ -90,6 +90,7 @@ function addStylesOnce() {
       font-family: 'Kanit', sans-serif;
     }
     .fx-business-header-left { display: flex; align-items: center; gap: 6px; min-width: 0; }
+    .fx-business-header-left a { display: flex; align-items: center; }
     .fx-business-logo { height: 40px; width: auto; max-width: 180px; object-fit: contain; }
     .fx-business-header-btn {
       display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px;

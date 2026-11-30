@@ -1,164 +1,129 @@
 <style>
-  :root {
-    --admin-sidebar-collapsed: 72px;
-    --admin-sidebar-expanded: 280px;
+  /* Menú del admin: al lado en computadora, barra abajo con íconos + "Más" en celular */
+  body { padding-top: 67px; }
+  .fxa-header {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 50; height: 64px; box-sizing: content-box;
+    background: #023047; border-bottom: 3px solid #f58220; color: #fff;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 16px;
+    font-family: 'Kanit', sans-serif;
   }
+  .fxa-brand { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+  .fxa-brand img { height: 40px; width: auto; display: block; }
+  .fxa-tag { color: #023047; background: #8ecae6; font-size: 11px; letter-spacing: 2px; font-weight: 600; border-radius: 6px; padding: 2px 8px; }
+  .fxa-user { display: flex; align-items: center; gap: 10px; font-size: 14px; color: #e2eef3; min-width: 0; }
+  .fxa-user img { width: 34px; height: 34px; border-radius: 999px; object-fit: cover; background: rgba(255,255,255,.15); border: 1px solid rgba(255,255,255,.25); }
+  .fxa-user-text { display: flex; flex-direction: column; line-height: 1.15; min-width: 0; }
+  .fxa-user-text small { color: #8ecae6; font-size: 11px; }
+  .fxa-ico { width: 20px; height: 20px; flex-shrink: 0; }
 
-  #adminSidebar {
-    width: var(--admin-sidebar-collapsed);
-    transform: translateX(0);
-    transition: width 220ms ease, transform 220ms ease;
+  .fxa-side { display: none; }
+  .fxa-group { margin: 12px 12px 4px; font-size: 11px; letter-spacing: 1.4px; text-transform: uppercase; color: #64748b; font-weight: 500; }
+  .fxa-item {
+    display: flex; align-items: center; gap: 12px; min-height: 42px; padding: 8px 12px; border-radius: 12px; box-sizing: border-box;
+    color: #0f2a3a; font: 400 15px 'Kanit', sans-serif; text-decoration: none; background: none; border: 0; width: 100%; text-align: left; cursor: pointer;
   }
+  .fxa-item:hover { background: #f1f5f8; }
+  .fxa-item .fxa-ico { color: #1e6f86; }
+  .fxa-item.is-active { background: #fff1e0; color: #c2570c; font-weight: 600; }
+  .fxa-item.is-active .fxa-ico { color: #c2570c; }
+  .fxa-item.danger, .fxa-item.danger .fxa-ico { color: #b91c1c; }
+  .fxa-item .fxa-label { flex: 1; }
+  .fxa-badge { min-width: 20px; height: 20px; border-radius: 999px; background: #fb8500; color: #fff; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; padding: 0 6px; box-sizing: border-box; }
+  .fxa-badge[hidden] { display: none; }
 
-  #adminSidebar nav a[data-sidebar-link].is-active {
-    color: #ffb703;
-    background: rgba(255, 183, 3, 0.16);
+  .fxa-tabbar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; background: #fff; border-top: 1px solid #e3eaef;
+    display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 6px 6px calc(10px + env(safe-area-inset-bottom));
+    font-family: 'Kanit', sans-serif;
   }
-
-  #adminSidebar nav a[data-sidebar-link].is-active i,
-  #adminSidebar nav a[data-sidebar-link].is-active .admin-label {
-    color: #ffb703;
+  .fxa-tab {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 56px;
+    color: #64748b; font-size: 11px; text-decoration: none; background: none; border: 0; cursor: pointer; font-family: inherit;
   }
-
-  #adminSidebar .admin-label,
-  #adminSidebar .admin-header-label {
-    opacity: 0;
-    width: 0;
-    overflow: hidden;
-    pointer-events: none;
-    transition: opacity 140ms ease;
-    white-space: nowrap;
+  .fxa-tab-ico { display: flex; padding: 3px 14px; border-radius: 999px; position: relative; }
+  .fxa-tab-ico .fxa-ico { width: 24px; height: 24px; }
+  .fxa-tab-ico .fxa-badge { position: absolute; top: -4px; right: 4px; min-width: 16px; height: 16px; font-size: 10px; padding: 0 4px; }
+  .fxa-tab.is-active { color: #c2570c; font-weight: 600; }
+  .fxa-tab.is-active .fxa-tab-ico { background: #fff1e0; }
+  .fxa-sheet-bg { position: fixed; inset: 0; z-index: 70; background: rgba(2,48,71,.45); }
+  .fxa-sheet {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 71; background: #fff; border-radius: 24px 24px 0 0; color: #0f2a3a;
+    padding: 10px 16px calc(24px + env(safe-area-inset-bottom)); font-family: 'Kanit', sans-serif; max-height: 85vh; overflow: auto;
+    box-shadow: 0 -12px 30px -16px rgba(2,48,71,.5);
   }
-
-  body.admin-sidebar-open #adminSidebar {
-    width: var(--admin-sidebar-expanded);
-  }
-
-  body.admin-sidebar-open #adminSidebar .admin-label,
-  body.admin-sidebar-open #adminSidebar .admin-header-label {
-    opacity: 1;
-    width: auto;
-    pointer-events: auto;
-  }
-
-  @media (min-width: 1024px) {
-    #headerContainer ~ *:not(script):not(style) {
-      margin-left: var(--admin-sidebar-collapsed);
-      transition: margin-left 220ms ease;
-    }
-
-    #adminSidebar .admin-user-wrap {
-      justify-content: center;
-    }
-
-    body.admin-sidebar-open #adminSidebar .admin-user-wrap {
-      justify-content: flex-start;
-    }
-  }
+  .fxa-sheet-handle { display: block; width: 40px; height: 5px; border-radius: 999px; background: #d5dee5; margin: 0 auto 10px; }
+  .fxa-sheet h2 { margin: 0 4px 6px; font-size: 18px; font-weight: 600; color: #023047; }
+  .fxa-sheet-close { margin-top: 10px; width: 100%; min-height: 46px; border-radius: 999px; border: 1px solid #d5dee5; background: #fff; font: 500 15px 'Kanit', sans-serif; color: #023047; cursor: pointer; }
+  .fxa-sep { height: 1px; background: #e3eaef; margin: 8px 0; }
 
   @media (max-width: 1023px) {
-    #adminSidebar {
-      width: min(85vw, var(--admin-sidebar-expanded));
-      transform: translateX(-100%);
+    body { padding-bottom: 84px; }
+    .fxa-user-text { display: none; }
+  }
+  @media (min-width: 1024px) {
+    .fxa-tabbar { display: none; }
+    .fxa-side {
+      display: flex; flex-direction: column; gap: 2px; position: fixed; top: 67px; bottom: 0; left: 0; width: 248px; z-index: 45;
+      background: #fff; border-right: 1px solid #e3eaef; padding: 8px 14px 16px; box-sizing: border-box; overflow-y: auto; font-family: 'Kanit', sans-serif;
     }
-
-    body.admin-sidebar-open #adminSidebar {
-      transform: translateX(0);
-    }
-
-    #adminSidebar .admin-label,
-    #adminSidebar .admin-header-label {
-      opacity: 1;
-      width: auto;
-      pointer-events: auto;
-    }
+    .fxa-side-bottom { margin-top: auto; padding-top: 10px; border-top: 1px solid #e3eaef; display: flex; flex-direction: column; gap: 2px; }
+    #headerContainer ~ *:not(script):not(style) { margin-left: 248px; }
   }
 </style>
 
-<header class="bg-[#023047] text-white flex items-center justify-between p-4 shadow-md relative z-50">
-  <button id="menuToggle" class="text-white text-xl focus:outline-none" aria-label="Abrir/cerrar menú">
-    <i class="fas fa-bars"></i>
-  </button>
-
-  <a href="#" data-resolve-path="index.html" class="absolute left-1/2 transform -translate-x-1/2">
-    <img
-      src="./img/FindixiBusiness-fondo-oscuro.png"
-      alt="Findixi Business"
-      class="h-10 md:h-12 mx-auto"
-    >
+<header class="fxa-header">
+  <a href="#" data-resolve-path="index.html" class="fxa-brand" aria-label="Findixi Admin, inicio">
+    <img src="./img/FindixiBusiness-fondo-oscuro.png" alt="Findixi Business">
+    <span class="fxa-tag">ADMIN</span>
   </a>
-
-  <div class="w-6"></div>
+  <div class="fxa-user">
+    <span class="fxa-user-text"><span id="sidebarUserName">Usuario</span><small id="sidebarUserRole">—</small></span>
+    <img id="sidebarUserPhoto" src="https://placehold.co/64x64?text=U" alt="">
+  </div>
 </header>
 
-<aside
-  id="adminSidebar"
-  class="fixed top-0 left-0 h-full bg-[#023047] text-white shadow-xl z-[80] overflow-hidden"
-  aria-hidden="true"
->
-  <div class="h-full flex flex-col">
-    <div class="p-4 border-b border-gray-700 font-semibold text-base flex items-center">
-      <span class="admin-header-label">Panel de Admin</span>
-    </div>
-
-    <div class="admin-user-wrap px-3 py-3 border-b border-gray-700/70 flex items-center gap-3">
-      <img
-        id="sidebarUserPhoto"
-        src="https://placehold.co/64x64?text=U"
-        alt="Usuario"
-        class="h-10 w-10 rounded-full object-cover border border-white/25 bg-white/10"
-      >
-      <div class="min-w-0">
-        <p id="sidebarUserName" class="admin-label text-sm font-semibold truncate">Usuario</p>
-        <p id="sidebarUserRole" class="admin-label text-xs text-cyan-100 truncate">—</p>
-      </div>
-    </div>
-
-    <nav class="flex-1 flex flex-col p-3 space-y-1 text-sm">
-      <a href="#" data-sidebar-link data-resolve-path="index.html" class="group px-3 py-2 rounded-lg hover:bg-white/10 transition flex items-center gap-3">
-        <i class="fa-solid fa-house w-5 text-center"></i><span class="admin-label">Dashboard</span>
-      </a>
-      <a href="#" data-sidebar-link data-resolve-path="adminComercios.html" class="group px-3 py-2 rounded-lg hover:bg-white/10 transition flex items-center gap-3">
-        <i class="fa-solid fa-box w-5 text-center"></i><span class="admin-label">Comercios</span>
-      </a>
-      <a href="#" data-sidebar-link data-resolve-path="adminCategorias.html" class="group px-3 py-2 rounded-lg hover:bg-white/10 transition flex items-center gap-3">
-        <i class="fa-solid fa-tags w-5 text-center"></i><span class="admin-label">Categorías</span>
-      </a>
-      <a href="#" data-sidebar-link data-resolve-path="adminPaquetes.html" class="group px-3 py-2 rounded-lg hover:bg-white/10 transition flex items-center gap-3">
-        <i class="fa-solid fa-credit-card w-5 text-center"></i><span class="admin-label">Paquetes</span>
-      </a>
-      <a href="#" data-sidebar-link data-resolve-path="adminModeracion.html" class="group px-3 py-2 rounded-lg hover:bg-white/10 transition flex items-center gap-3">
-        <i class="fa-solid fa-shield-halved w-5 text-center"></i><span class="admin-label">Moderación</span>
-      </a>
-      <a href="#" data-sidebar-link data-resolve-path="adminPlayas.html" class="group px-3 py-2 rounded-lg hover:bg-white/10 transition flex items-center gap-3">
-        <i class="fa-solid fa-umbrella-beach w-5 text-center"></i><span class="admin-label">Playas</span>
-      </a>
-      <a href="#" data-sidebar-link data-resolve-path="adminLugares.html" class="group px-3 py-2 rounded-lg hover:bg-white/10 transition flex items-center gap-3">
-        <i class="fa-solid fa-landmark w-5 text-center"></i><span class="admin-label">Lugares</span>
-      </a>
-      <a href="#" data-sidebar-link data-resolve-path="crearCupon.html" class="group px-3 py-2 rounded-lg hover:bg-white/10 transition flex items-center gap-3">
-        <i class="fa-solid fa-ticket w-5 text-center"></i><span class="admin-label">Cupones</span>
-      </a>
-      <a href="#" data-sidebar-link data-resolve-path="adminBanners.html" class="group px-3 py-2 rounded-lg hover:bg-white/10 transition flex items-center gap-3">
-        <i class="fa-solid fa-film w-5 text-center"></i><span class="admin-label">Banners</span>
-      </a>
-      <a href="#" data-sidebar-link data-resolve-path="adminEventos.html" class="group px-3 py-2 rounded-lg hover:bg-white/10 transition flex items-center gap-3">
-        <i class="fa-solid fa-calendar-days w-5 text-center"></i><span class="admin-label">Eventos</span>
-      </a>
-      <a href="#" data-sidebar-link data-resolve-path="proyecciones.html" class="group px-3 py-2 rounded-lg hover:bg-white/10 transition flex items-center gap-3">
-        <i class="fa-solid fa-chart-line w-5 text-center"></i><span class="admin-label">Proyecciones</span>
-      </a>
-      <a href="#" data-sidebar-link data-resolve-path="usuarios.html" class="group px-3 py-2 rounded-lg hover:bg-white/10 transition flex items-center gap-3">
-        <i class="fa-solid fa-user-group w-5 text-center"></i><span class="admin-label">Usuarios</span>
-      </a>
-      <a href="#" class="group px-3 py-2 rounded-lg hover:bg-white/10 transition flex items-center gap-3">
-        <i class="fa-solid fa-gear w-5 text-center"></i><span class="admin-label">Configuración</span>
-      </a>
-      <a href="#" class="group mt-3 px-3 py-2 rounded-lg hover:bg-red-500/20 text-red-200 hover:text-red-100 transition flex items-center gap-3">
-        <i class="fa-solid fa-right-from-bracket w-5 text-center"></i><span class="admin-label">Cerrar sesión</span>
-      </a>
-    </nav>
+<nav class="fxa-side" id="adminSidebar" aria-label="Menú del admin">
+  <p class="fxa-group">General</p>
+  <a href="#" data-sidebar-link data-resolve-path="index.html" class="fxa-item"><svg class="fxa-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg><span class="fxa-label">Inicio</span></a>
+  <p class="fxa-group">Contenido</p>
+  <a href="#" data-sidebar-link data-resolve-path="adminComercios.html" class="fxa-item"><svg class="fxa-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9l1-5h14l1 5M4 9v11h16V9M4 9h16M9 20v-6h6v6"/></svg><span class="fxa-label">Comercios</span></a>
+  <a href="#" data-sidebar-link data-resolve-path="adminLugares.html" class="fxa-item"><svg class="fxa-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"/></svg><span class="fxa-label">Lugares</span></a>
+  <a href="#" data-sidebar-link data-resolve-path="adminPlayas.html" class="fxa-item"><svg class="fxa-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 18c2 0 2-1.5 4-1.5s2 1.5 4 1.5 2-1.5 4-1.5 2 1.5 4 1.5 2-1.5 4-1.5M12 15V5M12 5a7 7 0 0 1 7 7H5a7 7 0 0 1 7-7z"/></svg><span class="fxa-label">Playas</span></a>
+  <a href="#" data-sidebar-link data-resolve-path="adminEventos.html" class="fxa-item"><svg class="fxa-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg><span class="fxa-label">Eventos</span></a>
+  <a href="#" data-sidebar-link data-resolve-path="adminBanners.html" class="fxa-item"><svg class="fxa-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v14H3zM3 15l5-5 4 4 3-3 6 6"/></svg><span class="fxa-label">Banners</span></a>
+  <a href="#" data-sidebar-link data-resolve-path="crearCupon.html" class="fxa-item"><svg class="fxa-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8a2 2 0 0 0 0 4v6h18v-6a2 2 0 0 0 0-4V5H3zM13 5v14"/></svg><span class="fxa-label">Cupones</span></a>
+  <a href="#" data-sidebar-link data-resolve-path="adminCategorias.html" class="fxa-item"><svg class="fxa-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12l-8 8-8-8V4h8zM8 8h.01"/></svg><span class="fxa-label">Categorías</span></a>
+  <p class="fxa-group">Negocios</p>
+  <a href="#" data-sidebar-link data-resolve-path="adminModeracion.html" class="fxa-item"><svg class="fxa-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><span class="fxa-label">Moderación</span><span class="fxa-badge" data-badge-moderacion hidden></span></a>
+  <a href="#" data-sidebar-link data-resolve-path="adminPaquetes.html" class="fxa-item"><svg class="fxa-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg><span class="fxa-label">Planes</span></a>
+  <a href="#" data-sidebar-link data-resolve-path="proyecciones.html" class="fxa-item"><svg class="fxa-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg><span class="fxa-label">Proyecciones</span></a>
+  <a href="#" data-sidebar-link data-resolve-path="usuarios.html" class="fxa-item"><svg class="fxa-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 3a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6.3"/></svg><span class="fxa-label">Usuarios</span></a>
+  <div class="fxa-side-bottom">
+    <button type="button" class="fxa-item danger" data-salir><svg class="fxa-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h11"/></svg><span class="fxa-label">Cerrar sesión</span></button>
   </div>
-</aside>
+</nav>
 
-<div id="sidebarOverlay" class="fixed inset-0 bg-black/35 z-[70] hidden"></div>
+<nav class="fxa-tabbar" aria-label="Menú del admin">
+  <a href="#" data-sidebar-link data-resolve-path="index.html" class="fxa-tab"><span class="fxa-tab-ico"><svg class="fxa-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg></span>Inicio</a>
+  <a href="#" data-sidebar-link data-resolve-path="adminComercios.html" class="fxa-tab"><span class="fxa-tab-ico"><svg class="fxa-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9l1-5h14l1 5M4 9v11h16V9M4 9h16M9 20v-6h6v6"/></svg></span>Comercios</a>
+  <a href="#" data-sidebar-link data-resolve-path="adminEventos.html" class="fxa-tab"><span class="fxa-tab-ico"><svg class="fxa-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg></span>Eventos</a>
+  <a href="#" data-sidebar-link data-resolve-path="adminModeracion.html" class="fxa-tab"><span class="fxa-tab-ico"><svg class="fxa-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><span class="fxa-badge" data-badge-moderacion hidden></span></span>Moderación</a>
+  <button type="button" class="fxa-tab" data-mas aria-haspopup="dialog"><span class="fxa-tab-ico"><svg class="fxa-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg></span>Más</button>
+</nav>
+
+<div class="fxa-sheet-bg" data-cerrar-mas hidden></div>
+<section class="fxa-sheet" role="dialog" aria-modal="true" aria-labelledby="fxaMasTitulo" hidden>
+  <span class="fxa-sheet-handle"></span>
+  <h2 id="fxaMasTitulo">Más opciones</h2>
+  <a href="#" data-sidebar-link data-resolve-path="adminLugares.html" class="fxa-item"><svg class="fxa-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"/></svg><span class="fxa-label">Lugares</span></a>
+  <a href="#" data-sidebar-link data-resolve-path="adminPlayas.html" class="fxa-item"><svg class="fxa-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 18c2 0 2-1.5 4-1.5s2 1.5 4 1.5 2-1.5 4-1.5 2 1.5 4 1.5 2-1.5 4-1.5M12 15V5M12 5a7 7 0 0 1 7 7H5a7 7 0 0 1 7-7z"/></svg><span class="fxa-label">Playas</span></a>
+  <a href="#" data-sidebar-link data-resolve-path="adminBanners.html" class="fxa-item"><svg class="fxa-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v14H3zM3 15l5-5 4 4 3-3 6 6"/></svg><span class="fxa-label">Banners</span></a>
+  <a href="#" data-sidebar-link data-resolve-path="crearCupon.html" class="fxa-item"><svg class="fxa-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8a2 2 0 0 0 0 4v6h18v-6a2 2 0 0 0 0-4V5H3zM13 5v14"/></svg><span class="fxa-label">Cupones</span></a>
+  <a href="#" data-sidebar-link data-resolve-path="adminCategorias.html" class="fxa-item"><svg class="fxa-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12l-8 8-8-8V4h8zM8 8h.01"/></svg><span class="fxa-label">Categorías</span></a>
+  <a href="#" data-sidebar-link data-resolve-path="adminPaquetes.html" class="fxa-item"><svg class="fxa-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg><span class="fxa-label">Planes</span></a>
+  <a href="#" data-sidebar-link data-resolve-path="proyecciones.html" class="fxa-item"><svg class="fxa-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg><span class="fxa-label">Proyecciones</span></a>
+  <a href="#" data-sidebar-link data-resolve-path="usuarios.html" class="fxa-item"><svg class="fxa-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 3a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6.3"/></svg><span class="fxa-label">Usuarios</span></a>
+  <div class="fxa-sep"></div>
+  <button type="button" class="fxa-item danger" data-salir><svg class="fxa-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h11"/></svg><span class="fxa-label">Cerrar sesión</span></button>
+  <button type="button" class="fxa-sheet-close" data-cerrar-mas>Cerrar</button>
+</section>

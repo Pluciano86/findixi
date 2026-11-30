@@ -30,82 +30,30 @@ export async function loadAdminHeader(containerId = 'headerContainer') {
     console.warn('No se pudo cargar el usuario en sidebar:', error);
   });
 
-  const toggleBtn = container.querySelector('#menuToggle');
-  const sidebar = container.querySelector('#adminSidebar');
-  const overlay = container.querySelector('#sidebarOverlay');
-  const desktopQuery = window.matchMedia('(min-width: 1024px)');
-
-  if (toggleBtn && sidebar && overlay) {
-    let closeTimer = null;
-
-    const isDesktop = () => desktopQuery.matches;
-    const isOpen = () => document.body.classList.contains('admin-sidebar-open');
-
-    const syncVisibility = () => {
-      const open = isOpen();
-      overlay.classList.toggle('hidden', !open || isDesktop());
-      sidebar.setAttribute('aria-hidden', open ? 'false' : 'true');
+  // Celular: "Más" abre la ventanita con el resto de las opciones
+  const sheet = container.querySelector('.fxa-sheet');
+  const fondo = container.querySelector('.fxa-sheet-bg');
+  const btnMas = container.querySelector('[data-mas]');
+  if (sheet && fondo && btnMas) {
+    const abrir = (si) => {
+      sheet.hidden = !si;
+      fondo.hidden = !si;
+      btnMas.setAttribute('aria-expanded', String(si));
+      if (si) sheet.querySelector('a,button')?.focus();
     };
-
-    const openSidebar = () => {
-      document.body.classList.add('admin-sidebar-open');
-      syncVisibility();
-    };
-
-    const closeSidebar = () => {
-      document.body.classList.remove('admin-sidebar-open');
-      syncVisibility();
-    };
-
-    const toggleSidebar = () => {
-      if (isOpen()) closeSidebar();
-      else openSidebar();
-    };
-
-    const queueClose = () => {
-      if (!isDesktop()) return;
-      if (!isOpen()) return;
-      window.clearTimeout(closeTimer);
-      closeTimer = window.setTimeout(() => closeSidebar(), 180);
-    };
-
-    const cancelClose = () => {
-      window.clearTimeout(closeTimer);
-    };
-
-    const openOnHover = () => {
-      if (!isDesktop()) return;
-      cancelClose();
-      openSidebar();
-    };
-
-    toggleBtn.addEventListener('click', toggleSidebar);
-    overlay.addEventListener('click', closeSidebar);
-    sidebar.addEventListener('mouseenter', openOnHover);
-    sidebar.addEventListener('mouseleave', queueClose);
-
-    // Cerrar el sidebar al navegar mediante enlaces.
-    sidebar.querySelectorAll('a').forEach(link => {
-      link.addEventListener('click', closeSidebar);
-    });
-
-    document.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape') closeSidebar();
-    });
-
-    const syncByViewport = () => {
-      closeSidebar();
-      syncVisibility();
-    };
-
-    if (typeof desktopQuery.addEventListener === 'function') {
-      desktopQuery.addEventListener('change', syncByViewport);
-    } else if (typeof desktopQuery.addListener === 'function') {
-      desktopQuery.addListener(syncByViewport);
-    }
-
-    syncVisibility();
+    btnMas.addEventListener('click', () => abrir(true));
+    container.querySelectorAll('[data-cerrar-mas]').forEach((el) => el.addEventListener('click', () => abrir(false)));
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !sheet.hidden) { abrir(false); btnMas.focus(); } });
+    // Si la página abierta está dentro de "Más", se marca "Más"
+    btnMas.classList.toggle('is-active', Boolean(sheet.querySelector('a.is-active')));
   }
+
+  container.querySelectorAll('[data-salir]').forEach((el) => el.addEventListener('click', async () => {
+    try { await supabase.auth.signOut(); } catch (_e) { /* noop */ }
+    window.location.href = resolvePath('login.html') || './login.html';
+  }));
+
+  pintarPendientesModeracion(container).catch(() => {});
 
   // Asegurar que otros elementos con data-resolve-path en el documento también se actualicen.
   applyResolvedPaths(document);
@@ -202,6 +150,20 @@ async function hydrateSidebarUser(container) {
   };
   nameEl.textContent = displayName;
   roleEl.textContent = displayRole;
+}
+
+// Numerito naranja en Moderación: reclamos de negocios por revisar
+async function pintarPendientesModeracion(container) {
+  const { count, error } = await supabase
+    .from('reclamos_comercio')
+    .select('id', { count: 'exact', head: true })
+    .in('estado', ['en_revision', 'pendiente_revision']);
+  if (error) return;
+  container.querySelectorAll('[data-badge-moderacion]').forEach((el) => {
+    el.textContent = count > 99 ? '99+' : String(count || '');
+    el.hidden = !count;
+    el.setAttribute('aria-label', `${count} por revisar`);
+  });
 }
 
 export { resolvePath };
