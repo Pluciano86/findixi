@@ -1,5 +1,6 @@
 import { supabase } from '../shared/supabaseClient.js';
 import { frequentSearches } from './experienceSearchTags.js';
+import { rotarEjemplos } from './ejemplosRotativos.js';
 
 const form=document.querySelector('#homeExperienceForm');
 const input=document.querySelector('#homeExperienceQuestion');
@@ -26,11 +27,12 @@ function openExperience(text){
   try{sessionStorage.setItem('findixiExperienceDraft',text.slice(0,1000));}catch{}
   window.location.assign('experience.html');
 }
+rotarEjemplos(input);
 form.addEventListener('submit',event=>{event.preventDefault();openExperience(input.value.trim());});
 
 async function personalize(user){
   const current=++revision;
-  title.textContent='¿Pa\' dónde vamos hoy?';
+  title.textContent='¿En qué te puedo ayudar hoy?';
   tags.replaceChildren();
   historyPanel.hidden=true;
   if(!user)return;
@@ -41,7 +43,7 @@ async function personalize(user){
     ]);
     if(current!==revision)return;
     const name=String(profile.data?.nombre||'').trim().split(/\s+/)[0];
-    if(name)title.textContent=name+', ¿pa\' dónde vamos hoy?';
+    if(name)title.textContent=name+', ¿en qué te puedo ayudar hoy?';
     if(memory.error||!memory.data?.consent)return;
     for(const item of frequentSearches(memory.data.messages)){
       const button=document.createElement('button');
@@ -58,7 +60,7 @@ async function personalize(user){
 // Defer database work outside the auth callback; clear previous account data immediately.
 supabase.auth.onAuthStateChange((_event,session)=>{
   revision++;
-  title.textContent='¿Pa\' dónde vamos hoy?';
+  title.textContent='¿En qué te puedo ayudar hoy?';
   tags.replaceChildren();
   historyPanel.hidden=true;
   const scheduled=revision;

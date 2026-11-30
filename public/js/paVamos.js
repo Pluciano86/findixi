@@ -1,7 +1,8 @@
-// "¿Pa' dónde vamos hoy?" — chat UI for the FE v2 engine (/.netlify/functions/fe-chat).
+// "¿En qué te puedo ayudar hoy?" — chat UI for the FE v2 engine (/.netlify/functions/fe-chat).
 // All text from the server is inserted with textContent (never innerHTML).
 import { supabase } from '../shared/supabaseClient.js';
 import { fotoPlaya, PLAYA_PLACEHOLDER, textoSinImagen } from './playaSinImagen.js';
+import { rotarEjemplos } from './ejemplosRotativos.js';
 
 const ENDPOINT = '/.netlify/functions/fe-chat';
 const STORE_KEY = 'findixi-pv-chat';
@@ -200,6 +201,7 @@ async function ask(text) {
 form.addEventListener('submit', (e) => { e.preventDefault(); ask(input.value); });
 input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); } });
 input.addEventListener('input', () => { input.style.height = 'auto'; input.style.height = `${Math.min(input.scrollHeight, 120)}px`; });
+rotarEjemplos(input);
 document.querySelectorAll('#pv-examples button').forEach((b) => { b.onclick = () => ask(b.textContent); });
 $('#pv-reset').onclick = () => { session = null; messages = []; persist(); log.replaceChildren(); intro.hidden = false; lastChips = null; };
 
