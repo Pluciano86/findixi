@@ -128,25 +128,25 @@
         <section class="bg-white rounded-xl shadow-sm border border-gray-100/60">
           <div class="flex flex-wrap justify-between items-center gap-3 px-6 py-5 border-b border-gray-100">
             <div>
-              <h2 class="text-lg font-semibold text-gray-900">Tráfico de Visitas</h2>
-              <p class="text-sm text-gray-500">Visitas agregadas según periodo seleccionado</p>
+              <h2 class="text-lg font-semibold text-gray-900">Visitas a comercios</h2>
+              <p id="trafficNota" class="text-sm text-gray-500">Cargando…</p>
             </div>
             <div class="flex flex-wrap gap-2" id="trafficViewSelector">
               <button type="button" data-view="daily"
                 class="traffic-view-btn px-4 py-2 text-sm font-medium rounded-full border border-[#23b4e9] text-white bg-[#23b4e9] shadow-sm transition duration-150">
-                Diario
+                14 días
               </button>
               <button type="button" data-view="weekly"
                 class="traffic-view-btn px-4 py-2 text-sm font-medium rounded-full border border-[#23b4e9]/60 text-[#23b4e9] bg-white hover:bg-[#23b4e9]/10 transition duration-150">
-                Semanal
+                12 semanas
               </button>
               <button type="button" data-view="monthly"
                 class="traffic-view-btn px-4 py-2 text-sm font-medium rounded-full border border-[#23b4e9]/60 text-[#23b4e9] bg-white hover:bg-[#23b4e9]/10 transition duration-150">
-                Mensual
+                12 meses
               </button>
               <button type="button" data-view="yearly"
                 class="traffic-view-btn px-4 py-2 text-sm font-medium rounded-full border border-[#23b4e9]/60 text-[#23b4e9] bg-white hover:bg-[#23b4e9]/10 transition duration-150">
-                Anual
+                Por año
               </button>
             </div>
           </div>
@@ -334,24 +334,33 @@
       updatedAtTarget.textContent = now.toLocaleString("es-PR", { dateStyle: "medium", timeStyle: "short" });
     }
 
-    const trafficData = {
-      daily: {
-        labels: ["07:00", "09:00", "11:00", "13:00", "15:00", "17:00", "19:00", "21:00"],
-        values: [18, 35, 42, 56, 62, 71, 65, 39],
-      },
-      weekly: {
-        labels: ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"],
-        values: [320, 410, 365, 450, 512, 610, 470],
-      },
-      monthly: {
-        labels: ["Semana 1", "Semana 2", "Semana 3", "Semana 4", "Semana 5"],
-        values: [1380, 1495, 1620, 1705, 1580],
-      },
-      yearly: {
-        labels: ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"],
-        values: [4800, 5200, 6890, 7100, 7650, 8120, 8450, 7990, 7600, 7020, 6685, 6940],
-      },
-    };
+    // Actividad real (vistas de perfiles y menús de comercios), agrupada por día desde la base de datos.
+    // Si todavía no hay datos o la función no existe, se dice así en vez de inventar números.
+    let trafficData = null;
+    const DIAS_CORTOS = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
+    const MESES_CORTOS = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
+    const fmtPR = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Puerto_Rico", year: "numeric", month: "2-digit", day: "2-digit" });
+    const isoMas = (iso, d) => { const x = new Date(`${iso}T12:00:00Z`); x.setUTCDate(x.getUTCDate() + d); return x.toISOString().slice(0, 10); };
+
+    async function cargarActividad() {
+      const { data, error } = await supabase.rpc("fn_admin_actividad_diaria");
+      if (error) throw error;
+      const porDia = new Map((data || []).map((r) => [String(r.dia).slice(0, 10), Number(r.perfiles || 0) + Number(r.menus || 0)]));
+      const hoy = fmtPR.format(new Date());
+      const daily = { labels: [], values: [] };
+      for (let i = 13; i >= 0; i--) { const d = isoMas(hoy, -i); const f = new Date(`${d}T12:00:00Z`); daily.labels.push(`${DIAS_CORTOS[f.getUTCDay()]} ${f.getUTCDate()}`); daily.values.push(porDia.get(d) || 0); }
+      const weekly = { labels: [], values: [] };
+      for (let w = 11; w >= 0; w--) { let s = 0; const fin = isoMas(hoy, -w * 7); for (let k = 0; k < 7; k++) s += porDia.get(isoMas(fin, -k)) || 0; const ini = new Date(`${isoMas(fin, -6)}T12:00:00Z`); weekly.labels.push(`${ini.getUTCDate()} ${MESES_CORTOS[ini.getUTCMonth()]}`); weekly.values.push(s); }
+      const monthly = { labels: [], values: [] };
+      const [yy, mm] = hoy.split("-").map(Number);
+      for (let m = 11; m >= 0; m--) { const dt = new Date(Date.UTC(yy, mm - 1 - m, 1)); const pref = dt.toISOString().slice(0, 7); let s = 0; porDia.forEach((v, d) => { if (d.startsWith(pref)) s += v; }); monthly.labels.push(`${MESES_CORTOS[dt.getUTCMonth()]} ${String(dt.getUTCFullYear()).slice(2)}`); monthly.values.push(s); }
+      const yearly = { labels: [], values: [] };
+      for (let a = yy - 1; a <= yy; a++) { let s = 0; porDia.forEach((v, d) => { if (d.startsWith(String(a))) s += v; }); yearly.labels.push(String(a)); yearly.values.push(s); }
+      trafficData = { daily, weekly, monthly, yearly };
+      const total = monthly.values.reduce((a, b) => a + b, 0);
+      const nota = document.getElementById("trafficNota");
+      if (nota) nota.textContent = total ? "Vistas a perfiles y menús de comercios (datos reales)." : "Todavía no hay visitas registradas.";
+    }
 
     const chartColors = {
       gradientStart: "#23b4e9",
@@ -519,6 +528,7 @@
     }
 
     function renderTrafficChart(view) {
+      if (!trafficData) return;
       const ctx = document.getElementById("trafficChart").getContext("2d");
       const { labels, values } = trafficData[view];
       const gradientFill = buildTrafficGradient(ctx);
@@ -560,7 +570,8 @@
               grid: { display: false },
             },
             y: {
-              ticks: { color: "#6B7280", font: { family: "Kanit" }, beginAtZero: false },
+              beginAtZero: true,
+              ticks: { color: "#6B7280", font: { family: "Kanit" }, precision: 0 },
               grid: { color: "#E5E7EB" },
             },
           },
@@ -1349,12 +1360,24 @@ console.log("📅 range:", range);
       });
     });
 
+    // Supabase devuelve máximo 1000 filas por consulta: se pide por páginas para contar todo.
+    async function leerTodo(consulta) {
+      const filas = [];
+      for (let desde = 0; ; desde += 1000) {
+        const { data, error } = await consulta().range(desde, desde + 999);
+        if (error) return { data: null, error };
+        filas.push(...(data || []));
+        if (!data || data.length < 1000) break;
+      }
+      return { data: filas, error: null };
+    }
+
     async function initializeCommerceCard() {
       try {
         const [categoryMap, subcategoryMap, commerceResponse] = await Promise.all([
           getCategoryMap(),
           getSubcategoryMap(),
-          supabase
+          leerTodo(() => supabase
             .from("Comercios")
             .select(
               `
@@ -1381,7 +1404,7 @@ console.log("📅 range:", range);
   )
 )
             `
-            ),
+            ).order("id")),
         ]);
 
         const { data: commerceData, error: commerceError } = commerceResponse;
@@ -1436,9 +1459,9 @@ console.log("📅 range:", range);
 
     async function initializeUsersCard() {
       try {
-        const { data: usersData, error: usersError } = await supabase
+        const { data: usersData, error: usersError } = await leerTodo(() => supabase
           .from("usuarios")
-          .select("id, creado_en, municipio, fechaNacimiento");
+          .select("id, creado_en, municipio, fechaNacimiento").order("id"));
 
         if (usersError) {
           throw usersError;
@@ -1492,11 +1515,22 @@ console.log("📅 range:", range);
       }
     }
 
-    window.addEventListener("load", () => {
-      setActiveTrafficView("daily");
+    // Arranca aunque la página ya haya terminado de cargar (antes se quedaba en "--").
+    async function iniciarDashboard() {
       initializeCommerceCard();
       initializeUsersCard();
-    });
+      try {
+        await cargarActividad();
+        setActiveTrafficView("daily");
+      } catch (err) {
+        console.warn("Actividad no disponible:", err);
+        const nota = document.getElementById("trafficNota");
+        if (nota) nota.textContent = "La gráfica de visitas todavía no está conectada a la base de datos.";
+        document.getElementById("trafficChart")?.classList.add("hidden");
+      }
+    }
+    if (document.readyState === "complete") iniciarDashboard();
+    else window.addEventListener("load", iniciarDashboard, { once: true });
   </script>
   <script type="module" src="./js/dashboardAtencion.js"></script>
 </body>
