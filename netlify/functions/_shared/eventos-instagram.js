@@ -22,6 +22,24 @@ export function hoyPR(now = new Date()) {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Puerto_Rico' }).format(now);
 }
 
+// ---------- acceso a Meta ----------
+// En Netlify está el acceso del usuario (vence a los 60 días). Con él se saca una sola vez
+// el acceso de la página Findixi, que no vence, y se guarda en config_privada (solo servidor).
+const CLAVE_TOKEN = 'meta_ig_page_token';
+export async function accesoMeta(db, { tokenEnv, igUserId = IG_USER_POR_DEFECTO, fetchImpl = fetch, renovar = false }) {
+  if (!renovar) {
+    const { data } = await db.from('config_privada').select('valor').eq('clave', CLAVE_TOKEN).maybeSingle();
+    if (data?.valor) return data.valor;
+  }
+  const url = `${GRAPH}/me/accounts?fields=id,access_token,instagram_business_account&limit=100&access_token=${encodeURIComponent(tokenEnv)}`;
+  const r = await fetchImpl(url, { signal: AbortSignal.timeout(6000) });
+  const j = await r.json().catch(() => ({}));
+  const pagina = (j.data || []).find((p) => p.instagram_business_account?.id === igUserId);
+  if (!pagina?.access_token) return tokenEnv; // si no se puede, se usa el del usuario tal cual
+  await db.from('config_privada').upsert({ clave: CLAVE_TOKEN, valor: pagina.access_token, actualizado: new Date().toISOString() });
+  return pagina.access_token;
+}
+
 // ---------- Instagram ----------
 export async function postsDeCuenta(usuario, { token, igUserId = IG_USER_POR_DEFECTO, fetchImpl = fetch, timeoutMs = 8000 }) {
   const campos = `business_discovery.username(${usuario}){username,name,media_count,media.limit(${POSTS_POR_CUENTA}){id,caption,media_type,media_url,thumbnail_url,permalink,timestamp,children{media_type,media_url}}}`;
@@ -160,6 +178,8 @@ export async function revisarCuentas(db, { token, apiKey, model, igUserId, soloF
   const hoy = hoyPR(new Date(now));
   const limite = new Date(now - DIAS_ATRAS * 864e5).toISOString();
 
+  let tokenUsado = await accesoMeta(db, { tokenEnv: token, igUserId, fetchImpl }).catch(() => token);
+  let renovado = false;
   let q = db.from('fuentes_eventos').select('*').eq('activo', true).order('ultima_revision', { ascending: true, nullsFirst: true });
   if (soloFuenteId) q = db.from('fuentes_eventos').select('*').eq('id', soloFuenteId);
   const [{ data: fuentes }, { data: municipios }] = await Promise.all([q, db.from('Municipios').select('id,nombre')]);
@@ -170,7 +190,15 @@ export async function revisarCuentas(db, { token, apiKey, model, igUserId, soloF
     resumen.cuentas++;
     let lista;
     try {
-      lista = await postsDeCuenta(f.usuario, { token, igUserId, fetchImpl, timeoutMs: Math.min(8000, restante() - 3000) });
+      try {
+        lista = await postsDeCuenta(f.usuario, { token: tokenUsado, igUserId, fetchImpl, timeoutMs: Math.min(8000, restante() - 3000) });
+      } catch (e) {
+        // El acceso guardado dejó de servir: se saca otro con el de Netlify y se intenta una vez más
+        if (renovado || !/venció|renovar/.test(e.message)) throw e;
+        renovado = true;
+        tokenUsado = await accesoMeta(db, { tokenEnv: token, igUserId, fetchImpl, renovar: true });
+        lista = await postsDeCuenta(f.usuario, { token: tokenUsado, igUserId, fetchImpl, timeoutMs: Math.min(8000, restante() - 3000) });
+      }
       await db.from('fuentes_eventos').update({ nombre: f.nombre || lista.nombre, total_posts: lista.total, ultimo_error: null }).eq('id', f.id);
     } catch (e) {
       resumen.errores.push(`@${f.usuario}: ${e.message}`);
