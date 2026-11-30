@@ -10,7 +10,7 @@ const ORIGENES = new Set([
   'http://localhost:8888', 'http://127.0.0.1:8888', 'http://localhost:5500', 'http://127.0.0.1:5500',
 ]);
 const ROLES = new Set(['admin', 'owner', 'superadmin', 'app_admin', 'app_owner', 'app_superadmin']);
-const MAX_PASOS = 6;
+const MAX_PASOS = 8;
 
 const cors = (origin: string | null) => ({
   'Access-Control-Allow-Origin': origin && ORIGENES.has(origin) ? origin : 'https://administ.findixi.com',
@@ -106,6 +106,7 @@ function etiqueta(name: string) {
     buscar_comercios: 'Buscando comercios…', ver_comercio: 'Revisando el comercio…',
     proponer_cambio_comercio: 'Preparando el cambio…', proponer_horario: 'Preparando el horario…',
     proponer_horario_especial: 'Preparando el horario especial…', proponer_quitar_horario_especial: 'Preparando…', proponer_plan: 'Preparando el plan…',
+    resumen_admin: 'Revisando qué necesita atención…', buscar_registros: 'Buscando…', ver_registro: 'Revisando…', proponer_cambios: 'Preparando el cambio…',
   } as Record<string, string>)[name] || 'Trabajando…';
 }
 

@@ -8,6 +8,15 @@ if (!window.__asistenteAdmin) {
 
   const CAMPOS = new Set(['nombre', 'nombreSucursal', 'telefono', 'whatsapp', 'descripcion', 'direccion', 'facebook', 'instagram', 'tiktok', 'webpage',
     'activo', 'estado_listing', 'habilitado_por_admin', 'permite_perfil', 'aparece_en_cercanos', 'permite_menu', 'permite_especiales', 'permite_ordenes']);
+  // Otras secciones: tabla y campos que se pueden cambiar (misma lista que el servidor; se revisa otra vez aquí).
+  const SECCIONES = {
+    banner: ['banners', ['activo', 'titulo', 'descripcion', 'fechaInicio', 'fechaFin', 'urlExterna']],
+    evento: ['eventos', ['activo', 'nombre', 'descripcion', 'costo', 'gratis', 'enlaceboletos']],
+    lugar: ['LugaresTuristicos', ['activo', 'visible_publico', 'cerradoTemporalmente', 'nombre', 'descripcion', 'telefono', 'web', 'facebook', 'instagram', 'gratis']],
+    playa: ['playas', ['activo', 'experience_engine_enabled', 'nombre', 'descripcion', 'consejo_local']],
+    categoria: ['Categorias', ['activa']],
+    plan: ['planes', ['activo', 'disponibilidad']],
+  };
   const hora = (v) => v === null || /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
   const fecha = (v) => /^\d{4}-\d{2}-\d{2}$/.test(v || '');
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -16,6 +25,11 @@ if (!window.__asistenteAdmin) {
     if (base) return `${base}/.netlify/functions/admin-asistente`;
     if (['localhost', '127.0.0.1'].includes(location.hostname)) return 'http://localhost:8888/.netlify/functions/admin-asistente';
     return 'https://test.findixi.com/.netlify/functions/admin-asistente';
+  };
+  const registroActual = () => {
+    const id = Number(new URLSearchParams(location.search).get('id'));
+    const m = location.pathname.match(/\/(lugar|playa|evento)(\.html)?$/i);
+    return m && id > 0 ? { tipo: m[1].toLowerCase(), id } : null;
   };
   const comercioActual = () => {
     const id = Number(new URLSearchParams(location.search).get('id'));
@@ -93,11 +107,11 @@ if (!window.__asistenteAdmin) {
   }
   function bienvenida() {
     const id = comercioActual();
-    burbuja('asi-a', `¡Hola! Puedo buscar comercios, revisar datos y preparar cambios (datos, horarios, feriados, permisos, plan). Nada se cambia hasta que tú lo apruebes.\nTambién puedo leer fotos de horarios o letreros.`);
+    burbuja('asi-a', `¡Hola! Puedo revisar y preparar cambios en comercios (datos, horarios, feriados, permisos, plan) y en banners, eventos, lugares, playas, categorías y paquetes (apagar, encender, editar). Nada se cambia hasta que tú lo apruebes.\nTambién puedo leer fotos de horarios o letreros.`);
     const s = document.createElement('div'); s.className = 'asi-sug';
     const ideas = id
       ? ['¿Qué le falta a este comercio?', 'Ciérralo el 25 de diciembre por Navidad', 'Habilítalo y enciende el menú']
-      : ['¿Qué comercios de Ponce no tienen horario?', '¿Cuáles menús web tienen error?', 'Cierra el 25 de diciembre a Bahías'];
+      : ['¿Qué necesita atención hoy?', 'Apaga los banners vencidos', '¿Qué eventos hay esta semana?'];
     ideas.forEach((t) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.onclick = () => { $('asiTexto').value = t; enviar(); }; s.appendChild(b); });
     $('asiMsgs').appendChild(s);
   }
@@ -145,7 +159,9 @@ if (!window.__asistenteAdmin) {
     $('asiTexto').value = ''; $('asiTexto').style.height = 'auto';
     burbuja('asi-u', texto || '(foto)', imgs);
     const id = comercioActual();
-    const mensaje = (id ? `(Contexto: estoy viendo el comercio ID ${id}.)\n` : '') + (texto || 'Lee la(s) foto(s).');
+    const otro = registroActual();
+    const ctx = id ? `(Contexto: estoy viendo el comercio ID ${id}.)\n` : otro ? `(Contexto: estoy viendo ${otro.tipo} ID ${otro.id}.)\n` : '';
+    const mensaje = ctx + (texto || 'Lee la(s) foto(s).');
     ocupado = true; $('asiEnviar').disabled = true;
     const estado = document.createElement('div'); estado.className = 'asi-est'; estado.textContent = 'Pensando…'; $('asiMsgs').appendChild(estado);
     let resp = null, acumulado = '';
@@ -202,7 +218,7 @@ if (!window.__asistenteAdmin) {
       const r = await aplicar(p);
       await registrar(pedido, p, r.ok ? 'aplicada' : 'error', r.detalle);
       res.className = `asi-res ${r.ok ? 'bien' : 'mal'}`;
-      res.innerHTML = r.ok ? `✓ Aplicado. ${comercioActual() ? '<a href="javascript:location.reload()">Recargar para verlo</a>' : ''}` : `No se pudo: ${esc(r.detalle)}`;
+      res.innerHTML = r.ok ? `✓ Aplicado. <a href="javascript:location.reload()">Recargar para verlo</a>` : `No se pudo: ${esc(r.detalle)}`;
       if (!r.ok) ok.disabled = no.disabled = false;
     };
     no.onclick = async () => { ok.disabled = no.disabled = true; res.textContent = 'Descartado.'; await registrar(pedido, p, 'descartada'); };
@@ -244,6 +260,16 @@ if (!window.__asistenteAdmin) {
         } else if (o.op === 'plan') {
           const { error } = await supabase.rpc('fn_admin_actualizar_plan_comercio', { p_id_comercio: Number(o.id), p_plan_id: Number(o.plan_id), p_plan_nivel: Number(o.nivel || 0), p_plan_nombre: String(o.nombre || '') });
           if (error) throw error;
+        } else if (o.op === 'update_registros') {
+          const sec = SECCIONES[o.tipo];
+          if (!sec) throw new Error('sección no permitida');
+          const [tabla, campos] = sec;
+          const valores = Object.fromEntries(Object.entries(o.valores || {}).filter(([k]) => campos.includes(k)));
+          const ids = [...new Set((o.ids || []).map(Number).filter((x) => Number.isFinite(x) && x > 0))];
+          if (!Object.keys(valores).length || !ids.length || ids.length > 200) throw new Error('nada que cambiar');
+          const { data: hechosIds, error } = await supabase.from(tabla).update(valores).in('id', ids).select('id');
+          if (error) throw error;
+          if ((hechosIds || []).length < ids.length) throw new Error(`solo se cambiaron ${(hechosIds || []).length} de ${ids.length} (revisa permisos)`);
         } else {
           throw new Error(`operación no permitida: ${o.op}`);
         }

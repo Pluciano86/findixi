@@ -21,6 +21,35 @@ export const CAMPOS_EDITABLES = {
 };
 const COLS = 'id,nombre,nombreSucursal,municipio,telefono,whatsapp,descripcion,direccion,facebook,instagram,tiktok,webpage,latitud,longitud,logo,portada,activo,estado_listing,estado_propiedad,habilitado_por_admin,plan_id,plan_nivel,plan_nombre,permite_perfil,aparece_en_cercanos,permite_menu,permite_especiales,permite_ordenes,tiendaFisica,tiendaOnline';
 
+
+// ---------- Otras secciones del admin (banners, eventos, lugares, playas, categorías, paquetes) ----------
+// Mismo modelo: el asistente consulta y PROPONE; el admin aprueba y su navegador aplica el cambio.
+// Solo estos campos se pueden cambiar (el navegador vuelve a revisar la misma lista antes de aplicar).
+export const SECCIONES = {
+  banner: { tabla: 'banners', nombre: 'titulo', etiqueta: 'banner', campos: {
+    activo: 'bool', titulo: 'texto', descripcion: 'texto', fechaInicio: 'fecha', fechaFin: 'fecha', urlExterna: 'url' } },
+  evento: { tabla: 'eventos', nombre: 'nombre', etiqueta: 'evento', campos: {
+    activo: 'bool', nombre: 'texto', descripcion: 'texto', costo: 'texto', gratis: 'bool', enlaceboletos: 'url' } },
+  lugar: { tabla: 'LugaresTuristicos', nombre: 'nombre', etiqueta: 'lugar', campos: {
+    activo: 'bool', visible_publico: 'bool', cerradoTemporalmente: 'bool', nombre: 'texto', descripcion: 'texto',
+    telefono: 'texto', web: 'url', facebook: 'url', instagram: 'url', gratis: 'bool' } },
+  playa: { tabla: 'playas', nombre: 'nombre', etiqueta: 'playa', campos: {
+    activo: 'bool', experience_engine_enabled: 'bool', nombre: 'texto', descripcion: 'texto', consejo_local: 'texto' } },
+  categoria: { tabla: 'Categorias', nombre: 'nombre', etiqueta: 'categoría', campos: { activa: 'bool' } },
+  plan: { tabla: 'planes', nombre: 'nombre', etiqueta: 'paquete', campos: { activo: 'bool', disponibilidad: 'disponibilidad' } },
+};
+const TIPOS_LECTURA = [...Object.keys(SECCIONES), 'usuario'];
+const FILTROS_SECCION = {
+  banner: ['activos', 'inactivos', 'vencidos', 'vigentes'],
+  evento: ['proximos', 'esta_semana', 'pasados', 'sin_fecha', 'sin_imagen', 'inactivos'],
+  lugar: ['publicados', 'escondidos', 'sin_foto', 'sin_verificar', 'cerrados', 'inactivos'],
+  playa: ['activas', 'sin_foto', 'sin_revisar', 'en_fe', 'inactivas'],
+  categoria: ['activas', 'apagadas'],
+  plan: ['activos', 'inactivos'],
+  usuario: ['admins', 'con_comercio'],
+};
+const TODOS_FILTROS = [...new Set(Object.values(FILTROS_SECCION).flat())];
+
 export const TOOL_DEFINITIONS = [
   fn('buscar_comercios', 'Busca comercios por nombre y/o municipio, o con un filtro de calidad (ej. los que no tienen horario). Devuelve el total y una lista corta.', {
     texto: nullable('string', { description: 'Parte del nombre, ej. "sazón". null para no filtrar por nombre.' }),
@@ -63,6 +92,26 @@ export const TOOL_DEFINITIONS = [
     id: { type: 'integer' },
     plan: { type: 'string', description: 'Nombre del plan, ej. "Findixi Regular".' },
   }),
+  fn('resumen_admin', 'Cuenta lo que necesita atención en el admin hoy (lo mismo que el Dashboard): banners vencidos activos, eventos de la semana, eventos sin fecha, playas sin foto o sin revisar, lugares sin foto o sin verificar, solicitudes pendientes.', {}),
+  fn('buscar_registros', 'Busca banners, eventos, lugares, playas, categorías, paquetes (planes) o usuarios por texto y/o filtro. Devuelve el total y una lista corta con ID. Para comercios usa buscar_comercios.', {
+    tipo: { type: 'string', enum: TIPOS_LECTURA },
+    texto: nullable('string', { description: 'Parte del nombre/título. null para no filtrar.' }),
+    municipio: nullable('string', { description: 'Pueblo exacto (solo lugares, playas y eventos). null si no aplica.' }),
+    filtro: nullable('string', { enum: [...TODOS_FILTROS, null], description: 'banner: activos|inactivos|vencidos|vigentes. evento: proximos|esta_semana|pasados|sin_fecha|sin_imagen|inactivos. lugar: publicados|escondidos|sin_foto|sin_verificar|cerrados|inactivos. playa: activas|sin_foto|sin_revisar|en_fe|inactivas. categoria: activas|apagadas. plan: activos|inactivos. usuario: admins|con_comercio.' }),
+    limite: { type: 'integer', description: 'Cuántos listar (1–50).' },
+  }),
+  fn('ver_registro', 'Trae los datos de UN banner, evento (con sus fechas y lugares), lugar, playa, categoría o paquete.', {
+    tipo: { type: 'string', enum: Object.keys(SECCIONES) },
+    id: { type: 'integer' },
+  }),
+  fn('proponer_cambios', 'Prepara cambios en uno o varios (máx. 200) banners, eventos, lugares, playas, categorías o paquetes, para que el admin los apruebe. No cambia nada por sí sola. Para "quitar" algo se apaga (activo=false; en categorías activa=false); nunca se borra.', {
+    tipo: { type: 'string', enum: Object.keys(SECCIONES) },
+    ids: { type: 'array', items: { type: 'integer' } },
+    cambios: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['campo', 'valor'], properties: {
+      campo: { type: 'string', enum: [...new Set(Object.values(SECCIONES).flatMap((x) => Object.keys(x.campos)))] },
+      valor: nullable('string', { description: 'Nuevo valor. Sí/no: "true" o "false". Fechas: YYYY-MM-DD. disponibilidad: disponible|proximamente|no_disponible. null para vaciar un texto.' }),
+    } } },
+  }),
 ];
 
 const hora = (t) => (t ? String(t).slice(0, 5) : null);
@@ -91,6 +140,22 @@ export function createToolbox({ db }) {
     return data;
   };
   const nombreDe = (c) => c.nombre + (c.nombreSucursal ? ` (${c.nombreSucursal})` : '');
+  const norm = (v) => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const fotoOk = (v) => { const t = String(v || '').trim(); return !!t && !t.endsWith('/'); };
+  async function eventosConFechas() {
+    const hoy = hoyPR();
+    const [r, m] = await Promise.all([
+      db.from('eventos').select('id,nombre,activo,imagen,eventos_municipios(municipio_id,eventoFechas(fecha))'),
+      db.from('Municipios').select('id,nombre'),
+    ]);
+    if (r.error) throw new Error('base_de_datos');
+    const mun = new Map((m.data || []).map((x) => [x.id, x.nombre]));
+    return (r.data || []).map((e) => {
+      const fechas = (e.eventos_municipios || []).flatMap((s) => (s.eventoFechas || []).map((f) => f.fecha)).sort();
+      return { id: e.id, nombre: e.nombre, activo: e.activo, imagen: e.imagen, fechas, proxima: fechas.find((f) => f >= hoy) || null,
+        municipios: [...new Set((e.eventos_municipios || []).map((s) => mun.get(s.municipio_id)).filter(Boolean))] };
+    });
+  }
 
   const run = {
     async buscar_comercios({ texto, municipio, filtro, limite }) {
@@ -245,6 +310,175 @@ export function createToolbox({ db }) {
         ops: [{ op: 'plan', id, plan_id: p.id, nivel: Number(p.nivel ?? 0), nombre: p.nombre }] });
       return { propuesta: pid, nota: 'Preparado. El admin debe aprobarlo. Al aplicarse, los permisos pasan a ser los del plan.' };
     },
+
+    // ---------- otras secciones ----------
+    async resumen_admin() {
+      const hoy = hoyPR();
+      const en7 = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Puerto_Rico' }).format(new Date(Date.now() + 7 * 86400000));
+      const contar = async (q) => { const { count, error } = await q; return error ? null : count ?? 0; };
+      const [sol, disp, bv, lf, lv, ev, pl, port] = await Promise.all([
+        contar(db.from('solicitudes_cambio_comercio').select('id', { count: 'exact', head: true }).eq('estado', 'pendiente')),
+        contar(db.from('disputas_comercio').select('id', { count: 'exact', head: true }).eq('estado', 'pendiente')),
+        contar(db.from('banners').select('id', { count: 'exact', head: true }).eq('activo', true).lt('fechaFin', hoy)),
+        contar(db.from('LugaresTuristicos').select('id', { count: 'exact', head: true }).not('activo', 'is', false).or('imagen.is.null,imagen.eq.,imagen.like.*/')),
+        contar(db.from('LugaresTuristicos').select('id', { count: 'exact', head: true }).not('activo', 'is', false).or('verification_status.is.null,verification_status.not.like.verificado*')),
+        eventosConFechas(),
+        db.from('playas').select('id,imagen,activo,verificado_en'),
+        db.from('imagenesPlayas').select('idPlaya,imagen').eq('portada', true),
+      ]);
+      const act = ev.filter((e) => e.activo !== false);
+      const porId = new Map((port.data || []).map((x) => [Number(x.idPlaya), x.imagen]));
+      const playasAct = (pl.data || []).filter((p) => p.activo !== false);
+      return {
+        hoy,
+        solicitudes_y_disputas_pendientes: (sol || 0) + (disp || 0),
+        banners_vencidos_activos: bv,
+        eventos_esta_semana: act.filter((e) => e.proxima && e.proxima <= en7).length,
+        eventos_sin_fecha: act.filter((e) => !e.fechas.length).length,
+        playas_sin_foto: playasAct.filter((p) => !(fotoOk(porId.get(Number(p.id))) || fotoOk(p.imagen))).length,
+        playas_sin_revisar: playasAct.filter((p) => !p.verificado_en).length,
+        lugares_sin_foto: lf,
+        lugares_sin_verificar: lv,
+      };
+    },
+
+    async buscar_registros({ tipo, texto, municipio, filtro, limite }) {
+      const lim = Math.max(1, Math.min(50, Number(limite) || 15));
+      const hoy = hoyPR();
+      const q = String(texto || '').trim();
+      if (filtro && !(FILTROS_SECCION[tipo] || []).includes(filtro)) return { error: `Filtro no válido para ${tipo}. Opciones: ${(FILTROS_SECCION[tipo] || []).join(', ')}` };
+      let filas = [];
+      if (tipo === 'banner') {
+        let b = db.from('banners').select('id,titulo,tipo,activo,fechaInicio,fechaFin,idArea,idMunicipio,idComercio,urlExterna').order('id', { ascending: false });
+        if (q) b = b.ilike('titulo', `%${q}%`);
+        const { data, error } = await b; if (error) throw new Error('base_de_datos');
+        filas = (data || []).map((x) => ({ id: x.id, nombre: x.titulo, activo: x.activo, donde: x.tipo, desde: x.fechaInicio, hasta: x.fechaFin, vencido: !!(x.fechaFin && String(x.fechaFin).slice(0, 10) < hoy) }));
+        if (filtro === 'activos') filas = filas.filter((x) => x.activo);
+        if (filtro === 'inactivos') filas = filas.filter((x) => !x.activo);
+        if (filtro === 'vencidos') filas = filas.filter((x) => x.activo && x.vencido);
+        if (filtro === 'vigentes') filas = filas.filter((x) => x.activo && !x.vencido);
+      } else if (tipo === 'evento') {
+        const en7 = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Puerto_Rico' }).format(new Date(Date.now() + 7 * 86400000));
+        let evs = await eventosConFechas();
+        if (q) evs = evs.filter((e) => norm(e.nombre).includes(norm(q)));
+        if (municipio) evs = evs.filter((e) => e.municipios.some((m) => norm(m) === norm(municipio)));
+        const act = (e) => e.activo !== false;
+        if (filtro === 'proximos') evs = evs.filter((e) => act(e) && e.proxima);
+        if (filtro === 'esta_semana') evs = evs.filter((e) => act(e) && e.proxima && e.proxima <= en7);
+        if (filtro === 'pasados') evs = evs.filter((e) => e.fechas.length && !e.proxima);
+        if (filtro === 'sin_fecha') evs = evs.filter((e) => act(e) && !e.fechas.length);
+        if (filtro === 'sin_imagen') evs = evs.filter((e) => act(e) && !e.imagen);
+        if (filtro === 'inactivos') evs = evs.filter((e) => !act(e));
+        evs.sort((a, b) => (a.proxima || '9999').localeCompare(b.proxima || '9999'));
+        filas = evs.map((e) => ({ id: e.id, nombre: e.nombre, activo: e.activo !== false, proxima_fecha: e.proxima, total_fechas: e.fechas.length, pueblos: e.municipios.slice(0, 4) }));
+      } else if (tipo === 'lugar') {
+        const base = () => {
+          let b = db.from('LugaresTuristicos').select('id,nombre,municipio,activo,visible_publico,verification_status,cerradoTemporalmente,imagen,categoria_principal').order('id');
+          if (q) b = b.ilike('nombre', `%${q}%`);
+          if (municipio) b = b.ilike('municipio', municipio);
+          return b;
+        };
+        let ls = await leerTodos(base);
+        const act = (l) => l.activo !== false;
+        if (filtro === 'publicados') ls = ls.filter((l) => act(l) && l.visible_publico);
+        if (filtro === 'escondidos') ls = ls.filter((l) => act(l) && !l.visible_publico);
+        if (filtro === 'sin_foto') ls = ls.filter((l) => act(l) && !fotoOk(l.imagen));
+        if (filtro === 'sin_verificar') ls = ls.filter((l) => act(l) && !String(l.verification_status || '').startsWith('verificado'));
+        if (filtro === 'cerrados') ls = ls.filter((l) => act(l) && l.cerradoTemporalmente);
+        if (filtro === 'inactivos') ls = ls.filter((l) => !act(l));
+        filas = ls.map((l) => ({ id: l.id, nombre: l.nombre, municipio: l.municipio, categoria: l.categoria_principal, activo: act(l), publicado: !!l.visible_publico, verificacion: l.verification_status }));
+      } else if (tipo === 'playa') {
+        let b = db.from('playas').select('id,nombre,municipio,costa,activo,imagen,verificado_en,experience_engine_enabled').order('nombre');
+        if (q) b = b.ilike('nombre', `%${q}%`);
+        if (municipio) b = b.ilike('municipio', municipio);
+        const [{ data, error }, port] = await Promise.all([b, db.from('imagenesPlayas').select('idPlaya,imagen').eq('portada', true)]);
+        if (error) throw new Error('base_de_datos');
+        const porId = new Map((port.data || []).map((x) => [Number(x.idPlaya), x.imagen]));
+        let ps = (data || []).map((p) => ({ ...p, foto: !!(fotoOk(porId.get(Number(p.id))) || fotoOk(p.imagen)) }));
+        const act = (p) => p.activo !== false;
+        if (filtro === 'activas') ps = ps.filter(act);
+        if (filtro === 'sin_foto') ps = ps.filter((p) => act(p) && !p.foto);
+        if (filtro === 'sin_revisar') ps = ps.filter((p) => act(p) && !p.verificado_en);
+        if (filtro === 'en_fe') ps = ps.filter((p) => act(p) && p.experience_engine_enabled);
+        if (filtro === 'inactivas') ps = ps.filter((p) => !act(p));
+        filas = ps.map((p) => ({ id: p.id, nombre: p.nombre, municipio: p.municipio, costa: p.costa, activo: act(p), foto: p.foto, revisada: p.verificado_en }));
+      } else if (tipo === 'categoria') {
+        const { data, error } = await db.from('Categorias').select('id,nombre,tipo_perfil,orden,activa').order('orden');
+        if (error) throw new Error('base_de_datos');
+        filas = (data || []).filter((c) => !q || norm(c.nombre).includes(norm(q))).map((c) => ({ id: c.id, nombre: c.nombre, tipo: c.tipo_perfil, orden: c.orden, activa: c.activa !== false }));
+        if (filtro === 'activas') filas = filas.filter((c) => c.activa);
+        if (filtro === 'apagadas') filas = filas.filter((c) => !c.activa);
+      } else if (tipo === 'plan') {
+        const { data, error } = await db.from('planes').select('id,nombre,nivel,precio,activo,disponibilidad,oferta_activa,precio_oferta,oferta_hasta').order('orden');
+        if (error) throw new Error('base_de_datos');
+        filas = (data || []).filter((p) => !q || norm(p.nombre).includes(norm(q)));
+        if (filtro === 'activos') filas = filas.filter((p) => p.activo !== false);
+        if (filtro === 'inactivos') filas = filas.filter((p) => p.activo === false);
+      } else if (tipo === 'usuario') {
+        // Solo consulta: el asistente no cambia usuarios.
+        const { data, error } = await db.from('usuarios').select('id,nombre,apellido,email,rol_app,creado_en,Municipios(nombre),UsuarioComercios(rol)').order('creado_en', { ascending: false });
+        if (error) throw new Error('base_de_datos');
+        filas = (data || []).map((u) => ({ id: u.id, nombre: `${u.nombre || ''} ${u.apellido || ''}`.trim() || 'Sin nombre', email: u.email, pueblo: u.Municipios?.nombre || null, rol_app: u.rol_app || null, comercios: (u.UsuarioComercios || []).length, desde: String(u.creado_en || '').slice(0, 10) }))
+          .filter((u) => !q || norm(`${u.nombre} ${u.email}`).includes(norm(q)));
+        if (filtro === 'admins') filas = filas.filter((u) => u.rol_app);
+        if (filtro === 'con_comercio') filas = filas.filter((u) => u.comercios > 0);
+      } else return { error: 'tipo_desconocido' };
+      return { total: filas.length, registros: filas.slice(0, lim), nota: filas.length > lim ? `Hay ${filas.length}; muestro ${lim}.` : undefined, ids_todos: filas.length <= 200 ? filas.map((f) => f.id) : undefined };
+    },
+
+    async ver_registro({ tipo, id }) {
+      const sec = SECCIONES[tipo];
+      if (!sec) return { error: 'tipo_desconocido' };
+      const { data } = await db.from(sec.tabla).select('*').eq('id', id).maybeSingle();
+      if (!data) return { error: 'no_encontrado' };
+      const out = Object.fromEntries(Object.entries(data).map(([k, v]) => [k, recortar(v, 400)]));
+      if (tipo === 'evento') {
+        const { data: sedes } = await db.from('eventos_municipios').select('lugar,direccion,Municipios(nombre),eventoFechas(fecha,horainicio)').eq('event_id', id);
+        out.sedes = (sedes || []).map((s) => ({ pueblo: s.Municipios?.nombre, lugar: s.lugar, fechas: (s.eventoFechas || []).map((f) => `${f.fecha} ${hora(f.horainicio) || ''}`.trim()).sort() }));
+      }
+      out.campos_que_puedo_proponer = Object.keys(sec.campos);
+      return out;
+    },
+
+    async proponer_cambios({ tipo, ids, cambios }) {
+      const sec = SECCIONES[tipo];
+      if (!sec) return { error: 'tipo_desconocido' };
+      const lista = [...new Set((ids || []).map(Number).filter((x) => Number.isFinite(x) && x > 0))];
+      if (!lista.length) return { error: 'no_hay_ids' };
+      if (lista.length > 200) return { error: 'Máximo 200 a la vez.' };
+      const valores = {}, errores = [];
+      for (const { campo, valor } of cambios || []) {
+        const t = sec.campos[campo];
+        if (!t) { errores.push(`${campo}: no se puede cambiar en ${sec.etiqueta}`); continue; }
+        let v = valor === null ? null : String(valor).trim();
+        if (t === 'bool') { if (!['true', 'false'].includes(v)) { errores.push(`${campo}: true o false`); continue; } v = v === 'true'; }
+        if (t === 'fecha' && v !== null && !fechaValida(v)) { errores.push(`${campo}: fecha YYYY-MM-DD`); continue; }
+        if (t === 'url' && v && !/^https?:\/\//i.test(v)) v = `https://${v}`;
+        if (t === 'disponibilidad' && !['disponible', 'proximamente', 'no_disponible'].includes(v)) { errores.push(`${campo}: disponible, proximamente o no_disponible`); continue; }
+        if (campo === sec.nombre && !v) { errores.push(`${campo}: no puede quedar vacío`); continue; }
+        valores[campo] = v;
+      }
+      if (!Object.keys(valores).length) return { error: errores.join('; ') || 'no_hay_cambios' };
+      if (Object.keys(valores).length > 1 && lista.length > 1 && Object.keys(valores).some((k) => sec.campos[k] === 'texto' || sec.campos[k] === 'url'))
+        return { error: 'Para cambiar textos, hazlo de uno en uno. En grupo solo se cambian interruptores, fechas o disponibilidad.' };
+      const cols = ['id', sec.nombre, ...Object.keys(valores)].filter((v, i, a) => a.indexOf(v) === i).join(',');
+      const { data: regs, error } = await db.from(sec.tabla).select(cols).in('id', lista);
+      if (error) throw new Error('base_de_datos');
+      if (!regs?.length) return { error: 'no_encontrado' };
+      const ver = (x) => (typeof x === 'boolean' ? (x ? 'Sí' : 'No') : recortar(x ?? null, 120));
+      const conCambio = regs.filter((r) => Object.entries(valores).some(([k, v]) => String(r[k] ?? '') !== String(v ?? '')));
+      if (!conCambio.length) return { error: 'Ya están así; no hay nada que cambiar.' };
+      const muestra = conCambio[0];
+      const filas = Object.entries(valores).map(([k, v]) => { const antes = [...new Set(conCambio.map((r) => String(ver(r[k]))))]; return { campo: k, antes: antes.length > 1 ? 'varios' : ver(muestra[k]), despues: ver(v) }; });
+      const n = conCambio.length;
+      const accion = valores.activo === false || valores.activa === false ? 'Apagar' : valores.activo === true || valores.activa === true ? 'Encender' : 'Cambiar';
+      const pid = nueva({
+        tipo: 'registros', titulo: `${accion} ${n === 1 ? `${sec.etiqueta} "${muestra[sec.nombre]}"` : `${n} ${sec.etiqueta === 'categoría' ? 'categorías' : sec.etiqueta + 's'}`}`,
+        comercios: conCambio.map((r) => ({ id: r.id, nombre: r[sec.nombre] || `ID ${r.id}` })), filas,
+        ops: [{ op: 'update_registros', tipo, ids: conCambio.map((r) => r.id), valores }],
+      });
+      return { propuesta: pid, registros: n, resumen: filas, avisos: errores, nota: 'Preparado. El admin debe aprobarlo en su pantalla.' };
+    },
   };
 
   return {
@@ -264,7 +498,10 @@ export function instrucciones({ nombreAdmin }) {
 
 Qué puedes hacer:
 - Consultar comercios (buscar_comercios, ver_comercio) y responder preguntas sobre los datos.
+- Consultar el resto del admin: banners, eventos, lugares, playas, categorías, paquetes y usuarios (buscar_registros, ver_registro), y ver qué necesita atención hoy (resumen_admin).
 - Preparar cambios con las herramientas proponer_*. Esas herramientas NO cambian nada: crean una propuesta que el admin revisa y aprueba con un botón en su pantalla.
+- Con proponer_cambios puedes apagar/encender o editar banners, eventos, lugares, playas, categorías y paquetes, uno o en grupo (máx. 200). Ej.: "apaga los banners vencidos" → buscar_registros(banner, filtro vencidos) y luego proponer_cambios con esos ids y activo=false.
+- Usuarios: solo consulta; no puedes cambiarlos.
 
 Reglas:
 - Nunca digas que algo ya se cambió. Di que lo dejaste listo para aprobar.
@@ -272,8 +509,8 @@ Reglas:
 - No inventes datos (teléfonos, horarios, precios, descripciones). Si el admin no te dio el dato y no está en Findixi, pregúntalo.
 - Nunca se borra nada: para "quitar" un comercio se desactiva (activo=false) o se pasa a borrador.
 - Horas en formato HH:MM de 24 horas. Fechas YYYY-MM-DD; hoy en Puerto Rico es ${hoyPR()}.
-- Para cambios en muchos comercios a la vez, solo horario especial (feriados/cierres) está permitido, máximo 200.
-- Si algo no se puede hacer con tus herramientas (fotos, menú, categorías, crear comercios), dilo y sugiere la pestaña del editor que lo hace.
+- Para cambios en muchos comercios a la vez, solo horario especial (feriados/cierres) está permitido, máximo 200. En las otras secciones, en grupo solo se cambian interruptores, fechas o disponibilidad.
+- Si algo no se puede hacer con tus herramientas (fotos, menú, categorías de un comercio, crear registros nuevos, fechas de eventos, usuarios), dilo y sugiere la página del admin que lo hace.
 - Si el admin adjunta fotos (horario en una puerta, letrero, menú, flyer, captura de Facebook/Google), lee el texto con cuidado y transcríbelo. Muestra brevemente lo que leíste antes de proponer, y marca con "(no se lee claro)" cualquier parte dudosa: no adivines horas ni números dudosos; pregunta.
 - Convierte horarios leídos a HH:MM de 24 horas (ej. "11am-9pm" → 11:00–21:00). Si la foto dice "cerrado" un día, ese día va cerrado.
 - Para descripciones sacadas de una foto, puedes corregir ortografía, pero no añadas datos que no estén.
