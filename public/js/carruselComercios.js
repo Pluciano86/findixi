@@ -61,13 +61,14 @@ function horaPR() {
   return { dia: ahora.getDay(), hora: `${String(ahora.getHours()).padStart(2, '0')}:${String(ahora.getMinutes()).padStart(2, '0')}` };
 }
 
-async function cargarComercios(idCategoria) {
-  const { data, error } = await supabase
+async function cargarComercios(idCategoria, municipios = null) {
+  let q = supabase
     .from('Comercios')
     .select(SELECT)
     .eq('activo', true)
-    .eq('ComercioCategorias.idCategoria', idCategoria)
-    .limit(200);
+    .eq('ComercioCategorias.idCategoria', idCategoria);
+  if (Array.isArray(municipios) && municipios.length) q = q.in('municipio', municipios);
+  const { data, error } = await q.limit(200);
   if (error) throw error;
   return (data || []).filter((c) => resolverPlanComercio(c).aparece_en_cercanos);
 }
@@ -106,6 +107,14 @@ function ordenar(lista, ref) {
   return unicos.sort((a, b) => grupo(a) - grupo(b));
 }
 
+// Para otras vistas (ej. el feed de fotos de comida): comercios con abierto/cerrado y distancia, ya ordenados.
+export async function obtenerComerciosOrdenados(idCategoria, municipios = null) {
+  const [comercios, ref] = await Promise.all([cargarComercios(idCategoria, municipios), ubicacionSinPreguntar()]);
+  return ordenar(await marcarAbiertos(comercios), ref);
+}
+
+export { lineaEstado };
+
 function lineaEstado(c) {
   const partes = [];
   if (c.abierto === true) partes.push('<span class="inline-flex items-center gap-1 text-[#7ee2a0] font-semibold"><span class="w-1.5 h-1.5 rounded-full bg-[#4ade80]"></span>Abierto</span>');
@@ -117,15 +126,16 @@ function lineaEstado(c) {
   return partes.length ? `<p class="text-[11px] leading-tight flex items-center gap-2 mt-0.5">${partes.join('<span class="text-gray-400">·</span>')}</p>` : '';
 }
 
-export async function renderCarruselComercios(containerId, { idCategoria, claseSwiper, textoVacio, textoError }) {
+// municipios (opcional): solo comercios de esos pueblos (ej. la página de un área).
+export async function renderCarruselComercios(containerId, { idCategoria, claseSwiper, textoVacio, textoError, municipios = null, nota = '' }) {
   const container = document.getElementById(containerId);
   if (!container) return;
   try {
-    const [comercios, ref] = await Promise.all([cargarComercios(idCategoria), ubicacionSinPreguntar()]);
+    const [comercios, ref] = await Promise.all([cargarComercios(idCategoria, municipios), ubicacionSinPreguntar()]);
     const lista = ordenar(await marcarAbiertos(comercios), ref);
     if (!lista.length) {
       container.innerHTML = `<p class="text-gray-500 text-center">${textoVacio}</p>`;
-      return;
+      return 0;
     }
 
     const ids = lista.map((c) => c.id);
@@ -149,10 +159,10 @@ export async function renderCarruselComercios(containerId, { idCategoria, claseS
       .slice(0, MAX_TARJETAS);
     if (!tarjetas.length) {
       container.innerHTML = `<p class="text-gray-500 text-center">${textoVacio}</p>`;
-      return;
+      return 0;
     }
 
-    container.innerHTML = `
+    container.innerHTML = `${nota ? `<p class="text-sm text-gray-500 -mt-2 mb-3">${nota}</p>` : ''}
       <div class="swiper ${claseSwiper}">
         <div class="swiper-wrapper">
           ${tarjetas.map(({ c, m }, i) => {
@@ -177,6 +187,7 @@ export async function renderCarruselComercios(containerId, { idCategoria, claseS
       </div>`;
 
     iniciarCarrusel(container.querySelector(`.${claseSwiper}`), { slidesPerView: 1.2, spaceBetween: 10 });
+    return tarjetas.length;
   } catch (err) {
     console.error('❌ Error cargando carrusel:', err);
     container.innerHTML = `<p class="text-red-500 text-center">${textoError}</p>`;

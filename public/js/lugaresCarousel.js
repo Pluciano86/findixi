@@ -2,17 +2,31 @@
 import { supabase } from "../shared/supabaseClient.js";
 import { cardLugarSlide } from "./cardLugarSlide.js";
 import { t } from "./i18n.js";
+import { iniciarCarrusel } from "./carruselUtil.js";
 
 const CAMPOS_LUGAR = "id, nombre, municipio, imagen, latitud, longitud, idArea, idMunicipio, activo, categoria_principal, fe_mensaje_admision, gratis, descripcion, tiene_foto_real";
 
-// Primero los que tienen foto y descripción; entre iguales, en orden variado
+// Mezcla por pueblo (uno de cada pueblo, en turnos) para que no salgan casi todos del mismo.
+// Dentro de cada pueblo, primero los que tienen foto y descripción.
 function elegirDestacados(lista, cantidad = 20) {
   const calidad = (l) => (l.imagen ? 2 : 0) + (String(l.descripcion || "").trim() ? 1 : 0);
-  return [...lista]
-    .map((l) => ({ l, k: calidad(l), r: Math.random() }))
-    .sort((a, b) => b.k - a.k || a.r - b.r)
-    .slice(0, cantidad)
-    .map((x) => x.l);
+  const porPueblo = new Map();
+  for (const l of [...lista].sort(() => Math.random() - 0.5)) {
+    const k = l.municipio || "";
+    if (!porPueblo.has(k)) porPueblo.set(k, []);
+    porPueblo.get(k).push(l);
+  }
+  const grupos = [...porPueblo.values()]
+    .map((g) => g.sort((a, b) => calidad(b) - calidad(a)))
+    .sort(() => Math.random() - 0.5);
+  const salida = [];
+  while (salida.length < cantidad && grupos.some((g) => g.length)) {
+    for (const g of grupos) {
+      if (g.length && salida.length < cantidad) salida.push(g.shift());
+    }
+  }
+  // Los que tienen foto van primero dentro de la mezcla
+  return salida.sort((a, b) => (b.imagen ? 1 : 0) - (a.imagen ? 1 : 0));
 }
 
 export async function renderLugaresCarousel(containerId) {
@@ -125,14 +139,7 @@ export async function renderLugaresCarousel(containerId) {
     `;
 
     // 🔹 Inicializar Swiper
-    new Swiper(container.querySelector(".lugaresSwiper"), {
-      loop: true,
-      autoplay: { delay: 3000, disableOnInteraction: false, reverseDirection: true },
-      speed: 900,
-      slidesPerView: 1.2,
-      spaceBetween: 8,
-      centeredSlides: false,
-    });
+    iniciarCarrusel(container.querySelector(".lugaresSwiper"), { slidesPerView: 1.2, spaceBetween: 8 });
 
     // 🔹 Botón “Ver más Lugares”
     const btnContainer = document.createElement("div");
