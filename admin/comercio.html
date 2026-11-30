@@ -27,14 +27,19 @@
     .switch.on::after { left: 20px; }
     .error { border-color: #ef4444 !important; }
     #mapa { height: 260px; border-radius: .75rem; z-index: 0; }
+    @media (max-width: 1023px) { #barraGuardar { bottom: 76px; } body { padding-bottom: 170px !important; } }
+    @media (min-width: 1024px) { #barraGuardar { left: 248px; margin-left: 0 !important; } }
   </style>
 </head>
 <body class="pb-28">
-  <!-- Barra superior -->
-  <div class="sticky top-0 z-30 bg-[#023047] text-white px-4 py-3 flex items-center justify-between">
-    <a href="./index.html" class="text-[14px] opacity-90"><i class="fas fa-arrow-left mr-2"></i>Comercios</a>
-    <img src="./img/FindixiBusiness-fondo-oscuro.png" class="h-7" alt="Findixi Business">
-    <a id="linkFormViejo" href="#" class="text-[12px] opacity-70 underline">Formulario viejo</a>
+  <div id="headerContainer"></div>
+  <script type="module">
+    import { loadAdminHeader } from './js/loadAdminHeader.js';
+    loadAdminHeader();
+  </script>
+  <div class="max-w-2xl mx-auto px-4 pt-3 flex items-center justify-between text-[13px]">
+    <a href="./adminComercios.html" class="text-[#1e6f86] font-medium"><i class="fas fa-arrow-left mr-1.5"></i>Comercios</a>
+    <a id="linkFormViejo" href="#" class="text-slate-400 underline">Formulario viejo</a>
   </div>
 
   <div id="cargando" class="py-20 text-center text-slate-500"><i class="fas fa-circle-notch fa-spin mr-2"></i>Cargando comercio…</div>
@@ -55,7 +60,7 @@
     </div>
 
     <!-- Pestañas -->
-    <div class="sticky top-[44px] z-20 bg-[#eef3f6] px-4 pt-3 pb-2">
+    <div class="sticky top-[67px] z-20 bg-[#eef3f6] px-4 pt-3 pb-2">
       <div id="tabs" class="flex gap-1.5 overflow-x-auto no-scrollbar">
         <button data-tab="general" class="tab shrink-0 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-[13px] font-medium text-slate-600">General</button>
         <button data-tab="ubicacion" class="tab shrink-0 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-[13px] font-medium text-slate-600">Ubicación</button>
@@ -277,6 +282,5 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script type="module" src="./js/comercioEditor.js"></script>
   <script type="module" src="./js/adminMenuWeb.js"></script>
-  <script type="module" src="./js/asistenteAdmin.js"></script>
-</body>
+  </body>
 </html>

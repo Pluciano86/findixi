@@ -5,6 +5,15 @@ import { getAppBaseUrl } from '../shared/runtimeConfig.js';
 
 const $ = (id) => document.getElementById(id);
 const id = Number(new URLSearchParams(location.search).get('id'));
+// La misma pantalla sirve al admin y al dueño (panel de comercio): <body data-modo="dueno">.
+// La copia de este archivo en comercio/js/ debe quedar IGUAL a la de admin/js/.
+const DUENO = document.body.dataset.modo === 'dueno';
+const RUTA_PLANES = `./paquetes.html?id=${id}`;
+let nivel = 0;          // plan del comercio
+let provisional = false; // dueño con acceso provisional (14 días)
+const puede = (min) => !DUENO || nivel >= min;
+const NOMBRE_PLAN = ['Findixi Basic', 'Findixi Regular', 'Findixi Plus', 'Findixi Premium'];
+const candado = (min) => `<span class="inline-flex items-center gap-1 rounded-full bg-[#fff1e0] px-2.5 py-0.5 text-[12px] font-semibold text-[#9a4508]"><i class="fas fa-lock text-[10px]"></i>Con ${NOMBRE_PLAN[min]}</span>`;
 const DIAS = [1, 2, 3, 4, 5, 6, 0];
 const NOMBRE_DIA = { 0: 'Domingo', 1: 'Lunes', 2: 'Martes', 3: 'Miércoles', 4: 'Jueves', 5: 'Viernes', 6: 'Sábado' };
 const CAMPOS = ['nombre', 'nombreSucursal', 'telefono', 'whatsapp', 'descripcion', 'facebook', 'instagram', 'tiktok', 'webpage',
@@ -53,7 +62,7 @@ function toast(msg, ok = true) {
 // ---------- carga ----------
 async function cargar() {
   const { data: u } = await supabase.auth.getUser();
-  if (!u?.user) { location.href = './login.html'; return; }
+  if (!u?.user) { location.href = `./login.html${DUENO ? `?returnTo=${encodeURIComponent(location.pathname + location.search)}` : ''}`; return; }
   if (!Number.isFinite(id) || id <= 0) { $('cargando').textContent = 'Falta el id del comercio en el enlace.'; return; }
 
   const [c, cats, subs, munis, rc, rs, hs, ams, ra, esp, planes] = await Promise.all([
@@ -72,6 +81,11 @@ async function cargar() {
   if (c.error || !c.data) { $('cargando').textContent = 'No se pudo cargar el comercio.'; return; }
   catalogo = { categorias: cats.data || [], subcategorias: subs.data || [], municipios: munis.data || [], amenidades: ams.data || [], planes: planes.data || [] };
   info = c.data;
+  nivel = Number(info.plan_nivel) || 0;
+  if (DUENO) {
+    const { data: r } = await supabase.from('reclamos_comercio').select('estado').eq('idComercio', id).in('estado', ['provisional', 'en_revision']).limit(1).maybeSingle();
+    provisional = Boolean(r);
+  }
 
   const horario = {};
   for (const d of DIAS) {
@@ -98,7 +112,8 @@ async function cargar() {
   pintarSugerencias();
   pintarColores();
   pintarPlan();
-  $('linkFormViejo').href = `./editarComercio.html?id=${id}`;
+  if ($('linkFormViejo')) $('linkFormViejo').href = `./editarComercio.html?id=${id}`;
+  if (DUENO) prepararDueno();
   $('cargando').classList.add('hidden');
   $('app').classList.remove('hidden');
   activarTab(location.hash.replace('#', '') || 'general');
@@ -188,6 +203,7 @@ function manejarChips(selId, opcId, clave) {
   $(opcId).addEventListener('click', (ev) => {
     const p = ev.target.closest('[data-poner]');
     if (!p) return;
+    if (clave === 'categorias' && !puede(1)) actual.categorias = []; // plan Basic: 1 categoría
     actual[clave].push(Number(p.dataset.poner)); actual[clave].sort((a, b) => a - b);
     pintarCategorias(); revisarCambios();
     $(opcId).classList.remove('hidden'); $(opcId).classList.add('flex');
@@ -227,7 +243,7 @@ function mostrarCoords() {
 }
 
 function ponerPin(lat, lng) {
-  pin = L.marker([lat, lng], { draggable: true }).addTo(mapa).on('dragend', (e) => { const p = e.target.getLatLng(); moverPin(p.lat, p.lng); });
+  pin = L.marker([lat, lng], { draggable: !DUENO }).addTo(mapa).on('dragend', (e) => { const p = e.target.getLatLng(); moverPin(p.lat, p.lng); });
 }
 
 function moverPin(lat, lng, centrar = false) {
@@ -245,7 +261,7 @@ function iniciarMapa() {
   mapa = L.map('mapa').setView(tiene ? [lat, lng] : [18.22, -66.45], tiene ? 17 : 9);
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(mapa);
   if (tiene) ponerPin(lat, lng);
-  mapa.on('click', (e) => moverPin(e.latlng.lat, e.latlng.lng));
+  if (!DUENO) mapa.on('click', (e) => moverPin(e.latlng.lat, e.latlng.lng));
   setTimeout(() => mapa.invalidateSize(), 100);
 }
 
@@ -277,7 +293,7 @@ async function cargarSucursales() {
   $('sucursalInfo').innerHTML = principal
     ? `Este local es sucursal de <b>${esc(nombres.find((n) => n.id === principal)?.nombre || `ID ${principal}`)}</b>.`
     : (ids.size ? '' : 'No tiene sucursales enlazadas.');
-  $('sucursalLista').innerHTML = nombres.map((n) => `<a href="./comercio.html?id=${n.id}" class="flex items-center justify-between rounded-xl border border-slate-200 px-3 py-2 text-[14px]">
+  $('sucursalLista').innerHTML = nombres.map((n) => `<a href="${DUENO ? '#' : `./comercio.html?id=${n.id}`}" class="flex items-center justify-between rounded-xl border border-slate-200 px-3 py-2 text-[14px]">
       <span>${esc(n.nombre)}${n.nombreSucursal ? ` <span class="text-slate-500">· ${esc(n.nombreSucursal)}</span>` : ''}</span>
       <span class="text-[12px] text-slate-400">${esc(n.municipio || '')} · ID ${n.id} <i class="fas fa-chevron-right ml-1"></i></span></a>`).join('');
 }
@@ -470,6 +486,13 @@ $('inputLogo').addEventListener('change', async (ev) => {
   const file = ev.target.files[0]; ev.target.value = '';
   if (!file) return;
   $('subiendo').classList.remove('hidden');
+  if (DUENO) {
+    try {
+      const nombre = await subirArchivo(file, 'logo');
+      await pedirCambio('logo', { logo: urlPublica(nombre) }, { logo: info.logo || null });
+    } catch (e) { errorFoto(e); } finally { $('subiendo').classList.add('hidden'); }
+    return;
+  }
   try {
     const nombre = await subirArchivo(file, 'logo');
     await archivar(imagenes.filter((x) => x.logo), 'logo reemplazado');
@@ -495,8 +518,13 @@ $('btnQuitarLogo').addEventListener('click', async (ev) => {
 });
 
 $('inputGaleria').addEventListener('change', async (ev) => {
-  const files = [...ev.target.files]; ev.target.value = '';
+  let files = [...ev.target.files]; ev.target.value = '';
   if (!files.length) return;
+  if (!puede(1)) {
+    const tiene = imagenes.filter((x) => !x.logo).length;
+    if (tiene >= 1) return toast('Con tu plan puedes tener 1 foto (la portada). Para más fotos, sube a Findixi Regular.', false);
+    files = files.slice(0, 1);
+  }
   $('subiendo').classList.remove('hidden');
   let ok = 0;
   for (const file of files) {
@@ -552,7 +580,7 @@ function pintarColores() {
 
 // ---------- menú ----------
 async function cargarMenu() {
-  const baseComercio = getAppBaseUrl('comercio');
+  const baseComercio = DUENO ? '.' : getAppBaseUrl('comercio');
   $('linkAdminMenu').href = `${baseComercio}/adminMenuComercio.html?id=${id}`;
   $('linkEspeciales').href = `${baseComercio}/especiales/adminEspeciales.html?id=${id}`;
   $('linkVerMenu').href = `${BASE_PUBLICA}/menu/menuComercio.html?idComercio=${id}`;
@@ -577,6 +605,7 @@ async function cargarMenu() {
 // ---------- plan y visibilidad ----------
 let planElegido = null;
 function pintarPlan() {
+  if (DUENO) return;
   const sw = (el, on) => el.classList.toggle('on', !!on);
   sw($('swActivo'), actual.comercio.activo !== false);
   sw($('swPublicado'), actual.comercio.estado_listing === 'publicado');
@@ -599,6 +628,7 @@ function pintarPlan() {
     + (bloqueado ? '<p class="pt-2 text-[12px] text-amber-700"><i class="fas fa-triangle-exclamation mr-1"></i>No está reclamado: el público no verá estos permisos hasta que lo marques "Habilitado por Findixi" o el dueño lo reclame.</p>' : '');
 }
 document.querySelector('[data-panel="plan"]').addEventListener('click', (ev) => {
+  if (DUENO) return;
   const b = ev.target.closest('[data-permiso]');
   if (!b) return;
   const k = b.dataset.permiso;
@@ -637,10 +667,14 @@ $('btnCambiarPlan').onclick = async () => {
 };
 
 // ---------- cambios ----------
-const cambioComercio = () => CAMPOS.filter((k) => String(actual.comercio[k] ?? '') !== String(original.comercio[k] ?? ''));
+const SOLO_ADMIN = ['nombre', 'latitud', 'longitud', 'activo', 'estado_listing', 'habilitado_por_admin', 'permite_perfil', 'aparece_en_cercanos', 'permite_menu', 'permite_especiales', 'permite_ordenes'];
+const PLAN_REGULAR = ['descripcion', 'whatsapp', 'facebook', 'instagram', 'tiktok', 'webpage'];
+const camposPermitidos = () => CAMPOS.filter((k) => !DUENO || (!SOLO_ADMIN.includes(k)
+  && !(provisional && ['telefono', 'direccion'].includes(k)) && !(!puede(1) && PLAN_REGULAR.includes(k))));
+const cambioComercio = () => camposPermitidos().filter((k) => String(actual.comercio[k] ?? '') !== String(original.comercio[k] ?? ''));
 const igual = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const cambioCats = () => !igual(actual.categorias, original.categorias) || !igual(actual.subcategorias, original.subcategorias);
-const cambioAmen = () => !igual(actual.amenidades, original.amenidades);
+const cambioAmen = () => puede(1) && !igual(actual.amenidades, original.amenidades);
 const cambioHorario = () => !igual(actual.horario, original.horario);
 const cambioEspeciales = () => !igual(actual.especiales, original.especiales);
 const hayCambios = () => original && (cambioComercio().length > 0 || cambioCats() || cambioAmen() || cambioHorario() || cambioEspeciales());
@@ -661,7 +695,7 @@ function validar() {
   const errores = [];
   document.querySelectorAll('.campo.error').forEach((el) => el.classList.remove('error'));
   const marcar = (inputId, msg, tab) => { $(inputId)?.closest('.campo')?.classList.add('error'); errores.push({ msg, tab }); };
-  if (!String(actual.comercio.nombre || '').trim()) marcar('fNombre', 'El nombre no puede estar vacío.', 'general');
+  if (!DUENO && !String(actual.comercio.nombre || '').trim()) marcar('fNombre', 'El nombre no puede estar vacío.', 'general');
   const tel = digitos(actual.comercio.telefono);
   if (tel && tel.length !== 10 && tel.length !== 11) marcar('fTelefono', 'El teléfono debe tener 10 dígitos.', 'general');
   const wa = digitos(actual.comercio.whatsapp);
@@ -762,6 +796,8 @@ async function guardar() {
     const t = String(error?.message || '').toLowerCase();
     if (t.includes('propiedad pendiente de verificacion')) toast('Propiedad pendiente de verificación: no se puede cambiar nombre, teléfono, dirección ni coordenadas.', false);
     else if (t.includes('cambios bloqueados')) toast('Nombre, coordenadas y logo requieren aprobación manual de Findixi.', false);
+    else if (t.includes('provisional')) toast(error.message, false);
+    else if (t.includes('row-level security') || t.includes('permission denied')) toast('No tienes permiso para cambiar eso.', false);
     else toast(`No se pudo guardar: ${error?.message || error}`, false);
     console.error(error);
   } finally {
@@ -770,6 +806,107 @@ async function guardar() {
   }
 }
 $('btnGuardar').onclick = guardar;
+
+// ---------- modo dueño ----------
+async function pedirCambio(campo, solicitado, actualValor) {
+  const { data: u } = await supabase.auth.getUser();
+  const { error } = await supabase.from('solicitudes_cambio_comercio').insert({
+    idComercio: id, user_id: u?.user?.id || null, campo,
+    valor_actual: actualValor || {}, valor_solicitado: solicitado, motivo: solicitado?.motivo || null,
+  });
+  if (error) throw error;
+  toast('Listo. Findixi revisará tu pedido y te avisamos.');
+}
+
+function ventanaPedido(campo) {
+  const esNombre = campo === 'nombre';
+  const d = document.createElement('dialog');
+  d.className = 'rounded-2xl p-0 w-[min(460px,calc(100%-24px))] backdrop:bg-[#023047]/45';
+  d.innerHTML = `<form method="dialog" class="p-5 space-y-3">
+    <h3 class="text-[18px] font-semibold text-[#023047]">${esNombre ? 'Pedir cambio de nombre' : 'Pedir cambio de ubicación'}</h3>
+    <label class="block"><span class="etiqueta">${esNombre ? 'Nombre nuevo' : 'Enlace de Google Maps del lugar correcto, o las coordenadas'}</span>
+      <div class="campo mt-1"><input name="valor" required ${esNombre ? `value="${esc(info.nombre)}"` : 'placeholder="Ej: 18.0111, -66.6141"'}></div></label>
+    <label class="block"><span class="etiqueta">¿Por qué el cambio? (opcional)</span><div class="campo mt-1"><textarea name="motivo" rows="2"></textarea></div></label>
+    <div class="flex justify-end gap-2"><button value="no" class="chip border border-slate-300 text-slate-600">Cancelar</button><button value="si" class="chip bg-[#fb8500] text-white font-semibold">Enviar</button></div>
+  </form>`;
+  document.body.appendChild(d);
+  d.addEventListener('close', () => d.remove());
+  d.querySelector('form').addEventListener('submit', async (ev) => {
+    if (ev.submitter?.value !== 'si') return;
+    const f = new FormData(ev.target);
+    const valor = String(f.get('valor') || '').trim();
+    const motivo = String(f.get('motivo') || '').trim() || null;
+    if (!valor) { ev.preventDefault(); return; }
+    try {
+      if (esNombre) await pedirCambio('nombre', { nombre: valor, motivo }, { nombre: info.nombre });
+      else {
+        const m = valor.match(/(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/);
+        await pedirCambio('coordenadas', { latitud: m ? m[1] : '', longitud: m ? m[2] : '', enlace: valor, motivo }, { latitud: info.latitud, longitud: info.longitud });
+      }
+    } catch (e) { toast(e?.message?.includes('row-level') ? 'No tienes permiso para pedir cambios en este negocio.' : `No se pudo enviar: ${e?.message || e}`, false); }
+  });
+  d.showModal();
+}
+
+function bloquear(el, min) {
+  if (!el || puede(min)) return;
+  el.classList.add('relative');
+  const capa = document.createElement('div');
+  capa.className = 'absolute inset-0 rounded-2xl bg-white/80 flex flex-col items-center justify-center gap-2 text-center p-3 z-10';
+  capa.innerHTML = `${candado(min)}<a href="${RUTA_PLANES}" class="text-[14px] font-semibold text-[#c2570c]">Ver planes</a>`;
+  el.appendChild(capa);
+  el.querySelectorAll('input, textarea, select, button').forEach((x) => { if (!capa.contains(x)) x.disabled = true; });
+}
+
+function prepararDueno() {
+  // Nombre: se pide a Findixi
+  const fn = $('fNombre');
+  fn.readOnly = true; fn.classList.add('text-slate-500');
+  fn.closest('.campo').insertAdjacentHTML('beforeend', '<button type="button" data-pedir="nombre" class="shrink-0 text-[13px] font-medium text-[#c2570c]">Pedir cambio</button>');
+  if (provisional) {
+    ['fTelefono', 'fDireccion'].forEach((k) => { $(k).disabled = true; $(k).classList.add('text-slate-500'); });
+    document.querySelector('[data-panel="general"]').insertAdjacentHTML('afterbegin', '<p class="rounded-xl border border-[#f9c99b] bg-[#fff7ef] px-3 py-2.5 text-[13px] text-[#5b4636]">Tu acceso es provisional: el nombre, el teléfono y la dirección los cambia Findixi hasta que aprobemos tu Registro de Comerciante.</p>');
+  }
+  // Lo que pide plan Regular
+  bloquear($('fDescripcion').closest('.tarjeta'), 1);
+  bloquear($('amenidades').closest('.tarjeta'), 1);
+  bloquear($('fFacebook').closest('.tarjeta'), 1);
+  if (!puede(1)) $('catSel').closest('.tarjeta').insertAdjacentHTML('beforeend', '<p class="text-[12px] text-slate-500">Con tu plan puedes escoger 1 categoría.</p>');
+
+  // Ubicación: el pin no se mueve; se pide el cambio
+  $('btnBuscarDireccion').classList.add('hidden');
+  $('mapa').nextElementSibling.nextElementSibling.innerHTML = '<i class="fas fa-circle-info text-[#3ea6c4] mr-1"></i>¿El pin está en otro sitio? <button type="button" data-pedir="coordenadas" class="font-medium text-[#c2570c]">Pedir cambio de ubicación</button>';
+  $('btnAbrirSucursal').classList.add('hidden');
+  $('sucursalInfo').insertAdjacentHTML('afterend', '<p class="text-[12px] text-slate-500">¿Tienes otra localidad? Escríbenos a support@findixi.com y la añadimos.</p>');
+
+  // Fotos
+  const lbl = $('inputLogo').closest('label');
+  lbl.firstChild.nextSibling.textContent = 'Pedir cambio de logo';
+  $('btnQuitarLogo').classList.add('hidden');
+  $('inputLogo').closest('.tarjeta').querySelector('p').textContent = 'Para cambiar el logo, Findixi lo revisa primero. Las fotos de la galería se guardan al instante.';
+  if (!puede(1)) $('galeria').closest('.tarjeta').querySelector('p').innerHTML += ` Con tu plan puedes tener 1 foto. ${candado(1)}`;
+
+  // Menú
+  $('bloqueMenuWeb')?.classList.add('hidden');
+  bloquear($('linkAdminMenu').closest('.tarjeta'), 2);
+  bloquear($('linkEspeciales').closest('.tarjeta'), 2);
+  $('linkTienda').href = './editarPerfilComercio.html?id=' + id;
+
+  // Plan: lo del dueño
+  document.querySelector('[data-panel="plan"]').innerHTML = `
+    <section class="tarjeta space-y-3">
+      <h3>Tu plan</h3>
+      <p class="text-[22px] font-semibold text-[#023047]">${esc(info.plan_nombre || NOMBRE_PLAN[nivel])}</p>
+      <p class="text-[13px] text-slate-500">${nivel >= 3 ? 'Tienes todo lo que Findixi ofrece.' : 'Sube de plan para tener más: galería, redes, menú, especiales y órdenes.'}</p>
+      <a href="${RUTA_PLANES}" class="chip bg-[#fb8500] text-white font-semibold w-fit">Ver planes</a>
+    </section>
+    <section class="tarjeta space-y-2">
+      <h3>Cómo sale en Findixi</h3>
+      <p class="text-[13px] text-slate-600">${info.activo === false ? 'Tu negocio está <b>apagado</b>: no sale en Findixi.' : 'Tu negocio sale en Findixi.'} Para encenderlo o apagarlo, escríbenos a support@findixi.com.</p>
+    </section>`;
+
+  document.addEventListener('click', (ev) => { const b = ev.target.closest('[data-pedir]'); if (b) ventanaPedido(b.dataset.pedir); });
+}
 
 // ---------- pestañas ----------
 function activarTab(nombre) {
