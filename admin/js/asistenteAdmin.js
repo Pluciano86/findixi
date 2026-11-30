@@ -7,16 +7,30 @@ if (!window.__asistenteAdmin) {
   window.__asistenteAdmin = true;
 
   const CAMPOS = new Set(['nombre', 'nombreSucursal', 'telefono', 'whatsapp', 'descripcion', 'direccion', 'facebook', 'instagram', 'tiktok', 'webpage',
-    'activo', 'estado_listing', 'habilitado_por_admin', 'permite_perfil', 'aparece_en_cercanos', 'permite_menu', 'permite_especiales', 'permite_ordenes']);
+    'activo', 'estado_listing', 'habilitado_por_admin', 'permite_perfil', 'aparece_en_cercanos', 'permite_menu', 'permite_especiales', 'permite_ordenes',
+    'latitud', 'longitud', 'idMunicipio', 'municipio', 'idArea', 'area']);
   // Otras secciones: tabla y campos que se pueden cambiar (misma lista que el servidor; se revisa otra vez aquí).
   const SECCIONES = {
-    banner: ['banners', ['activo', 'titulo', 'descripcion', 'fechaInicio', 'fechaFin', 'urlExterna']],
-    evento: ['eventos', ['activo', 'nombre', 'descripcion', 'costo', 'gratis', 'enlaceboletos']],
-    lugar: ['LugaresTuristicos', ['activo', 'visible_publico', 'cerradoTemporalmente', 'nombre', 'descripcion', 'telefono', 'web', 'facebook', 'instagram', 'gratis']],
-    playa: ['playas', ['activo', 'experience_engine_enabled', 'nombre', 'descripcion', 'consejo_local']],
-    categoria: ['Categorias', ['activa']],
+    banner: ['banners', ['activo', 'titulo', 'descripcion', 'fechaInicio', 'fechaFin', 'urlExterna', 'tipo', 'idArea', 'idMunicipio', 'idComercio']],
+    evento: ['eventos', ['activo', 'nombre', 'descripcion', 'costo', 'gratis', 'enlaceboletos', 'categoria']],
+    lugar: ['LugaresTuristicos', ['activo', 'visible_publico', 'cerradoTemporalmente', 'abiertoSiempre', 'nombre', 'alias', 'descripcion', 'telefono', 'web', 'facebook', 'instagram', 'tiktok',
+      'gratis', 'precioEntrada', 'direccion', 'idMunicipio', 'municipio', 'latitud', 'longitud', 'categoria_principal', 'imagen_credito']],
+    playa: ['playas', ['activo', 'experience_engine_enabled', 'nombre', 'descripcion', 'consejo_local', 'costa', 'tipo_agua', 'ideal_para', 'bote', 'direccion',
+      'idMunicipio', 'municipio', 'latitud', 'longitud', 'acceso', 'estacionamiento', 'servicios', 'costo', 'mejor_momento', 'advertencias', 'imagen_credito']],
+    categoria: ['Categorias', ['activa', 'nombre']],
     plan: ['planes', ['activo', 'disponibilidad']],
   };
+  // Crear: tabla y columnas que se pueden llenar (se revisa otra vez aquí).
+  const CREAR = {
+    banner: ['banners', ['titulo', 'descripcion', 'fechaInicio', 'fechaFin', 'urlExterna', 'tipo', 'idArea', 'idMunicipio', 'idComercio', 'activo']],
+    evento: ['eventos', ['nombre', 'descripcion', 'costo', 'gratis', 'enlaceboletos', 'categoria']],
+    comercio: ['Comercios', ['nombre', 'telefono', 'direccion', 'descripcion', 'idMunicipio', 'municipio', 'idArea', 'area', 'latitud', 'longitud', 'categoria']],
+    lugar: ['LugaresTuristicos', ['nombre', 'descripcion', 'direccion', 'idMunicipio', 'municipio', 'latitud', 'longitud', 'categoria_principal', 'telefono', 'web', 'gratis']],
+    playa: ['playas', ['nombre', 'descripcion', 'direccion', 'idMunicipio', 'municipio', 'costa', 'latitud', 'longitud', 'acceso', 'estacionamiento']],
+    categoria: ['Categorias', ['nombre']],
+  };
+  const EDITOR = { banner: () => 'adminBanners.html', evento: (id) => `evento.html?id=${id}`, comercio: (id) => `comercio.html?id=${id}`,
+    lugar: (id) => `lugar.html?id=${id}`, playa: (id) => `playa.html?id=${id}`, categoria: () => 'adminCategorias.html' };
   const hora = (v) => v === null || /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
   const fecha = (v) => /^\d{4}-\d{2}-\d{2}$/.test(v || '');
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -107,7 +121,7 @@ if (!window.__asistenteAdmin) {
   }
   function bienvenida() {
     const id = comercioActual();
-    burbuja('asi-a', `¡Hola! Puedo revisar y preparar cambios en comercios (datos, horarios, feriados, permisos, plan) y en banners, eventos, lugares, playas, categorías y paquetes (apagar, encender, editar). Nada se cambia hasta que tú lo apruebes.\nTambién puedo leer fotos de horarios o letreros.`);
+    burbuja('asi-a', `¡Hola! Puedo buscar, crear, editar, apagar y encender comercios, banners, eventos, lugares, playas, categorías y paquetes, y poner fotos (adjúntala aquí con el 📷). Nada se cambia hasta que tú lo apruebes.\nTambién puedo leer fotos de horarios, letreros o flyers.`);
     const s = document.createElement('div'); s.className = 'asi-sug';
     const ideas = id
       ? ['¿Qué le falta a este comercio?', 'Ciérralo el 25 de diciembre por Navidad', 'Habilítalo y enciende el menú']
@@ -194,7 +208,7 @@ if (!window.__asistenteAdmin) {
         if (!resp && fin.texto) burbuja('asi-a', fin.texto);
         historial.push({ rol: 'user', texto: mensaje.slice(0, 2000) }, { rol: 'assistant', texto: (fin.texto || '').slice(0, 2000) });
         while (historial.length > 8) historial.shift();
-        (fin.propuestas || []).forEach((p) => tarjeta(p, texto));
+        (fin.propuestas || []).forEach((p) => tarjeta(p, texto, imgs));
       }
     } catch (e) {
       estado.remove();
@@ -205,20 +219,23 @@ if (!window.__asistenteAdmin) {
   }
 
   // ---------- propuestas ----------
-  function tarjeta(p, pedido) {
+  function tarjeta(p, pedido, imgs = []) {
     const d = document.createElement('div'); d.className = 'asi-card';
     const coms = p.comercios || [];
     const lista = coms.slice(0, 5).map((c) => `${esc(c.nombre)} (ID ${c.id})`).join(', ') + (coms.length > 5 ? ` y ${coms.length - 5} más` : '');
     d.innerHTML = `<h4>${esc(p.titulo)}</h4><div class="com">${lista}</div>
-      <table>${(p.filas || []).map((f) => `<tr><td>${esc(f.campo)}</td><td><span class="asi-antes">${esc(f.antes ?? 'vacío')}</span> → <span class="asi-despues">${esc(f.despues ?? 'vacío')}</span></td></tr>`).join('')}</table>
+      <table>${(p.filas || []).map((f) => `<tr><td>${esc(f.campo)}</td><td>${p.tipo === 'crear' ? '' : `<span class="asi-antes">${esc(f.antes ?? 'vacío')}</span> → `}<span class="asi-despues">${esc(f.despues ?? 'vacío')}</span></td></tr>`).join('')}</table>
+      ${p.foto && imgs[p.foto - 1] ? `<img src="${imgs[p.foto - 1]}" alt="" style="max-width:100%;max-height:160px;border-radius:10px;margin:4px 0;object-fit:cover">` : ''}
       <div class="asi-acc"><button type="button" class="asi-ok">Aprobar</button><button type="button" class="asi-no">Descartar</button></div><div class="asi-res"></div>`;
     const [ok, no] = d.querySelectorAll('button'); const res = d.querySelector('.asi-res');
     ok.onclick = async () => {
       ok.disabled = no.disabled = true; res.textContent = 'Aplicando…'; res.className = 'asi-res';
-      const r = await aplicar(p);
+      const r = await aplicar(p, imgs);
       await registrar(pedido, p, r.ok ? 'aplicada' : 'error', r.detalle);
       res.className = `asi-res ${r.ok ? 'bien' : 'mal'}`;
-      res.innerHTML = r.ok ? `✓ Aplicado. <a href="javascript:location.reload()">Recargar para verlo</a>` : `No se pudo: ${esc(r.detalle)}`;
+      res.innerHTML = r.ok
+        ? (r.enlace ? `✓ Listo. <a href="${esc(r.enlace)}">Abrirlo</a>` : `✓ Aplicado. <a href="javascript:location.reload()">Recargar para verlo</a>`)
+        : `No se pudo: ${esc(r.detalle)}`;
       if (!r.ok) ok.disabled = no.disabled = false;
     };
     no.onclick = async () => { ok.disabled = no.disabled = true; res.textContent = 'Descartado.'; await registrar(pedido, p, 'descartada'); };
@@ -230,9 +247,133 @@ if (!window.__asistenteAdmin) {
   }
 
   // Ejecuta solo operaciones conocidas y revisadas otra vez aquí (no se confía en lo que diga el modelo).
-  async function aplicar(p) {
+  // ---------- fotos al aprobar ----------
+  const uid = () => `${Date.now()}_${crypto.randomUUID()}`;
+  async function blobDeFoto(img, imgs) {
+    if (img.foto) {
+      const d = imgs[Number(img.foto) - 1];
+      if (!d) throw new Error('la foto ya no está en esta conversación; adjúntala otra vez');
+      return (await fetch(d)).blob();
+    }
+    if (!/^https:\/\/\S+$/i.test(img.url || '')) throw new Error('enlace de imagen inválido');
+    return null;
+  }
+  async function subir(bucket, ruta, blob) {
+    const { error } = await supabase.storage.from(bucket).upload(ruta, blob, { cacheControl: '3600', upsert: false, contentType: blob.type || 'image/jpeg' });
+    if (error) throw error;
+    return supabase.storage.from(bucket).getPublicUrl(ruta).data.publicUrl;
+  }
+  async function upd(tabla, valores, id) {
+    const { data, error } = await supabase.from(tabla).update(valores).eq('id', Number(id)).select('id');
+    if (error) throw error;
+    if (!data?.length) throw new Error('no se pudo guardar (revisa permisos)');
+  }
+  async function ponerImagen({ tipo, id, uso, foto, url }, imgs) {
+    id = Number(id);
+    if (!(id > 0)) throw new Error('registro inválido');
+    const blob = await blobDeFoto({ foto, url }, imgs);
+    if (tipo === 'banner') {
+      const u = blob ? await subir('banners', `banners/imagenes/${uid()}.jpg`, blob) : url;
+      return upd('banners', { imagenurl: u, videourl: null }, id);
+    }
+    if (tipo === 'evento') {
+      const u = blob ? await subir('galeriaeventos', `${uid()}.jpg`, blob) : url;
+      return upd('eventos', { imagen: u }, id);
+    }
+    if (tipo === 'lugar' || tipo === 'playa') {
+      const [bucket, tablaImg, col, tabla] = tipo === 'lugar'
+        ? ['galerialugares', 'imagenesLugares', 'idLugar', 'LugaresTuristicos'] : ['galeriaplayas', 'imagenesPlayas', 'idPlaya', 'playas'];
+      const u = blob ? await subir(bucket, `${id}/${uid()}.jpg`, blob) : url;
+      const { data: fila, error } = await supabase.from(tablaImg).insert({ [col]: id, imagen: u, portada: false }).select('id').single();
+      if (error) throw error;
+      if (uso === 'principal') {
+        const { error: e1 } = await supabase.from(tablaImg).update({ portada: false }).eq(col, id).neq('id', fila.id);
+        if (e1) throw e1;
+        const { error: e2 } = await supabase.from(tablaImg).update({ portada: true }).eq('id', fila.id);
+        if (e2) throw e2;
+        await upd(tabla, tipo === 'lugar' ? { imagen: u, tiene_foto_real: true, ultimaActualizacion: new Date().toISOString() } : { imagen: u }, id);
+      }
+      return;
+    }
+    if (tipo === 'comercio') {
+      // En la galería del comercio se guarda la ruta dentro del bucket; en Comercios, la dirección pública.
+      const prefijo = uso === 'logo' ? 'logo' : 'imagen';
+      const ruta = blob ? `${prefijo}_${uid()}.jpg` : url;
+      const publica = blob ? await subir('galeriacomercios', ruta, blob) : url;
+      const { data: actuales, error: e0 } = await supabase.from('imagenesComercios').select('id, imagen, portada, logo, ruta').eq('idComercio', id);
+      if (e0) throw e0;
+      if (uso === 'logo') {
+        const viejos = (actuales || []).filter((x) => x.logo);
+        if (viejos.length) {
+          const { error: ea } = await supabase.from('imagenesComercios_archivo').insert(viejos.map((f) => ({ id: f.id, idComercio: id, imagen: f.imagen, portada: f.portada, logo: f.logo, ruta: f.ruta ?? null, motivo: 'logo reemplazado (asistente)' })));
+          if (ea) throw ea;
+          const { error: eb } = await supabase.from('imagenesComercios').delete().in('id', viejos.map((f) => f.id));
+          if (eb) throw eb;
+        }
+        const { error } = await supabase.from('imagenesComercios').insert({ idComercio: id, imagen: ruta, logo: true, portada: false });
+        if (error) throw error;
+        return upd('Comercios', { logo: publica }, id);
+      }
+      const portada = uso === 'principal' || !(actuales || []).some((x) => x.portada && !x.logo);
+      if (portada) {
+        const { error: e1 } = await supabase.from('imagenesComercios').update({ portada: false }).eq('idComercio', id).eq('portada', true);
+        if (e1) throw e1;
+      }
+      const { error } = await supabase.from('imagenesComercios').insert({ idComercio: id, imagen: ruta, logo: false, portada });
+      if (error) throw error;
+      if (portada) await upd('Comercios', { portada: publica }, id);
+      return;
+    }
+    throw new Error('foto no permitida aquí');
+  }
+
+  // ---------- crear al aprobar ----------
+  async function crear(o, imgs) {
+    const def = CREAR[o.tipo];
+    if (!def) throw new Error('no se puede crear eso');
+    const [tabla, cols] = def;
+    const valores = Object.fromEntries(Object.entries(o.valores || {}).filter(([k]) => cols.includes(k)));
+    if (!valores.nombre && !valores.titulo) throw new Error('falta el nombre');
+    if (o.tipo === 'comercio') Object.assign(valores, { activo: false, estado_listing: 'borrador' });
+    if (o.tipo === 'lugar' || o.tipo === 'playa') valores.activo = false;
+    if (o.tipo === 'categoria') valores.activa = false;
+    if (o.tipo === 'banner') {
+      if (!fecha(valores.fechaInicio) || !fecha(valores.fechaFin)) throw new Error('fechas inválidas');
+      if (!o.imagen) throw new Error('el banner necesita foto');
+      const blob = await blobDeFoto(o.imagen, imgs);
+      valores.imagenurl = blob ? await subir('banners', `banners/imagenes/${uid()}.jpg`, blob) : o.imagen.url;
+      valores.videourl = null;
+    }
+    let sede = null;
+    if (o.tipo === 'evento') {
+      sede = o.extra?.sede;
+      const fechas = (o.extra?.fechas || []).filter((f) => fecha(f.fecha) && hora(f.horainicio ?? null));
+      if (!sede?.municipio_id || !String(sede.lugar || '').trim() || !fechas.length) throw new Error('el evento necesita pueblo, lugar y fechas');
+      // Se crea apagado y se enciende cuando las fechas quedan guardadas (igual que el editor de eventos).
+      Object.assign(valores, { lugar: String(sede.lugar).trim(), direccion: String(sede.direccion || '').trim(), municipio_id: Number(sede.municipio_id), activo: false });
+      sede.fechas = fechas;
+    }
+    const { data: nuevo, error } = await supabase.from(tabla).insert(valores).select('id').single();
+    if (error) throw error;
+    const id = nuevo.id;
+    if (o.tipo === 'evento') {
+      const { data: s, error: e1 } = await supabase.from('eventos_municipios').insert({ event_id: id, municipio_id: Number(sede.municipio_id), lugar: String(sede.lugar).trim(), direccion: String(sede.direccion || '').trim(), enlaceboletos: null }).select('id').single();
+      if (e1) throw e1;
+      const { error: e2 } = await supabase.from('eventoFechas').insert(sede.fechas.map((f) => ({ evento_municipio_id: s.id, fecha: f.fecha, horainicio: f.horainicio || null, mismahora: false })));
+      if (e2) throw e2;
+    }
+    if (o.tipo === 'comercio' && (o.extra?.categoriaIds || []).length) {
+      const { error: e3 } = await supabase.from('ComercioCategorias').insert(o.extra.categoriaIds.map((c) => ({ idComercio: id, idCategoria: Number(c) })));
+      if (e3) throw e3;
+    }
+    if (o.imagen && o.tipo !== 'banner' && o.tipo !== 'categoria') await ponerImagen({ tipo: o.tipo, id, uso: 'principal', foto: o.imagen.foto, url: o.imagen.url }, imgs);
+    if (o.tipo === 'evento') await upd('eventos', { activo: true }, id);
+    return EDITOR[o.tipo](id);
+  }
+
+  async function aplicar(p, imgs = []) {
     const ahora = new Date().toISOString();
-    let hechos = 0;
+    let hechos = 0, enlace = null;
     try {
       for (const o of p.ops || []) {
         if (o.op === 'update_comercio') {
@@ -270,12 +411,25 @@ if (!window.__asistenteAdmin) {
           const { data: hechosIds, error } = await supabase.from(tabla).update(valores).in('id', ids).select('id');
           if (error) throw error;
           if ((hechosIds || []).length < ids.length) throw new Error(`solo se cambiaron ${(hechosIds || []).length} de ${ids.length} (revisa permisos)`);
+        } else if (o.op === 'imagen') {
+          await ponerImagen(o, imgs);
+        } else if (o.op === 'crear') {
+          enlace = await crear(o, imgs);
+        } else if (o.op === 'categorias_comercio') {
+          const id = Number(o.id);
+          const ids = [...new Set((o.ids || []).map(Number).filter((x) => x > 0))];
+          if (!(id > 0) || !ids.length) throw new Error('categorías inválidas');
+          const { error: e1 } = await supabase.from('ComercioCategorias').delete().eq('idComercio', id);
+          if (e1) throw e1;
+          const { error: e2 } = await supabase.from('ComercioCategorias').insert(ids.map((c) => ({ idComercio: id, idCategoria: c })));
+          if (e2) throw e2;
+          await supabase.from('Comercios').update({ categoria: null }).eq('id', id);
         } else {
           throw new Error(`operación no permitida: ${o.op}`);
         }
         hechos += 1;
       }
-      return { ok: true };
+      return { ok: true, enlace };
     } catch (e) {
       const t = String(e?.message || e);
       const amable = /pendiente de verificacion/i.test(t) ? 'propiedad pendiente de verificación' : /cambios bloqueados/i.test(t) ? 'ese cambio requiere aprobación manual' : t;

@@ -3,6 +3,8 @@
 // - Las "proponer_*" NO cambian nada: arman una propuesta que el admin aprueba en su pantalla,
 //   y es el navegador del admin (con su sesión) el que la aplica.
 
+import { CRUD_TOOLS, crearCrud } from './crud.js';
+
 const nullable = (type, extra = {}) => ({ type: [type, 'null'], ...extra });
 const fn = (name, description, properties) => ({
   type: 'function', name, description, strict: true,
@@ -18,6 +20,7 @@ export const CAMPOS_EDITABLES = {
   facebook: 'url', instagram: 'url', tiktok: 'url', webpage: 'url',
   activo: 'bool', estado_listing: 'listing', habilitado_por_admin: 'bool',
   permite_perfil: 'bool', aparece_en_cercanos: 'bool', permite_menu: 'bool', permite_especiales: 'bool', permite_ordenes: 'bool',
+  municipio: 'municipio', latitud: 'lat', longitud: 'lon',
 };
 const COLS = 'id,nombre,nombreSucursal,municipio,telefono,whatsapp,descripcion,direccion,facebook,instagram,tiktok,webpage,latitud,longitud,logo,portada,activo,estado_listing,estado_propiedad,habilitado_por_admin,plan_id,plan_nivel,plan_nombre,permite_perfil,aparece_en_cercanos,permite_menu,permite_especiales,permite_ordenes,tiendaFisica,tiendaOnline';
 
@@ -27,15 +30,19 @@ const COLS = 'id,nombre,nombreSucursal,municipio,telefono,whatsapp,descripcion,d
 // Solo estos campos se pueden cambiar (el navegador vuelve a revisar la misma lista antes de aplicar).
 export const SECCIONES = {
   banner: { tabla: 'banners', nombre: 'titulo', etiqueta: 'banner', campos: {
-    activo: 'bool', titulo: 'texto', descripcion: 'texto', fechaInicio: 'fecha', fechaFin: 'fecha', urlExterna: 'url' } },
+    activo: 'bool', titulo: 'texto', descripcion: 'texto', fechaInicio: 'fecha', fechaFin: 'fecha', urlExterna: 'url',
+    alcance: 'alcance', comercio: 'comercio_id' } },
   evento: { tabla: 'eventos', nombre: 'nombre', etiqueta: 'evento', campos: {
-    activo: 'bool', nombre: 'texto', descripcion: 'texto', costo: 'texto', gratis: 'bool', enlaceboletos: 'url' } },
+    activo: 'bool', nombre: 'texto', descripcion: 'texto', costo: 'texto', gratis: 'bool', enlaceboletos: 'url', categoria: 'cat_evento' } },
   lugar: { tabla: 'LugaresTuristicos', nombre: 'nombre', etiqueta: 'lugar', campos: {
-    activo: 'bool', visible_publico: 'bool', cerradoTemporalmente: 'bool', nombre: 'texto', descripcion: 'texto',
-    telefono: 'texto', web: 'url', facebook: 'url', instagram: 'url', gratis: 'bool' } },
+    activo: 'bool', visible_publico: 'bool', cerradoTemporalmente: 'bool', abiertoSiempre: 'bool', nombre: 'texto', alias: 'texto', descripcion: 'texto',
+    telefono: 'texto', web: 'url', facebook: 'url', instagram: 'url', tiktok: 'url', gratis: 'bool', precioEntrada: 'texto',
+    direccion: 'texto', municipio: 'municipio', latitud: 'lat', longitud: 'lon', categoria_principal: 'texto', imagen_credito: 'texto' } },
   playa: { tabla: 'playas', nombre: 'nombre', etiqueta: 'playa', campos: {
-    activo: 'bool', experience_engine_enabled: 'bool', nombre: 'texto', descripcion: 'texto', consejo_local: 'texto' } },
-  categoria: { tabla: 'Categorias', nombre: 'nombre', etiqueta: 'categoría', campos: { activa: 'bool' } },
+    activo: 'bool', experience_engine_enabled: 'bool', nombre: 'texto', descripcion: 'texto', consejo_local: 'texto',
+    costa: 'costa', tipo_agua: 'texto', ideal_para: 'texto', bote: 'bool', direccion: 'texto', municipio: 'municipio', latitud: 'lat', longitud: 'lon',
+    acceso: 'texto', estacionamiento: 'texto', servicios: 'texto', costo: 'texto', mejor_momento: 'texto', advertencias: 'texto', imagen_credito: 'texto' } },
+  categoria: { tabla: 'Categorias', nombre: 'nombre', etiqueta: 'categoría', campos: { activa: 'bool', nombre: 'texto' } },
   plan: { tabla: 'planes', nombre: 'nombre', etiqueta: 'paquete', campos: { activo: 'bool', disponibilidad: 'disponibilidad' } },
 };
 const TIPOS_LECTURA = [...Object.keys(SECCIONES), 'usuario'];
@@ -109,9 +116,10 @@ export const TOOL_DEFINITIONS = [
     ids: { type: 'array', items: { type: 'integer' } },
     cambios: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['campo', 'valor'], properties: {
       campo: { type: 'string', enum: [...new Set(Object.values(SECCIONES).flatMap((x) => Object.keys(x.campos)))] },
-      valor: nullable('string', { description: 'Nuevo valor. Sí/no: "true" o "false". Fechas: YYYY-MM-DD. disponibilidad: disponible|proximamente|no_disponible. null para vaciar un texto.' }),
+      valor: nullable('string', { description: 'Nuevo valor. Sí/no: "true" o "false". Fechas: YYYY-MM-DD. disponibilidad: disponible|proximamente|no_disponible. municipio: nombre del pueblo. alcance (banner): "isla", "area:<Área>" o "pueblo:<Pueblo>". comercio (banner): ID del comercio. categoria (evento): nombre. costa: Norte|Sur|Este|Oeste|Metro|Islas Municipio. null para vaciar un texto.' }),
     } } },
   }),
+  ...CRUD_TOOLS,
 ];
 
 const hora = (t) => (t ? String(t).slice(0, 5) : null);
@@ -131,10 +139,12 @@ async function leerTodos(consulta, tam = 1000, max = 10000) {
   return out;
 }
 
-export function createToolbox({ db }) {
+export function createToolbox({ db, fotos = 0 }) {
   const propuestas = [];
   let n = 0;
   const nueva = (p) => { const id = `p${++n}`; propuestas.push({ id, ...p }); return id; };
+  const crud = crearCrud({ db, nueva, fotos });
+  const ESPECIALES = new Set(['municipio', 'lat', 'lon', 'alcance', 'comercio_id', 'cat_evento', 'costa']);
   const comercio = async (id) => {
     const { data } = await db.from('Comercios').select(COLS).eq('id', id).maybeSingle();
     return data;
@@ -231,6 +241,15 @@ export function createToolbox({ db }) {
       for (const { campo, valor } of cambios || []) {
         const tipo = CAMPOS_EDITABLES[campo];
         if (!tipo) { errores.push(`${campo}: no se puede cambiar desde el asistente`); continue; }
+        if (ESPECIALES.has(tipo)) {
+          const r = await crud.resolver('comercio', [{ campo, valor }], { [campo]: tipo });
+          if (r.errores.length) { errores.push(...r.errores); continue; }
+          const col = campo === 'municipio' ? 'municipio' : campo;
+          if (String(c[col] ?? '') === String(r.valores[col] ?? '')) continue;
+          Object.assign(valores, r.valores);
+          filas.push({ campo, antes: recortar(c[col] ?? null, 120), despues: r.vista[0]?.despues ?? null });
+          continue;
+        }
         let v = valor === null ? null : String(valor).trim();
         if (tipo === 'bool') { if (!['true', 'false'].includes(v)) { errores.push(`${campo}: debe ser true o false`); continue; } v = v === 'true'; }
         if (tipo === 'listing' && !['publicado', 'borrador'].includes(v)) { errores.push(`${campo}: publicado o borrador`); continue; }
@@ -426,6 +445,8 @@ export function createToolbox({ db }) {
       return { total: filas.length, registros: filas.slice(0, lim), nota: filas.length > lim ? `Hay ${filas.length}; muestro ${lim}.` : undefined, ids_todos: filas.length <= 200 ? filas.map((f) => f.id) : undefined };
     },
 
+    ...crud.handlers,
+
     async ver_registro({ tipo, id }) {
       const sec = SECCIONES[tipo];
       if (!sec) return { error: 'tipo_desconocido' };
@@ -446,10 +467,18 @@ export function createToolbox({ db }) {
       const lista = [...new Set((ids || []).map(Number).filter((x) => Number.isFinite(x) && x > 0))];
       if (!lista.length) return { error: 'no_hay_ids' };
       if (lista.length > 200) return { error: 'Máximo 200 a la vez.' };
-      const valores = {}, errores = [];
+      const valores = {}, errores = [], visible = {};
+      const VCOL = { alcance: 'tipo', comercio: 'idComercio', municipio: 'municipio' };
       for (const { campo, valor } of cambios || []) {
         const t = sec.campos[campo];
         if (!t) { errores.push(`${campo}: no se puede cambiar en ${sec.etiqueta}`); continue; }
+        if (ESPECIALES.has(t)) {
+          const r = await crud.resolver(tipo, [{ campo, valor }], { [campo]: t });
+          if (r.errores.length) { errores.push(...r.errores); continue; }
+          Object.assign(valores, r.valores);
+          visible[VCOL[campo] || campo] = { campo, despues: r.vista[0]?.despues ?? null };
+          continue;
+        }
         let v = valor === null ? null : String(valor).trim();
         if (t === 'bool') { if (!['true', 'false'].includes(v)) { errores.push(`${campo}: true o false`); continue; } v = v === 'true'; }
         if (t === 'fecha' && v !== null && !fechaValida(v)) { errores.push(`${campo}: fecha YYYY-MM-DD`); continue; }
@@ -459,7 +488,8 @@ export function createToolbox({ db }) {
         valores[campo] = v;
       }
       if (!Object.keys(valores).length) return { error: errores.join('; ') || 'no_hay_cambios' };
-      if (Object.keys(valores).length > 1 && lista.length > 1 && Object.keys(valores).some((k) => sec.campos[k] === 'texto' || sec.campos[k] === 'url'))
+      const enGrupoOk = new Set(['bool', 'fecha', 'disponibilidad', 'alcance', 'costa', 'cat_evento']);
+      if (lista.length > 1 && (cambios || []).some((c) => sec.campos[c.campo] && !enGrupoOk.has(sec.campos[c.campo])))
         return { error: 'Para cambiar textos, hazlo de uno en uno. En grupo solo se cambian interruptores, fechas o disponibilidad.' };
       const cols = ['id', sec.nombre, ...Object.keys(valores)].filter((v, i, a) => a.indexOf(v) === i).join(',');
       const { data: regs, error } = await db.from(sec.tabla).select(cols).in('id', lista);
@@ -469,7 +499,13 @@ export function createToolbox({ db }) {
       const conCambio = regs.filter((r) => Object.entries(valores).some(([k, v]) => String(r[k] ?? '') !== String(v ?? '')));
       if (!conCambio.length) return { error: 'Ya están así; no hay nada que cambiar.' };
       const muestra = conCambio[0];
-      const filas = Object.entries(valores).map(([k, v]) => { const antes = [...new Set(conCambio.map((r) => String(ver(r[k]))))]; return { campo: k, antes: antes.length > 1 ? 'varios' : ver(muestra[k]), despues: ver(v) }; });
+      // Columnas de apoyo (ids del pueblo/área) no se enseñan; se enseña el campo que pidió el admin.
+      const pedidos = new Set((cambios || []).map((c) => c.campo));
+      const apoyo = (k) => ['idMunicipio', 'idArea', 'area'].includes(k) || (k === 'urlExterna' && !pedidos.has('urlExterna'));
+      const filas = Object.entries(valores).filter(([k]) => !apoyo(k)).map(([k, v]) => {
+        const antes = [...new Set(conCambio.map((r) => String(ver(r[k]))))];
+        return { campo: visible[k]?.campo || k, antes: antes.length > 1 ? 'varios' : ver(muestra[k]), despues: visible[k] ? visible[k].despues : ver(v) };
+      });
       const n = conCambio.length;
       const accion = valores.activo === false || valores.activa === false ? 'Apagar' : valores.activo === true || valores.activa === true ? 'Encender' : 'Cambiar';
       const pid = nueva({
@@ -500,7 +536,10 @@ Qué puedes hacer:
 - Consultar comercios (buscar_comercios, ver_comercio) y responder preguntas sobre los datos.
 - Consultar el resto del admin: banners, eventos, lugares, playas, categorías, paquetes y usuarios (buscar_registros, ver_registro), y ver qué necesita atención hoy (resumen_admin).
 - Preparar cambios con las herramientas proponer_*. Esas herramientas NO cambian nada: crean una propuesta que el admin revisa y aprueba con un botón en su pantalla.
-- Con proponer_cambios puedes apagar/encender o editar banners, eventos, lugares, playas, categorías y paquetes, uno o en grupo (máx. 200). Ej.: "apaga los banners vencidos" → buscar_registros(banner, filtro vencidos) y luego proponer_cambios con esos ids y activo=false.
+- Con proponer_cambios puedes apagar/encender o editar banners, eventos, lugares, playas, categorías y paquetes, uno o en grupo (máx. 200). Ej.: "apaga los banners vencidos" → buscar_registros(banner, filtro vencidos) y luego proponer_cambios con esos ids y activo=false. También puedes cambiar el pueblo, la dirección y las coordenadas, la categoría de un evento, el alcance de un banner (toda la isla, un área o un pueblo) y a qué comercio lleva.
+- Fotos (proponer_imagen): la imagen de un banner o evento; la portada o una foto más de la galería de un lugar o playa; el logo, la portada o una foto de galería de un comercio. Usa la foto que el admin adjuntó EN ESTE MISMO MENSAJE (foto 1, 2…) o un enlace https que él te dé. Si pide cambiar una foto y no adjuntó ninguna, pídele que la adjunte junto con el pedido. No inventes enlaces de imágenes.
+- Crear (proponer_crear): banners (título, fechas, alcance y foto), eventos (nombre, pueblo, lugar y fechas), comercios, lugares, playas y categorías. Comercios, lugares, playas y categorías se crean apagados para revisarlos antes de publicar; dilo.
+- Categorías de un comercio: proponer_categorias_comercio.
 - Usuarios: solo consulta; no puedes cambiarlos.
 
 Reglas:
@@ -510,7 +549,8 @@ Reglas:
 - Nunca se borra nada: para "quitar" un comercio se desactiva (activo=false) o se pasa a borrador.
 - Horas en formato HH:MM de 24 horas. Fechas YYYY-MM-DD; hoy en Puerto Rico es ${hoyPR()}.
 - Para cambios en muchos comercios a la vez, solo horario especial (feriados/cierres) está permitido, máximo 200. En las otras secciones, en grupo solo se cambian interruptores, fechas o disponibilidad.
-- Si algo no se puede hacer con tus herramientas (fotos, menú, categorías de un comercio, crear registros nuevos, fechas de eventos, usuarios), dilo y sugiere la página del admin que lo hace.
+- Si algo no se puede hacer con tus herramientas (menú, horarios de lugares, cambiar fechas de un evento que ya existe, usuarios), dilo y sugiere la página del admin que lo hace.
+- Una foto adjunta puede ser para leerla (horario, flyer) o para ponerla como imagen: si no está claro, pregunta.
 - Si el admin adjunta fotos (horario en una puerta, letrero, menú, flyer, captura de Facebook/Google), lee el texto con cuidado y transcríbelo. Muestra brevemente lo que leíste antes de proponer, y marca con "(no se lee claro)" cualquier parte dudosa: no adivines horas ni números dudosos; pregunta.
 - Convierte horarios leídos a HH:MM de 24 horas (ej. "11am-9pm" → 11:00–21:00). Si la foto dice "cerrado" un día, ese día va cerrado.
 - Para descripciones sacadas de una foto, puedes corregir ortografía, pero no añadas datos que no estén.

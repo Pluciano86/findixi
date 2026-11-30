@@ -56,11 +56,12 @@ export default async function handler(request: Request) {
     .filter((h: any) => ['user', 'assistant'].includes(h?.rol) && typeof h?.texto === 'string')
     .map((h: any) => ({ role: h.rol, content: h.texto.slice(0, 2000) }));
 
-  const contenido: any[] = [{ type: 'input_text', text: mensaje || 'Mira la(s) foto(s) adjunta(s).' }];
+  const nota = imagenes.length ? `\n(Adjuntó ${imagenes.length} foto(s) en este mensaje, numeradas del 1 al ${imagenes.length} en el orden en que van.)` : '';
+  const contenido: any[] = [{ type: 'input_text', text: (mensaje || 'Mira la(s) foto(s) adjunta(s).') + nota }];
   for (const img of imagenes) contenido.push({ type: 'input_image', image_url: img, detail: 'high' });
   const input: any[] = [...historial, { role: 'user', content: contenido }];
 
-  const toolbox = createToolbox({ db });
+  const toolbox = createToolbox({ db, fotos: imagenes.length });
   const provider = createOpenAIProvider({
     apiKey, model: env('ADMIN_ASSISTANT_MODEL') || env('FE_MODEL') || DEFAULT_FE_MODEL,
     reasoningEffort: env('ADMIN_ASSISTANT_REASONING') || 'low',
@@ -107,6 +108,7 @@ function etiqueta(name: string) {
     proponer_cambio_comercio: 'Preparando el cambio…', proponer_horario: 'Preparando el horario…',
     proponer_horario_especial: 'Preparando el horario especial…', proponer_quitar_horario_especial: 'Preparando…', proponer_plan: 'Preparando el plan…',
     resumen_admin: 'Revisando qué necesita atención…', buscar_registros: 'Buscando…', ver_registro: 'Revisando…', proponer_cambios: 'Preparando el cambio…',
+    proponer_imagen: 'Preparando la foto…', proponer_crear: 'Preparando lo nuevo…', proponer_categorias_comercio: 'Preparando las categorías…',
   } as Record<string, string>)[name] || 'Trabajando…';
 }
 
