@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <link rel="icon" type="image/png" href="https://zgjaxanqfkweslkxtayt.supabase.co/storage/v1/object/public/findixi/loader.png">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reclama tu negocio · Findixi</title>
+  <meta name="robots" content="noindex">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config = { theme: { extend: { fontFamily: { sans: ['Kanit', 'sans-serif'] } } } }</script>
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <style>
+    body { background: #f6f8fa; color: #0f2a3a; }
+    .paso { font-size: 13px; letter-spacing: .09em; text-transform: uppercase; color: #1e6f86; font-weight: 500; }
+    .titulo { font-size: 28px; line-height: 1.15; font-weight: 700; color: #023047; }
+    .sub { font-size: 15px; line-height: 1.45; color: #52677a; font-weight: 300; }
+    .boton { display: flex; width: 100%; align-items: center; justify-content: center; gap: .55rem; border-radius: 999px; min-height: 52px; padding: 0 1rem; font-size: 17px; font-weight: 600; }
+    .boton:disabled { opacity: .55; }
+    .naranja { background: #fb8500; color: #fff; }
+    .secundario { background: #fff; color: #023047; border: 1px solid #d5dee5; font-size: 15px; font-weight: 500; min-height: 46px; }
+    .tarjeta { background: #fff; border: 1px solid #e3eaef; border-radius: 18px; }
+    .opcion { display: flex; width: 100%; text-align: left; align-items: center; gap: 14px; background: #fff; border: 1px solid #d5dee5; border-radius: 16px; padding: 14px 16px; }
+    .opcion:hover, .opcion:focus-visible { border-color: #fb8500; }
+    .digito { height: 58px; min-width: 0; border-radius: 14px; border: 1px solid #d5dee5; background: #fff; text-align: center; font-size: 26px; font-weight: 600; color: #023047; outline: none; }
+    .digito:focus { border: 2px solid #fb8500; }
+    .digito.lleno { border: 2px solid #3ea6c4; }
+    .aviso { font-size: 14px; border-radius: 12px; padding: 10px 12px; }
+    .aviso.error { color: #b91c1c; background: #fef2f2; border: 1px solid #fecaca; }
+    .aviso.ok { color: #0f5132; background: #ecfdf3; border: 1px solid #b7ebc6; }
+    .subida { display: flex; align-items: center; gap: 12px; background: #fff; border: 1px dashed #b8c7d3; border-radius: 16px; padding: 14px 16px; cursor: pointer; }
+    .subida.lista { border-style: solid; border-color: #3ea6c4; background: #f1f9fb; }
+    .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  </style>
+</head>
+<body class="font-sans">
+<div class="min-h-screen flex justify-center">
+  <div class="w-full max-w-md flex flex-col min-h-screen">
+    <header class="bg-[#f58220] h-14 flex items-center justify-between px-4 shrink-0">
+      <button type="button" id="btnAtras" class="w-9 h-9 flex items-center justify-center text-white text-lg" aria-label="Volver"><i class="fa-solid fa-chevron-left"></i></button>
+      <a href="./index.html" class="text-white font-bold text-[26px]">Findixi</a>
+      <span class="w-9"></span>
+    </header>
+
+    <!-- Cargando -->
+    <main id="vistaCargando" class="flex-1 flex items-center justify-center text-[#52677a]">
+      <i class="fa-solid fa-spinner fa-spin text-2xl" aria-hidden="true"></i><span class="sr">Cargando</span>
+    </main>
+
+    <!-- 1 · ¿Este es tu negocio? -->
+    <main id="vistaNegocio" class="hidden flex-1 flex flex-col px-5 pt-6 pb-7">
+      <p class="paso">Paso 1 de 3</p>
+      <h1 class="titulo mt-1">¿Este es tu negocio?</h1>
+      <p class="sub mt-1.5">Reclámalo gratis y maneja tu información: horario, fotos, menú y especiales.</p>
+      <article class="tarjeta overflow-hidden mt-5 shadow-[0_12px_28px_-18px_rgba(2,48,71,.55)]">
+        <div id="negPortada" class="h-[120px] bg-[#023047] bg-cover bg-center relative"></div>
+        <div class="px-4 pb-4 pt-10 relative">
+          <div id="negLogo" class="absolute -top-9 left-4 w-[72px] h-[72px] rounded-[18px] bg-white border-[3px] border-white shadow flex items-center justify-center text-[28px] font-bold text-[#fb8500] overflow-hidden"></div>
+          <h2 id="negNombre" class="text-[22px] font-semibold"></h2>
+          <p id="negMunicipio" class="text-[14px] text-[#52677a]"></p>
+          <p id="negTelefono" class="mt-2 text-[14px] text-slate-700 hidden"><i class="fa-solid fa-phone text-[#1e6f86] mr-2" aria-hidden="true"></i><span></span></p>
+        </div>
+      </article>
+      <div class="mt-4 flex gap-2.5 items-start bg-[#eef7fa] border border-[#d7edf3] rounded-[14px] px-3.5 py-3">
+        <i class="fa-solid fa-shield-halved text-[#1e6f86] mt-0.5" aria-hidden="true"></i>
+        <p class="text-[13px] leading-snug text-[#1f4f5f]">Pa' proteger a los negocios, te enviamos un código al <b class="font-semibold">teléfono que el negocio tiene en Google</b>. Así sabemos que eres tú.</p>
+      </div>
+      <div class="mt-auto pt-6 space-y-2.5">
+        <button type="button" id="btnEsMio" class="boton naranja">Sí, es mi negocio</button>
+        <a href="./listadoComercios.html" class="boton secundario">No es mío, buscar otro</a>
+      </div>
+    </main>
+
+    <!-- 2 · Cuenta -->
+    <main id="vistaCuenta" class="hidden flex-1 flex flex-col px-5 pt-6 pb-7">
+      <p class="paso">Paso 2 de 3</p>
+      <h1 class="titulo mt-1">Entra a tu cuenta</h1>
+      <p class="sub mt-1.5">Con esta cuenta vas a manejar <b class="font-medium text-[#0f2a3a]" data-nombre></b>. Si no tienes, la creas en un minuto.</p>
+      <div class="mt-6 space-y-3">
+        <button type="button" id="btnGoogle" class="boton secundario !text-[16px]">
+          <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="" class="w-5 h-5">Seguir con Google
+        </button>
+        <a id="lnkEmail" href="#" class="boton naranja">Entrar o crear cuenta con email</a>
+      </div>
+      <p class="mt-auto pt-6 text-[12px] leading-snug text-[#6b7f90] text-center">Al continuar aceptas los <a href="./terms-of-service.html" class="underline">Términos del Servicio</a> y la <a href="./privacy-policy.html" class="underline">Política de Privacidad</a> de Findixi.</p>
+    </main>
+
+    <!-- 3 · Verificar -->
+    <main id="vistaVerificar" class="hidden flex-1 flex flex-col px-5 pt-6 pb-7">
+      <p class="paso">Paso 3 de 3</p>
+      <h1 class="titulo mt-1">Vamos a confirmar que eres tú</h1>
+      <p class="sub mt-1.5">Enviamos un código al teléfono que <b class="font-medium text-[#0f2a3a]" data-nombre></b> tiene en Google:</p>
+      <div class="tarjeta mt-4 p-4 flex items-center gap-3.5">
+        <span class="w-12 h-12 rounded-[14px] bg-[#eef7fa] flex items-center justify-center text-[#1e6f86] text-xl shrink-0"><i class="fa-solid fa-phone" aria-hidden="true"></i></span>
+        <span class="flex flex-col"><strong id="telMascara" class="text-[22px] font-semibold tracking-wide"></strong><span class="text-[13px] text-[#52677a]">Teléfono del negocio en Google</span></span>
+      </div>
+      <p class="mt-5 mb-2.5 text-[15px] font-medium text-[#023047]">¿Cómo quieres recibir el código?</p>
+      <div class="space-y-2.5">
+        <button type="button" class="opcion" data-canal="sms">
+          <i class="fa-regular fa-message text-[#c2570c] text-xl w-6" aria-hidden="true"></i>
+          <span class="flex-1 flex flex-col"><strong class="text-[16px] font-semibold">Enviarme un texto</strong><span class="text-[13px] text-[#52677a]">Si el teléfono es un celular</span></span>
+          <i class="fa-solid fa-chevron-right text-[#c2570c]" aria-hidden="true"></i>
+        </button>
+        <button type="button" class="opcion" data-canal="llamada">
+          <i class="fa-solid fa-phone-volume text-[#1e6f86] text-xl w-6" aria-hidden="true"></i>
+          <span class="flex-1 flex flex-col"><strong class="text-[16px] font-semibold">Llamarme y dictarme el código</strong><span class="text-[13px] text-[#52677a]">Funciona con teléfonos fijos</span></span>
+          <i class="fa-solid fa-chevron-right text-[#1e6f86]" aria-hidden="true"></i>
+        </button>
+      </div>
+      <p id="errEnviar" class="aviso error mt-3 hidden" role="alert"></p>
+      <div class="mt-auto pt-6">
+        <div class="bg-[#fff7ef] border border-dashed border-[#f5b47a] rounded-2xl px-4 py-3.5">
+          <strong class="text-[15px] font-semibold text-[#c2570c]">¿Ese teléfono ya no funciona?</strong>
+          <p class="text-[13px] leading-snug text-[#5b4636] mt-1">Sube tu <b class="font-semibold">Registro de Comerciante</b> y lo revisamos a mano. Te avisamos por email cuando esté aprobado.</p>
+          <button type="button" class="irPlanB mt-2 text-[14px] font-semibold text-[#023047] underline">Verificar con mi Registro de Comerciante</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- 4 · Código -->
+    <main id="vistaCodigo" class="hidden flex-1 flex flex-col px-5 pt-7 pb-7">
+      <div class="flex flex-col items-center text-center">
+        <span id="icoCanal" class="w-16 h-16 rounded-[20px] bg-[#ffe8d1] flex items-center justify-center text-[#c2570c] text-[28px]"><i class="fa-regular fa-message" aria-hidden="true"></i></span>
+        <h1 class="titulo mt-3">Escribe el código</h1>
+        <p id="txtCodigo" class="sub mt-1"></p>
+      </div>
+      <form id="formCodigo" class="mt-7" autocomplete="one-time-code">
+        <fieldset class="grid grid-cols-6 gap-2" id="digitos">
+          <legend class="sr">Código de 6 dígitos</legend>
+        </fieldset>
+        <p id="errCodigo" class="aviso error mt-3 hidden" role="alert"></p>
+        <button type="submit" id="btnConfirmar" class="boton naranja mt-6" disabled>Confirmar</button>
+      </form>
+      <div class="mt-4 flex flex-col items-center gap-2.5 text-[14px] text-[#52677a]">
+        <span id="txtReenviar"></span>
+        <button type="button" id="btnReenviar" class="hidden text-[#c2570c] font-medium">Enviarme otro código</button>
+        <button type="button" id="btnOtroCanal" class="text-[#c2570c] font-medium"></button>
+      </div>
+      <p class="mt-auto pt-6 text-[12px] leading-snug text-[#6b7f90] text-center">Por seguridad tienes 5 intentos. Si se acaban, pide otro código o <button type="button" class="irPlanB underline">verifica con tu Registro de Comerciante</button>.</p>
+    </main>
+
+    <!-- 5 · Ya es tuyo -->
+    <main id="vistaListo" class="hidden flex-1 flex flex-col px-5 pt-6 pb-7">
+      <h1 class="text-[26px] leading-tight font-bold text-[#023047]">¡Wepa! <span data-nombre></span> ya es tuyo 🎉</h1>
+      <p class="sub mt-1">Ya puedes empezar a ponerlo bonito.</p>
+
+      <section id="cajaProvisional" class="mt-4 bg-[#fff7ef] border border-[#f9c99b] rounded-[18px] p-4 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <strong class="text-[15px] font-semibold text-[#9a4508]">Acceso provisional</strong>
+          <span id="diasQuedan" class="bg-[#fb8500] text-white text-[13px] font-semibold rounded-full px-2.5 py-0.5"></span>
+        </div>
+        <p class="text-[13px] leading-snug text-[#5b4636]">Sube tu <b class="font-semibold">Registro de Comerciante</b> pa' quedarte con el negocio. Si no lo subes a tiempo, pausamos tu acceso (tu información no se borra).</p>
+        <div class="h-2 rounded-full bg-[#fde3c8] overflow-hidden"><div id="barraDias" class="h-full bg-[#fb8500]" style="width:0%"></div></div>
+        <label class="boton naranja !text-[15px] !min-h-[46px] cursor-pointer">
+          <i class="fa-solid fa-arrow-up-from-bracket" aria-hidden="true"></i><span id="txtSubirRegistro">Subir Registro de Comerciante</span>
+          <input type="file" id="fileRegistroProv" accept="application/pdf,image/*" class="sr">
+        </label>
+        <p id="msgRegistroProv" class="aviso hidden" role="status"></p>
+      </section>
+
+      <section id="cajaRevision" class="hidden mt-4 bg-[#eef7fa] border border-[#d7edf3] rounded-[18px] p-4">
+        <strong class="text-[15px] font-semibold text-[#1e6f86]">Registro recibido ✔</strong>
+        <p class="text-[13px] leading-snug text-[#1f4f5f] mt-1">Lo estamos revisando. Mientras tanto sigues manejando tu negocio sin problema.</p>
+      </section>
+
+      <h2 class="mt-5 mb-2.5 text-[16px] font-semibold text-[#023047]">Pon tu negocio al día</h2>
+      <ul class="space-y-2">
+        <li class="tarjeta flex items-center gap-3 px-3.5 py-3"><span class="w-6 h-6 rounded-full bg-[#3ea6c4] text-white flex items-center justify-center text-[12px]"><i class="fa-solid fa-check" aria-hidden="true"></i></span><span class="flex-1 text-[15px] text-[#52677a] line-through">Verificar teléfono</span></li>
+        <li><a class="lnkPanel tarjeta flex items-center gap-3 px-3.5 py-3" href="#"><span class="w-6 h-6 rounded-full border-2 border-slate-300"></span><span class="flex-1 text-[15px]">Horario</span><i class="fa-solid fa-chevron-right text-slate-400" aria-hidden="true"></i></a></li>
+        <li><a class="lnkPanel tarjeta flex items-center gap-3 px-3.5 py-3" href="#"><span class="w-6 h-6 rounded-full border-2 border-slate-300"></span><span class="flex-1 text-[15px]">Logo y portada</span><i class="fa-solid fa-chevron-right text-slate-400" aria-hidden="true"></i></a></li>
+        <li><a class="lnkPanel tarjeta flex items-center gap-3 px-3.5 py-3" href="#"><span class="w-6 h-6 rounded-full border-2 border-slate-300"></span><span class="flex-1 text-[15px]">Fotos y descripción</span><i class="fa-solid fa-chevron-right text-slate-400" aria-hidden="true"></i></a></li>
+      </ul>
+      <a class="lnkPanel boton secundario mt-5" href="#">Ir a mi panel de negocio</a>
+      <p class="mt-auto pt-6 text-[12px] leading-snug text-[#6b7f90] text-center">Entra al panel con la misma cuenta. Mientras sea provisional, los cambios de nombre, teléfono y dirección los revisa Findixi.</p>
+    </main>
+
+    <!-- Plan B · Registro de Comerciante -->
+    <main id="vistaPlanB" class="hidden flex-1 flex flex-col px-5 pt-6 pb-7">
+      <h1 class="titulo">Verifica con tu Registro de Comerciante</h1>
+      <p class="sub mt-1.5">Sube estos dos documentos de <b class="font-medium text-[#0f2a3a]" data-nombre></b>. Los revisamos a mano y te avisamos por email. Solo los ve el equipo de Findixi.</p>
+      <div class="mt-5 space-y-2.5">
+        <label class="subida" id="lblRegistro">
+          <i class="fa-regular fa-file-lines text-[#1e6f86] text-xl w-6" aria-hidden="true"></i>
+          <span class="flex-1 flex flex-col"><strong class="text-[15px] font-semibold">Registro de Comerciante</strong><span class="estado text-[13px] text-[#52677a]">PDF o foto clara</span></span>
+          <input type="file" id="fileRegistro" accept="application/pdf,image/*" class="sr">
+        </label>
+        <label class="subida" id="lblIdentificacion">
+          <i class="fa-regular fa-id-card text-[#1e6f86] text-xl w-6" aria-hidden="true"></i>
+          <span class="flex-1 flex flex-col"><strong class="text-[15px] font-semibold">Tu identificación con foto</strong><span class="estado text-[13px] text-[#52677a]">Licencia o pasaporte</span></span>
+          <input type="file" id="fileIdentificacion" accept="application/pdf,image/*" class="sr">
+        </label>
+        <label class="block">
+          <span class="text-[13px] text-[#52677a] font-medium">¿Algo que debamos saber? (opcional)</span>
+          <textarea id="notaPlanB" rows="3" maxlength="1000" class="mt-1 w-full rounded-[14px] border border-[#d5dee5] bg-white p-3 text-[16px] outline-none focus:border-[#3ea6c4]" placeholder="Ej: cambiamos de teléfono"></textarea>
+        </label>
+      </div>
+      <p id="errPlanB" class="aviso error mt-3 hidden" role="alert"></p>
+      <button type="button" id="btnEnviarPlanB" class="boton naranja mt-5" disabled>Enviar para revisión</button>
+    </main>
+
+    <!-- Plan B enviado / en revisión -->
+    <main id="vistaEnRevision" class="hidden flex-1 flex flex-col items-center text-center px-6 pt-12 pb-7">
+      <span class="w-16 h-16 rounded-[20px] bg-[#eef7fa] flex items-center justify-center text-[#1e6f86] text-[28px]"><i class="fa-regular fa-hourglass-half" aria-hidden="true"></i></span>
+      <h1 class="titulo mt-4">¡Recibido!</h1>
+      <p class="sub mt-2">Estamos revisando tus documentos de <b class="font-medium text-[#0f2a3a]" data-nombre></b>. Te avisamos por email cuando esté aprobado, casi siempre en 1 o 2 días laborables.</p>
+      <a href="./index.html" class="boton secundario mt-8">Volver a Findixi</a>
+    </main>
+
+    <!-- Ya tiene dueño -->
+    <main id="vistaDueno" class="hidden flex-1 flex flex-col items-center text-center px-6 pt-12 pb-7">
+      <span class="w-16 h-16 rounded-[20px] bg-[#ffe8d1] flex items-center justify-center text-[#c2570c] text-[28px]"><i class="fa-solid fa-store" aria-hidden="true"></i></span>
+      <h1 class="titulo mt-4">Este negocio ya tiene dueño</h1>
+      <p class="sub mt-2"><b class="font-medium text-[#0f2a3a]" data-nombre></b> ya lo maneja alguien en Findixi. Si eres el dueño y no reconoces esa cuenta, escríbenos y lo resolvemos.</p>
+      <a id="lnkSoyDueno" href="#" class="boton naranja mt-8">Soy yo, entrar a mi cuenta</a>
+      <a href="mailto:support@findixi.com?subject=Reclamo%20de%20negocio" id="lnkSoporte" class="boton secundario mt-2.5">Escribir a Findixi</a>
+      <a href="./index.html" class="boton secundario mt-2.5">Volver a Findixi</a>
+    </main>
+
+    <!-- Error -->
+    <main id="vistaError" class="hidden flex-1 flex flex-col items-center text-center px-6 pt-12 pb-7">
+      <h1 class="titulo">Ups, algo falló</h1>
+      <p id="txtError" class="sub mt-2"></p>
+      <a href="./index.html" class="boton secundario mt-8">Volver a Findixi</a>
+    </main>
+  </div>
+</div>
+<script type="module" src="./js/reclamar.js"></script>
+</body>
+</html>

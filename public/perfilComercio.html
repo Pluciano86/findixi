@@ -589,12 +589,33 @@
   import { mostrarLugaresCercanos } from './js/lugaresCercanos.js';
   import { obtenerComercioPorID } from './js/perfil.js';
 
+  import { translateDom } from './js/i18n.js';
+
+  // "¿Es tu negocio?" solo si nadie lo ha reclamado
+  function pintarReclamo(idComercio) {
+    const caja = document.createElement('section');
+    caja.className = 'px-6 md:px-10 mt-8 mb-4';
+    caja.innerHTML = `
+      <a href="reclamar.html?id=${Number(idComercio)}" class="flex items-center gap-3 rounded-2xl border border-[#d7edf3] bg-[#eef7fa] px-4 py-3.5 text-left">
+        <i class="fa-solid fa-store text-[#1e6f86] text-xl" aria-hidden="true"></i>
+        <span class="flex-1">
+          <strong class="block text-[15px] font-semibold text-[#023047]" data-i18n="perfil.esTuNegocio">¿Es tu negocio?</strong>
+          <span class="block text-[13px] text-[#1f4f5f]" data-i18n="perfil.reclamaloTexto">Reclámalo gratis y maneja tu horario, fotos y menú.</span>
+        </span>
+        <span class="rounded-full bg-[#fb8500] text-white text-[13px] font-semibold px-3 py-1.5" data-i18n="perfil.reclamar">Reclamar</span>
+      </a>`;
+    const pie = document.getElementById('footerContainer');
+    pie.parentNode.insertBefore(caja, pie);
+    try { translateDom(caja); } catch { /* sin traducción, queda en español */ }
+  }
+
   const params = new URLSearchParams(window.location.search);
   const id = params.get("id");
   if (id) {
     obtenerComercioPorID(id).then(comercio => {
       if (comercio) {
         mostrarLugaresCercanos(comercio);
+        if (!comercio.owner_user_id && comercio.estado_propiedad !== 'verificado') pintarReclamo(comercio.id);
       }
     });
   }

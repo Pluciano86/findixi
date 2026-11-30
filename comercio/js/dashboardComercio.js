@@ -609,11 +609,59 @@ async function cargarComercios(user) {
     }
 
     card.appendChild(topWrap);
+    const avisoReclamo = document.createElement('div');
+    avisoReclamo.dataset.reclamoComercio = String(c.id);
+    avisoReclamo.className = 'hidden';
+    card.appendChild(avisoReclamo);
     card.appendChild(statsRow);
     card.appendChild(weekHint);
     if (brandingBox) card.appendChild(brandingBox);
     comerciosLista.appendChild(card);
   });
+}
+
+// Aviso de acceso provisional (14 días para subir el Registro de Comerciante)
+async function pintarAvisosReclamo() {
+  try {
+    const { data } = await supabase.auth.getSession();
+    const token = data?.session?.access_token;
+    if (!token) return;
+    const local = ['localhost', '127.0.0.1'].includes(location.hostname);
+    const api = local ? 'https://test.findixi.com/.netlify/functions/reclamo-comercio' : '/.netlify/functions/reclamo-comercio';
+    const r = await fetch(api, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ accion: 'mis_reclamos' }),
+    }).then((x) => x.json());
+    if (!r?.ok) return;
+    const vistos = new Set();
+    (r.reclamos || []).forEach((rec) => {
+      if (vistos.has(rec.idComercio)) return;
+      vistos.add(rec.idComercio);
+      const caja = document.querySelector(`[data-reclamo-comercio="${rec.idComercio}"]`);
+      if (!caja || !['provisional', 'en_revision'].includes(rec.estado)) return;
+      caja.className = rec.estado === 'provisional'
+        ? 'rounded-xl border border-orange-200 bg-orange-50 p-3'
+        : 'rounded-xl border border-sky-200 bg-sky-50 p-3';
+      if (rec.estado === 'provisional') {
+        const dias = rec.dias_restantes ?? 0;
+        caja.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <p class="text-sm font-semibold text-orange-800">Acceso provisional</p>
+            <span class="rounded-full bg-[#fb8500] px-2.5 py-0.5 text-xs font-semibold text-white">${dias === 1 ? '1 día' : `${dias} días`}</span>
+          </div>
+          <p class="mt-1 text-xs text-orange-900">Sube tu Registro de Comerciante pa' quedarte con el negocio. Si no lo subes a tiempo, pausamos tu acceso (la información no se borra).</p>
+          <a href="https://test.findixi.com/reclamar.html?id=${rec.idComercio}" class="mt-2 inline-flex rounded-full bg-[#fb8500] px-4 py-2 text-sm font-semibold text-white">Subir Registro de Comerciante</a>`;
+      } else {
+        caja.innerHTML = `
+          <p class="text-sm font-semibold text-sky-800">Registro recibido ✔</p>
+          <p class="mt-1 text-xs text-sky-900">Lo estamos revisando. Mientras tanto, los cambios de nombre, teléfono y dirección los hace Findixi.</p>`;
+      }
+      caja.addEventListener('click', (e) => e.stopPropagation());
+    });
+  } catch (err) {
+    console.warn('[dashboard] avisos de reclamo', err?.message || err);
+  }
 }
 
 function verColaboradores(comercioId) {
@@ -782,6 +830,7 @@ async function initDashboardComercio() {
   if (!user) return;
   await cargarPerfil(user);
   await cargarComercios(user);
+  pintarAvisosReclamo();
   setupDashboardNotificacionesRealtime(dashboardComercios.map((c) => c.id));
   await cargarNotificacionesDashboard();
 }

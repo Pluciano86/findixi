@@ -1612,6 +1612,15 @@ async function guardarReferenciaGoogleConfirmada(options = {}) {
   const similarActivo = (similares || []).find((item) => item.activo === true) || null;
   const similarInactivo = (similares || []).find((item) => item.activo !== true) || null;
 
+  // Si el negocio ya existe en Findixi, se reclama con el flujo nuevo
+  // (código al teléfono de Google + Registro de Comerciante).
+  const yaExiste = existente?.id || similarActivo?.id || similarInactivo?.id;
+  if (yaExiste) {
+    const base = ['localhost', '127.0.0.1'].includes(location.hostname) ? '/public' : '';
+    location.href = `${base}/reclamar.html?id=${Number(yaExiste)}`;
+    return new Promise(() => {});
+  }
+
   if (existente?.id) {
     if (existente.activo === true) {
       return {
