@@ -196,6 +196,11 @@ def sanitize_description(value: str) -> str:
         prev_blank = False
     while compact and compact[0] == "":
         compact.pop(0)
+    # PRTicket pone arriba "PRTICKET · LUGAR": eso no es parte de la descripción
+    if compact and re.match(r"(?i)^prticket\s*[·•|-]", compact[0]):
+        compact.pop(0)
+        while compact and compact[0] == "":
+            compact.pop(0)
     while compact and compact[-1] == "":
         compact.pop()
     cleaned = "\n".join(compact).strip()
