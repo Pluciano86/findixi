@@ -349,19 +349,36 @@ def extract_meta_content(page_html: str, attr_name: str, attr_value: str) -> str
     return ""
 
 
+def _balanced_inner(html: str, open_match: "re.Match", tag: str) -> str:
+    """Contenido de una etiqueta contando las que tiene adentro (un </div> interno no la cierra)."""
+    pos = open_match.end()
+    depth = 1
+    pattern = re.compile(rf"(?is)<(/?){tag}\b[^>]*>")
+    for m in pattern.finditer(html, pos):
+        if m.group(1):
+            depth -= 1
+            if depth == 0:
+                return html[pos:m.start()]
+        elif not m.group(0).endswith("/>"):
+            depth += 1
+    return html[pos:]
+
+
 def extract_section_description_html(page_html: str) -> str:
     m = re.search(
-        r"""(?is)<section[^>]*class=["'][^"']*event-description-landing[^"']*["'][^>]*>(.*?)</section>""",
+        r"""(?is)<section[^>]*class=["'][^"']*event-description-landing[^"']*["'][^>]*>""",
         page_html,
     )
     if not m:
         return ""
-    section = m.group(1)
+    section = _balanced_inner(page_html, m, "section")
     m2 = re.search(
-        r"""(?is)<div[^>]*class=["'][^"']*event-description-landing-col[^"']*["'][^>]*>(.*?)</div>""",
+        r"""(?is)<div[^>]*class=["'][^"']*event-description-landing-col[^"']*["'][^>]*>""",
         section,
     )
-    return m2.group(1) if m2 else section
+    # PRTicket ahora pone divs adentro de la descripción: hay que contar las etiquetas,
+    # si no la descripción y el precio se quedan vacíos.
+    return _balanced_inner(section, m2, "div") if m2 else section
 
 
 def extract_title(page_html: str, description_html: str) -> str:

@@ -893,7 +893,9 @@ function aplicarEstiloImagenTarjeta(contenedor, imageUrl, evento) {
     imgMain.style.width = '100%';
     imgMain.style.maxWidth = '100%';
     imgMain.style.objectFit = 'contain';
-    imgMain.style.objectPosition = `${(presentation.x * 100).toFixed(2)}% ${(presentation.y * 100).toFixed(2)}%`;
+    // Sin un enfoque guardado, la imagen completa va centrada
+    const tieneFoco = evento?.image_focus_x != null && evento?.image_focus_x !== '';
+    imgMain.style.objectPosition = tieneFoco ? `${(presentation.x * 100).toFixed(2)}% ${(presentation.y * 100).toFixed(2)}%` : 'center center';
     imgMain.style.transform = `scale(${containZoom.toFixed(3)})`;
     imgMain.style.transformOrigin = 'center';
     applyBlurBg();
