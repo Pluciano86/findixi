@@ -73,7 +73,7 @@ async function contar() {
   const estados = ['pendiente', 'publicado', 'descartado', 'no_evento'];
   const res = await Promise.all(estados.map((e) => supabase.from('eventos_sugeridos').select('id', { count: 'exact', head: true }).eq('estado', e)));
   estados.forEach((e, i) => { const n = res[i].count || 0; document.querySelector(`[data-n="${e}"]`).textContent = `· ${n}`; });
-  const { data: f } = await supabase.from('fuentes_eventos').select('ultima_revision,ultimo_error,usuario').eq('activo', true).order('ultima_revision', { ascending: false }).limit(20);
+  const { data: f } = await supabase.from('fuentes_eventos').select('ultima_revision,ultimo_error,usuario').eq('activo', true).is('eliminada_en', null).order('ultima_revision', { ascending: false }).limit(20);
   const ult = (f || []).find((x) => x.ultima_revision)?.ultima_revision;
   const conError = (f || []).filter((x) => x.ultimo_error);
   $('ultimaRevision').innerHTML = (ult ? `Última revisión: ${esc(new Date(ult).toLocaleString('es-PR', { weekday: 'short', hour: 'numeric', minute: '2-digit' }))} · Findixi revisa solo cada 3 horas.` : 'Todavía no se ha revisado ninguna cuenta.')

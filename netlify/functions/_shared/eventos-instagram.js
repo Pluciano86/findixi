@@ -303,7 +303,7 @@ export async function revisarCuentas(db, { token, apiKey, model, igUserId, soloF
 
   let tokenUsado = await accesoMeta(db, { tokenEnv: token, igUserId, fetchImpl }).catch(() => token);
   let renovado = false;
-  let q = db.from('fuentes_eventos').select('*').eq('activo', true).order('ultima_revision', { ascending: true, nullsFirst: true });
+  let q = db.from('fuentes_eventos').select('*').eq('activo', true).is('eliminada_en', null).order('ultima_revision', { ascending: true, nullsFirst: true });
   if (soloFuenteId) q = db.from('fuentes_eventos').select('*').eq('id', soloFuenteId);
   const [{ data: fuentes }, { data: municipios }, cats] = await Promise.all([q, db.from('Municipios').select('id,nombre'), cargarCategorias(db)]);
   const resumen = { cuentas: 0, nuevos: 0, eventos: 0, publicados_solos: 0, repetidos: 0, no_eventos: 0, pendientes_por_tiempo: 0, errores: [] };

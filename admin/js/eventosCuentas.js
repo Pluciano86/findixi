@@ -16,7 +16,7 @@ function toast(msg, ok = true) {
 
 async function cargar() {
   const [{ data: fuentes, error }, { data: sug }] = await Promise.all([
-    supabase.from('fuentes_eventos').select('*').order('creado_en'),
+    supabase.from('fuentes_eventos').select('*').is('eliminada_en', null).order('creado_en'),
     supabase.from('eventos_sugeridos').select('fuente_id,estado').in('estado', ['pendiente', 'publicado', 'descartado', 'pasado']),
   ]);
   if (error) { $('tabla').innerHTML = `<tr><td colspan="6" class="px-4 py-4 text-red-700">No se pudo cargar: ${esc(error.message)}</td></tr>`; return; }
@@ -37,6 +37,7 @@ async function cargar() {
       <td class="px-4 py-3 text-right whitespace-nowrap">
         <button type="button" class="btn-borde" data-revisar="${f.id}">Revisar</button>
         <button type="button" class="btn-suave" data-activo="${f.id}" data-v="${f.activo ? 0 : 1}">${f.activo ? 'Pausar' : 'Activar'}</button>
+        <button type="button" class="btn-suave text-red-700" data-eliminar="${f.id}" data-usuario="${esc(f.usuario)}" aria-label="Eliminar @${esc(f.usuario)}">Eliminar</button>
       </td></tr>`;
   }).join('');
 }
@@ -46,7 +47,17 @@ $('tabla').addEventListener('click', async (e) => {
   if (!b) return;
   b.disabled = true;
   try {
-    if (b.dataset.activo) {
+    if (b.dataset.eliminar) {
+      // Se pide confirmar en el mismo botón (segundo toque), sin ventanas del navegador
+      if (b.dataset.seguro !== '1') {
+        b.dataset.seguro = '1'; b.textContent = '¿Seguro? Toca otra vez'; b.disabled = false;
+        setTimeout(() => { if (b.isConnected) { b.dataset.seguro = ''; b.textContent = 'Eliminar'; } }, 4000);
+        return;
+      }
+      const { error } = await supabase.from('fuentes_eventos').update({ activo: false, eliminada_en: new Date().toISOString() }).eq('id', b.dataset.eliminar);
+      if (error) throw error;
+      toast(`@${b.dataset.usuario} eliminada. Findixi ya no la vigila.`);
+    } else if (b.dataset.activo) {
       const { error } = await supabase.from('fuentes_eventos').update({ activo: b.dataset.v === '1' }).eq('id', b.dataset.activo);
       if (error) throw error;
       toast(b.dataset.v === '1' ? 'Cuenta activada.' : 'Cuenta pausada.');
@@ -72,7 +83,11 @@ $('formNueva').addEventListener('submit', async (e) => {
   const usuario = $('nuevoUsuario').value.trim().replace(/^@/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').split(/[/?#]/)[0].toLowerCase();
   if (!/^[a-z0-9._]{1,30}$/.test(usuario)) { toast('Escribe la cuenta como @usuario.', false); return; }
   const { error } = await supabase.from('fuentes_eventos').insert({ usuario, municipio_id: Number($('nuevoPueblo').value) || null });
-  if (error) { toast(/duplicate|unique/i.test(error.message) ? 'Esa cuenta ya está en la lista.' : `No se pudo: ${error.message}`, false); return; }
+  if (error && /duplicate|unique/i.test(error.message)) {
+    // Si se había eliminado antes, vuelve a la lista
+    const { data: vuelta } = await supabase.from('fuentes_eventos').update({ eliminada_en: null, activo: true, municipio_id: Number($('nuevoPueblo').value) || null }).eq('usuario', usuario).not('eliminada_en', 'is', null).select('id');
+    if (!vuelta?.length) { toast('Esa cuenta ya está en la lista.', false); return; }
+  } else if (error) { toast(`No se pudo: ${error.message}`, false); return; }
   $('nuevoUsuario').value = '';
   toast(`@${usuario} añadida. Dale a "Revisar" para probarla.`);
   await cargar();
