@@ -736,6 +736,23 @@ def resolve_municipio_for_venue(
     return None, ""
 
 
+def extract_sidebar_price(page_html: str) -> str:
+    """Ticketera pone el precio en la barra del lado: <li class="item sidebar_ticket_prices">… <span>$95+</span>."""
+    m = re.search(r"""(?is)<li[^>]*class=["'][^"']*sidebar_ticket_prices[^"']*["'][^>]*>(.*?)</li>""", page_html or "")
+    if not m:
+        return ""
+    texto = clean_spaces(html_to_text(re.sub(r"(?is)<div[^>]*class=[\"']label[\"'][^>]*>.*?</div>", " ", m.group(1))))
+    if re.search(r"\b(gratis|free|libre de costo)\b", texto, flags=re.I):
+        return "Libre de Costo"
+    montos = [float(x.replace(",", "")) for x in re.findall(r"\$\s*(\d[\d,]*(?:\.\d{1,2})?)", texto)]
+    if not montos:
+        return ""
+    minimo = min(montos)
+    if "+" in texto or "-" in texto or len(set(montos)) > 1:
+        return f"desde ${minimo:.2f}"
+    return f"${minimo:.2f}"
+
+
 def summarize_price(description_text: str) -> str:
     lines = [clean_spaces(ln) for ln in description_text.split("\n") if clean_spaces(ln)]
     amounts = re.findall(r"\$\s*\d[\d,]*(?:\.\d{2})?", " ".join(lines))
@@ -1002,7 +1019,7 @@ def main() -> int:
             )
             continue
 
-        costo_texto = summarize_price(description)
+        costo_texto = summarize_price(description) or extract_sidebar_price(detail_html)
 
         event_id_seq += 1
         venue_primary = next(iter(venues_map.values()))
