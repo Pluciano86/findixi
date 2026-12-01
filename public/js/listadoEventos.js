@@ -261,7 +261,8 @@ function actualizarBoleteriasDisponibles() {
   for (const [, items] of boleteriasByEventoId) {
     for (const item of items || []) {
       const key = normalizarBoleteriaKey(item.logo_key || item.source || '');
-      if (key) keys.add(key);
+      // Instagram no es una boletería: no sale en el filtro
+      if (key && key !== 'instagram') keys.add(key);
     }
   }
   boleteriasDisponibles = Array.from(keys).sort((a, b) => {

@@ -896,7 +896,10 @@ async function cargarEvento() {
             : brand?.logo
               ? `<img src="${brand.logo}" alt="${limpio}" class="h-4 w-auto object-contain" loading="lazy" />`
               : `<span class="text-[13px] font-semibold text-gray-600">${limpio}</span>`;
-          return `<a href="${item.url_evento}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center" aria-label="${label}">${logo}</a>`;
+          // Instagram abre el perfil de la cuenta, no la publicación
+          const cuentaIg = key === 'instagram' ? String(item.source_display || '').replace(/^@/, '').replace(/[^A-Za-z0-9._]/g, '') : '';
+          const href = cuentaIg ? `https://www.instagram.com/${cuentaIg}/` : item.url_evento;
+          return `<a href="${href}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center" aria-label="${limpio}">${logo}</a>`;
         })
         .join('<span class="text-gray-300">·</span>');
       precioBoleteriaEl.classList.remove('hidden');

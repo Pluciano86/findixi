@@ -20,7 +20,8 @@ export const CATEGORIAS = {
 const GUIA = {
   'concierto': 'un artista o banda tocando en tarima (aunque sea gratis o en una plaza).',
   'festival': 'fiestas patronales, festivales o celebraciones grandes de un pueblo con varios artistas, kioscos y actividades.',
-  'deportivo': 'carreras, torneos, juegos, maratones, ciclismo, pesca.',
+  'deportivo': 'carreras, torneos, juegos, maratones, ciclismo, pesca (competencias o juegos para ver o participar).',
+  'salud ejercicio': 'clases o sesiones para ejercitarse y cuidarse: zumba, yoga, pilates, bailoterapia, caminatas, entrenamientos al aire libre, meditación, clínicas o pruebas de salud.',
   'feria': 'mercaditos, ferias de artesanos, bazares, ferias de empleo, salud o agrícolas.',
   'actividad familiar': 'pensada para niños y familias (cuentacuentos, actividades infantiles, días familiares). En temporada navideña, Reyes Magos y Santa Claus van en Experiencia Navideña.',
   'party discoteca': 'fiestas de noche, DJ, discotecas, bares.',
