@@ -192,19 +192,36 @@ export function limpiarDatos(ai, { municipios, municipioFuente, cats = null }) {
   return { datos, faltan };
 }
 
-// Un evento ya publicado con un nombre parecido el mismo día.
-export async function buscarDuplicado(db, datos) {
-  if (!datos.fecha || !datos.nombre) return null;
-  const { data } = await db.from('eventoFechas').select('fecha, eventos_municipios!inner(event_id, eventos!inner(id, nombre, activo))').eq('fecha', datos.fecha).limit(200);
-  const palabras = new Set(norm(datos.nombre).split(' ').filter((w) => w.length > 3));
-  if (!palabras.size) return null;
-  for (const f of data || []) {
-    const ev = f.eventos_municipios?.eventos;
-    if (!ev) continue;
-    const otras = norm(ev.nombre).split(' ').filter((w) => w.length > 3);
-    const comunes = otras.filter((w) => palabras.has(w)).length;
-    if (comunes && comunes / Math.min(palabras.size, otras.length || 1) >= 0.6) return ev.id;
+// ¿Ya existe este evento? Se busca, para cualquiera de sus fechas, un evento publicado
+// (de boletería, de Instagram o creado a mano) o un sugerido pendiente con nombre parecido.
+const PALABRAS_VACIAS = new Set(['para', 'como', 'este', 'esta', 'todos', 'todas', 'desde', 'hasta', 'with', 'from', 'that', 'this', 'gratis', 'evento', 'ponce', 'puerto', 'rico', '2025', '2026', '2027', 'presenta', 'presentan']);
+const palabras = (t) => new Set(norm(t).split(' ').filter((w) => w.length > 3 && !PALABRAS_VACIAS.has(w)));
+export function nombresParecidos(a, b) {
+  const pa = palabras(a), pb = palabras(b);
+  if (!pa.size || !pb.size) return norm(a) === norm(b);
+  const comunes = [...pa].filter((w) => pb.has(w)).length;
+  return comunes / Math.min(pa.size, pb.size) >= 0.6;
+}
+
+export async function buscarDuplicado(db, datos, { excluirSugerido = null } = {}) {
+  const fechas = [...new Set([datos.fecha, ...(datos.otras_fechas || [])].filter((x) => FECHA.test(x || '')))];
+  if (!fechas.length || !datos.nombre) return null;
+  // 1) eventos publicados esas fechas
+  const { data: ef } = await db.from('eventoFechas').select('evento_municipio_id').in('fecha', fechas).limit(1000);
+  const sedes = [...new Set((ef || []).map((x) => x.evento_municipio_id))];
+  if (sedes.length) {
+    const { data: em } = await db.from('eventos_municipios').select('event_id').in('id', sedes.slice(0, 900));
+    const ids = [...new Set((em || []).map((x) => x.event_id))];
+    if (ids.length) {
+      const { data: evs } = await db.from('eventos').select('id,nombre').in('id', ids.slice(0, 900)).eq('activo', true);
+      const igual = (evs || []).find((e) => nombresParecidos(e.nombre, datos.nombre));
+      if (igual) return { evento_id: igual.id };
+    }
   }
+  // 2) otro post (de esta u otra cuenta) del mismo evento que ya está por aprobar o publicado
+  const { data: sug } = await db.from('eventos_sugeridos').select('id,datos,evento_id,estado').in('estado', ['pendiente', 'publicado']).in('datos->>fecha', fechas).limit(300);
+  const otro = (sug || []).find((x) => x.id !== excluirSugerido && nombresParecidos(x.datos?.nombre, datos.nombre));
+  if (otro) return { evento_id: otro.evento_id || null, sugerido_id: otro.id };
   return null;
 }
 
@@ -221,7 +238,7 @@ export async function revisarCuentas(db, { token, apiKey, model, igUserId, soloF
   let q = db.from('fuentes_eventos').select('*').eq('activo', true).order('ultima_revision', { ascending: true, nullsFirst: true });
   if (soloFuenteId) q = db.from('fuentes_eventos').select('*').eq('id', soloFuenteId);
   const [{ data: fuentes }, { data: municipios }, cats] = await Promise.all([q, db.from('Municipios').select('id,nombre'), cargarCategorias(db)]);
-  const resumen = { cuentas: 0, nuevos: 0, eventos: 0, no_eventos: 0, pendientes_por_tiempo: 0, errores: [] };
+  const resumen = { cuentas: 0, nuevos: 0, eventos: 0, publicados_solos: 0, repetidos: 0, no_eventos: 0, pendientes_por_tiempo: 0, errores: [] };
 
   for (const f of fuentes || []) {
     if (!quedaTiempo(4000)) { resumen.pendientes_por_tiempo++; break; }
@@ -258,7 +275,10 @@ export async function revisarCuentas(db, { token, apiKey, model, igUserId, soloF
         try {
           const fila = await procesarPost(db, p, { f, pueblo, municipios: municipios || [], cats, hoy, apiKey, model, sharp, fetchImpl, restante });
           resumen.nuevos++;
-          if (fila.estado === 'no_evento') resumen.no_eventos++; else if (fila.estado === 'pendiente') resumen.eventos++;
+          if (fila.estado === 'no_evento') resumen.no_eventos++;
+          else if (fila.estado === 'pendiente') resumen.eventos++;
+          else if (fila.auto) resumen.publicados_solos++;
+          else if (fila.estado === 'repetido') resumen.repetidos++;
           terminados++;
         } catch (e) {
           log(`post ${p.id}: ${e.message}`);
@@ -301,10 +321,64 @@ async function procesarPost(db, p, { f, pueblo, municipios, cats, hoy, apiKey, m
     const { error } = await db.storage.from(BUCKET).upload(nombre, guardada, { contentType: 'image/jpeg', upsert: true, cacheControl: '31536000' });
     if (!error) imagen = db.storage.from(BUCKET).getPublicUrl(nombre).data.publicUrl;
   }
-  const duplicado = estado === 'pendiente' ? await buscarDuplicado(db, datos).catch(() => null) : null;
+  return conCandado(async () => {
+  const dup = estado === 'pendiente' ? await buscarDuplicado(db, datos).catch(() => null) : null;
+  // Si es el mismo evento que otro post que ya vimos, no se repite: queda como descartado y apuntando al original
+  const repetido = dup && (dup.sugerido_id || dup.evento_id);
   const { data, error } = await db.from('eventos_sugeridos').insert({
-    ...base, estado, imagen, datos, faltan, confianza: ai.confianza, duplicado_evento_id: duplicado,
-  }).select('estado').single();
+    ...base, estado: repetido && dup.sugerido_id ? 'descartado' : estado, imagen, datos: repetido && dup.sugerido_id ? { ...datos, repetido_de: dup.sugerido_id } : datos,
+    faltan, confianza: ai.confianza, duplicado_evento_id: dup?.evento_id || null,
+  }).select('id, estado').single();
   if (error) throw new Error(error.message);
+  if (repetido && dup.sugerido_id) return { estado: 'repetido' };
+  const duplicado = repetido;
+
+  // Si la AI está segura y no falta nada, se publica solo. Lo dudoso se queda en "Por aprobar".
+  if (puedePublicarSolo({ estado, datos, faltan, confianza: ai.confianza, duplicado, imagen, hoy })) {
+    try {
+      await publicarEvento(db, { id: data.id, imagen }, datos);
+      return { estado: 'publicado', auto: true };
+    } catch (e) {
+      console.warn('[eventos-instagram] no se pudo publicar solo:', e.message);
+    }
+  }
   return data;
+  });
+}
+
+// Uno a la vez al guardar/publicar, para que dos posts del mismo evento no se publiquen juntos
+let cola = Promise.resolve();
+function conCandado(fn) {
+  const r = cola.then(fn, fn);
+  cola = r.catch(() => {});
+  return r;
+}
+
+export function puedePublicarSolo({ estado, datos, faltan, confianza, duplicado, imagen, hoy }) {
+  if (estado !== 'pendiente' || confianza !== 'alta' || faltan?.length || duplicado || !imagen) return false;
+  if (!datos.nombre || !datos.fecha || !datos.lugar || !datos.municipio_id || datos.municipio_por_defecto) return false;
+  // Fechas raras (muy lejos) las revisa una persona
+  const dias = (Date.parse(datos.fecha + 'T12:00:00Z') - Date.parse(hoy + 'T12:00:00Z')) / 864e5;
+  return dias >= 0 && dias <= 120;
+}
+
+// Igual que el admin: se crea apagado, se le ponen lugar y fechas, y se enciende.
+export async function publicarEvento(db, sugerido, d) {
+  const fechas = [...new Set([d.fecha, ...(d.otras_fechas || [])].filter((x) => FECHA.test(x || '')))].sort();
+  const payload = {
+    nombre: d.nombre.trim(), descripcion: (d.descripcion || '').trim(), categoria: Number(d.categoria) || 9,
+    gratis: !!d.gratis, costo: d.gratis ? (d.costo?.trim() || 'Libre de Costo') : (d.costo || '').trim(),
+    boletos_por_localidad: false, enlaceboletos: null, imagen: sugerido.imagen || null,
+    lugar: d.lugar.trim(), direccion: (d.direccion || '').trim(), municipio_id: Number(d.municipio_id),
+  };
+  const { data: ev, error } = await db.from('eventos').insert({ ...payload, activo: false }).select('id').single();
+  if (error) throw new Error(error.message);
+  const { data: sede, error: e1 } = await db.from('eventos_municipios').insert({ event_id: ev.id, municipio_id: payload.municipio_id, lugar: payload.lugar, direccion: payload.direccion, enlaceboletos: null }).select('id').single();
+  if (e1) throw new Error(e1.message);
+  const { error: e2 } = await db.from('eventoFechas').insert(fechas.map((fe) => ({ evento_municipio_id: sede.id, fecha: fe, horainicio: d.hora || null, mismahora: false })));
+  if (e2) throw new Error(e2.message);
+  const { error: e3 } = await db.from('eventos').update({ activo: true }).eq('id', ev.id);
+  if (e3) throw new Error(e3.message);
+  await db.from('eventos_sugeridos').update({ estado: 'publicado', evento_id: ev.id, datos: { ...d, auto: true }, revisado_en: new Date().toISOString() }).eq('id', sugerido.id);
+  return ev.id;
 }
