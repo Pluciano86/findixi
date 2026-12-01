@@ -100,7 +100,8 @@ export async function mostrarPlayasCercanas(comercio) {
   // 🔹 Filtrar playas cercanas (<=45 min)
   const filtradas = conTiempo
     .filter((p) => p.minutosCrudos !== null && p.minutosCrudos <= 45)
-    .sort((a, b) => a.minutosCrudos - b.minutosCrudos);
+    .sort((a, b) => a.minutosCrudos - b.minutosCrudos)
+    .slice(0, 10);
 
   if (filtradas.length === 0) {
     renderizando = false;

@@ -7,6 +7,7 @@ import { calcularDistancia } from './distanciaLugar.js';
 import { resolverPlanComercio } from '../shared/planes.js';
 
 let ultimoCercanos = null;
+const nombreClave = (v = '') => String(v).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
 
 function renderizarCercanos(cercanos) {
   const container = document.getElementById('cercanosComidaContainer');
@@ -155,6 +156,8 @@ export async function mostrarCercanosComida(comercioOrigen) {
           }
         }
 
+        if (minutos === 0) { minutos = 1; texto = formatTiempo(60); }
+
         // 🔹 Obtener categorías para cada comercio
         const categorias = await cargarCategoriasComercio(comercio.id);
 
@@ -202,7 +205,10 @@ export async function mostrarCercanosComida(comercioOrigen) {
     // 🔹 Filtrar los más cercanos (máximo 10 minutos)
     const cercanos = listaConTiempos
       .filter((c) => c.minutosCrudos !== null && c.minutosCrudos <= 10)
-      .sort((a, b) => a.minutosCrudos - b.minutosCrudos);
+      .sort((a, b) => a.minutosCrudos - b.minutosCrudos)
+      // Si un sitio tiene varios locales cerca (ej. Jalapeños), solo sale el más cercano.
+      .filter((c, i, arr) => arr.findIndex((o) => nombreClave(o.nombre) === nombreClave(c.nombre)) === i)
+      .slice(0, 12);
 
     ultimoCercanos = cercanos;
     renderizarCercanos(cercanos);

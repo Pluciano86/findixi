@@ -6,6 +6,7 @@ import { calcularTiempoEnVehiculo } from '../shared/utils.js';
 import { calcularDistancia } from './distanciaLugar.js';
 
 let ultimoCercanos = null;
+const MAX_LUGARES_CERCANOS = 12;
 const PLACEHOLDER_LUGAR =
   'https://zgjaxanqfkweslkxtayt.supabase.co/storage/v1/object/public/findixi/imgagenLugarNoDisponible.jpg';
 
@@ -186,6 +187,9 @@ export async function mostrarLugaresCercanos(comercioOrigen) {
           }
         }
 
+        // Si está pegadito (0 min), decimos "1 minuto" en vez de "N/D".
+        if (minutos === 0) { minutos = 1; texto = formatTiempo(60); }
+
         return {
           ...lugar,
           minutosCrudos: minutos,
@@ -209,7 +213,9 @@ export async function mostrarLugaresCercanos(comercioOrigen) {
         seen.add(key);
         return true;
       })
-      .sort((a, b) => a.minutosCrudos - b.minutosCrudos);
+      .sort((a, b) => a.minutosCrudos - b.minutosCrudos)
+      // Solo los más cercanos: una lista de 100 lugares deja de ser "cerca".
+      .slice(0, MAX_LUGARES_CERCANOS);
 
     ultimoCercanos = { cercanos, comercioOrigen };
     renderizarLugaresCercanos(cercanos, comercioOrigen);
