@@ -101,16 +101,36 @@ export function imagenDelPost(p) {
 // ---------- AI ----------
 function esquema(ids) { return {
   type: 'object', additionalProperties: false,
-  required: ['es_evento', 'nombre', 'fecha', 'hora', 'otras_fechas', 'lugar', 'direccion', 'municipio', 'gratis', 'costo', 'categoria_id', 'descripcion', 'confianza'],
+  required: ['es_evento', 'nombre', 'sedes', 'desde', 'hasta', 'gratis', 'costo', 'categoria_id', 'descripcion', 'confianza'],
   properties: {
     es_evento: { type: 'boolean' },
     nombre: { type: 'string' },
-    fecha: { type: 'string', description: 'YYYY-MM-DD o vacío' },
-    hora: { type: 'string', description: 'HH:MM en 24 horas o vacío' },
-    otras_fechas: { type: 'array', items: { type: 'string' }, maxItems: 10 },
-    lugar: { type: 'string' },
-    direccion: { type: 'string' },
-    municipio: { type: 'string' },
+    sedes: {
+      type: 'array', maxItems: 8,
+      items: {
+        type: 'object', additionalProperties: false,
+        required: ['lugar', 'direccion', 'municipio', 'horarios'],
+        properties: {
+          lugar: { type: 'string' },
+          direccion: { type: 'string' },
+          municipio: { type: 'string' },
+          horarios: {
+            type: 'array', maxItems: 20,
+            items: {
+              type: 'object', additionalProperties: false,
+              required: ['fecha', 'dia_semana', 'hora'],
+              properties: {
+                fecha: { type: 'string', description: 'YYYY-MM-DD de una fecha específica, o vacío si se repite cada semana' },
+                dia_semana: { type: 'integer', description: '0=domingo ... 6=sábado si se repite cada semana; -1 si es una fecha específica' },
+                hora: { type: 'string', description: 'HH:MM en 24 horas o vacío' },
+              },
+            },
+          },
+        },
+      },
+    },
+    desde: { type: 'string', description: 'YYYY-MM-DD desde cuándo aplica lo semanal, o vacío' },
+    hasta: { type: 'string', description: 'YYYY-MM-DD hasta cuándo aplica lo semanal, o vacío si no lo dice' },
     gratis: { type: 'string', enum: ['si', 'no', 'no_dice'] },
     costo: { type: 'string' },
     categoria_id: { type: 'integer', enum: ids },
@@ -126,16 +146,18 @@ NO es evento: fotos bonitas del pueblo, promociones de negocios sin fecha, recor
 Hoy es ${hoy} (Puerto Rico). El post se publicó el ${fechaPost}. La cuenta es @${cuenta}${pueblo ? `, que casi siempre habla de ${pueblo}` : ''}.
 Reglas:
 - Saca solo lo que dice el post o el flyer. Si un dato no aparece, déjalo vacío (""). No inventes.
-- fecha en YYYY-MM-DD. Si dice "hoy", "este sábado" o "mañana", calcúlala a partir de la fecha del post. Si hay varias fechas, la primera en fecha y las demás en otras_fechas.
-- hora en 24 horas HH:MM (6:00pm = 18:00).
+- sedes: una por cada LUGAR donde ocurre (si el flyer da 3 lugares, son 3 sedes). Cada sede con su lugar, dirección (si la da), municipio y sus horarios.
+- horarios de cada sede: una línea por cada fecha y hora. Fecha específica: fecha YYYY-MM-DD y dia_semana -1. Si dice "hoy", "este sábado" o "mañana", calcula la fecha a partir de la fecha del post. Si se repite cada semana ("lunes y miércoles 6:30pm", "todos los sábados"), una línea por cada día con fecha "" y dia_semana (0=domingo, 1=lunes ... 6=sábado). Si en un mismo lugar cambia la hora según el día, va una línea por día con su hora.
+- desde / hasta: solo si lo semanal dice desde o hasta cuándo ("hasta el 26 de diciembre"); si no, "".
+- hora en 24 horas HH:MM (6:30pm = 18:30); si no la dice, "".
 - municipio: el pueblo de Puerto Rico donde es. Si no lo dice pero el lugar es claramente de ${pueblo || 'un pueblo'}, usa ese.
 - gratis: "si" si dice gratis, libre de costo o entrada libre; "no" si da un precio; si no dice nada, "no_dice". costo: el precio tal como lo dice (ej. "$10", "$15 en la puerta"), o "".
 - categoria_id (escoge la que mejor describe lo que la gente va a HACER allí; en temporada navideña, lo navideño va en Experiencia Navideña):
 ${guiaCategorias(cats, hoy)}
 - nombre: corto y claro, sin hashtags ni emojis.
 - descripcion: 1 o 2 oraciones en español, tono amigable, sin emojis ni hashtags, sin inventar.
-- confianza: "alta" si la fecha, la hora y el lugar están claros; "media" si falta algo; "baja" si dudas que sea un evento.
-Si no es un evento, es_evento false y lo demás vacío (categoria_id el de Otro, gratis "no_dice", confianza "alta").`;
+- confianza: "alta" si las fechas, las horas y los lugares están claros; "media" si falta algo; "baja" si dudas que sea un evento.
+Si no es un evento, es_evento false, sedes vacío y lo demás vacío (categoria_id el de Otro, gratis "no_dice", confianza "alta").`;
 }
 
 export async function leerConAI({ imagenB64, caption, hoy, cuenta, pueblo, fechaPost, apiKey, model, cats, fetchImpl = fetch, timeoutMs = 20000 }) {
@@ -167,29 +189,74 @@ export async function leerConAI({ imagenB64, caption, hoy, cuenta, pueblo, fecha
 const FECHA = /^\d{4}-\d{2}-\d{2}$/;
 const HORA = /^([01]\d|2[0-3]):[0-5]\d$/;
 
-export function limpiarDatos(ai, { municipios, municipioFuente, cats = null }) {
+const SEMANAS_POR_DEFECTO = 4;   // lo semanal sin fecha final se pone por las próximas 4 semanas
+const MAX_FECHAS_POR_SEDE = 40;
+
+// Lo semanal se convierte en fechas reales (desde hoy o "desde", hasta "hasta" o 4 semanas)
+export function expandirHorarios(horarios, { hoy, desde = '', hasta = '' }) {
+  const fechas = [];
+  const inicio = FECHA.test(desde) && desde > hoy ? desde : hoy;
+  const finDefecto = new Date(Date.parse(inicio + 'T12:00:00Z') + SEMANAS_POR_DEFECTO * 7 * 864e5).toISOString().slice(0, 10);
+  const fin = FECHA.test(hasta) && hasta >= inicio ? (hasta < new Date(Date.parse(inicio + 'T12:00:00Z') + 120 * 864e5).toISOString().slice(0, 10) ? hasta : finDefecto) : finDefecto;
+  for (const h of horarios || []) {
+    const hora = HORA.test(h.hora || '') ? h.hora : '';
+    if (FECHA.test(h.fecha || '')) { fechas.push({ fecha: h.fecha, hora }); continue; }
+    const dia = Number(h.dia_semana);
+    if (!(dia >= 0 && dia <= 6)) continue;
+    for (let t = Date.parse(inicio + 'T12:00:00Z'); ; t += 864e5) {
+      const f = new Date(t).toISOString().slice(0, 10);
+      if (f > fin) break;
+      if (new Date(t).getUTCDay() === dia) fechas.push({ fecha: f, hora });
+    }
+  }
+  const unicas = new Map();
+  for (const f of fechas) unicas.set(`${f.fecha} ${f.hora}`, f);
+  return [...unicas.values()].sort((a, b) => (a.fecha + a.hora).localeCompare(b.fecha + b.hora)).slice(0, MAX_FECHAS_POR_SEDE);
+}
+
+// Resumen plano (fecha, hora, lugar, pueblo, otras_fechas) a partir de las sedes: lo usan la lista y la búsqueda de repetidos
+export function resumirSedes(datos) {
+  const sedes = datos.sedes || [];
+  const todas = sedes.flatMap((s) => (s.fechas || []).map((f) => f.fecha)).filter(Boolean).sort();
+  const unicas = [...new Set(todas)];
+  const primera = sedes.flatMap((s) => (s.fechas || []).map((f) => ({ ...f, s }))).sort((a, b) => (a.fecha + a.hora).localeCompare(b.fecha + b.hora))[0];
+  const sede = primera?.s || sedes[0] || {};
+  return {
+    ...datos,
+    fecha: unicas[0] || '', hora: primera?.hora || '', otras_fechas: unicas.slice(1),
+    lugar: sede.lugar || '', direccion: sede.direccion || '', municipio_id: sede.municipio_id ?? null,
+    municipio_por_defecto: !!sede.municipio_por_defecto,
+  };
+}
+
+export function limpiarDatos(ai, { municipios, municipioFuente, cats = null, hoy = hoyPR() }) {
   const t = (v, max = 200) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
-  const muni = municipios.find((m) => norm(m.nombre) === norm(ai.municipio)) || null;
-  const datos = {
-    nombre: t(ai.nombre, 140),
-    fecha: FECHA.test(ai.fecha) ? ai.fecha : '',
-    hora: HORA.test(ai.hora) ? ai.hora : '',
-    otras_fechas: (ai.otras_fechas || []).filter((f) => FECHA.test(f)).slice(0, 10),
-    lugar: t(ai.lugar, 140),
-    direccion: t(ai.direccion, 200),
-    municipio_id: muni?.id ?? municipioFuente ?? null,
-    municipio_por_defecto: !muni && municipioFuente != null,
+  const desde = FECHA.test(ai.desde || '') ? ai.desde : '';
+  const hasta = FECHA.test(ai.hasta || '') ? ai.hasta : '';
+  const semanal = (ai.sedes || []).some((s) => (s.horarios || []).some((h) => !FECHA.test(h.fecha || '') && h.dia_semana >= 0));
+  const sedes = (ai.sedes || []).map((s) => {
+    const muni = municipios.find((m) => norm(m.nombre) === norm(s.municipio)) || null;
+    return {
+      lugar: t(s.lugar, 140), direccion: t(s.direccion, 200),
+      municipio_id: muni?.id ?? municipioFuente ?? null, municipio_por_defecto: !muni && municipioFuente != null,
+      fechas: expandirHorarios(s.horarios, { hoy, desde, hasta }),
+      semanal: (s.horarios || []).filter((h) => !FECHA.test(h.fecha || '') && h.dia_semana >= 0).map((h) => ({ dia: h.dia_semana, hora: HORA.test(h.hora || '') ? h.hora : '' })),
+    };
+  }).filter((s) => s.lugar || s.fechas.length).slice(0, 8);
+  const datos = resumirSedes({
+    nombre: t(ai.nombre, 140), sedes, semanal, hasta,
     gratis: ai.gratis === 'si' ? true : ai.gratis === 'no' ? false : null,
     costo: t(ai.costo, 80),
     categoria: (cats ? cats.some((c) => c.id === ai.categoria_id) : CATEGORIAS[ai.categoria_id]) ? ai.categoria_id : 9,
     descripcion: t(ai.descripcion, 600),
-  };
+  });
   const faltan = [];
   if (!datos.nombre) faltan.push('nombre');
   if (!datos.fecha) faltan.push('fecha');
-  if (!datos.lugar) faltan.push('lugar');
-  if (!datos.municipio_id) faltan.push('pueblo');
-  return { datos, faltan };
+  if (!sedes.length || sedes.some((s) => !s.lugar)) faltan.push('lugar');
+  if (!sedes.length || sedes.some((s) => !s.municipio_id)) faltan.push('pueblo');
+  if (sedes.some((s) => s.lugar && !s.fechas.length)) faltan.push('fecha de un lugar');
+  return { datos, faltan: [...new Set(faltan)] };
 }
 
 // ¿Ya existe este evento? Se busca, para cualquiera de sus fechas, un evento publicado
@@ -311,7 +378,7 @@ async function procesarPost(db, p, { f, pueblo, municipios, cats, hoy, apiKey, m
     const { data } = await db.from('eventos_sugeridos').insert({ ...base, estado: 'no_evento', confianza: ai.confianza }).select('estado').single();
     return data || { estado: 'no_evento' };
   }
-  const { datos, faltan } = limpiarDatos(ai, { municipios, municipioFuente: f.municipio_id, cats });
+  const { datos, faltan } = limpiarDatos(ai, { municipios, municipioFuente: f.municipio_id, cats, hoy });
   const ultima = [datos.fecha, ...datos.otras_fechas].filter(Boolean).sort().pop();
   const estado = ultima && ultima < hoy ? 'pasado' : 'pendiente';
 
@@ -336,7 +403,7 @@ async function procesarPost(db, p, { f, pueblo, municipios, cats, hoy, apiKey, m
   // Si la AI está segura y no falta nada, se publica solo. Lo dudoso se queda en "Por aprobar".
   if (puedePublicarSolo({ estado, datos, faltan, confianza: ai.confianza, duplicado, imagen, hoy })) {
     try {
-      await publicarEvento(db, { id: data.id, imagen }, datos);
+      await publicarEvento(db, { id: data.id, imagen }, datos, { cuenta: f.usuario, permalink: p.permalink });
       return { estado: 'publicado', auto: true };
     } catch (e) {
       console.warn('[eventos-instagram] no se pudo publicar solo:', e.message);
@@ -356,29 +423,71 @@ function conCandado(fn) {
 
 export function puedePublicarSolo({ estado, datos, faltan, confianza, duplicado, imagen, hoy }) {
   if (estado !== 'pendiente' || confianza !== 'alta' || faltan?.length || duplicado || !imagen) return false;
-  if (!datos.nombre || !datos.fecha || !datos.lugar || !datos.municipio_id || datos.municipio_por_defecto) return false;
+  if (!datos.nombre || !datos.fecha || !datos.lugar || !datos.municipio_id) return false;
+  if ((datos.sedes || []).some((x) => x.municipio_por_defecto || !x.lugar || !x.fechas?.length)) return false;
   // Fechas raras (muy lejos) las revisa una persona
   const dias = (Date.parse(datos.fecha + 'T12:00:00Z') - Date.parse(hoy + 'T12:00:00Z')) / 864e5;
   return dias >= 0 && dias <= 120;
 }
 
-// Igual que el admin: se crea apagado, se le ponen lugar y fechas, y se enciende.
-export async function publicarEvento(db, sugerido, d) {
+// Igual que el admin: se crea apagado, se le ponen lugares y fechas, y se enciende.
+export function sedesParaPublicar(d) {
+  if (d.sedes?.length) return d.sedes.filter((x) => x.lugar && x.municipio_id && x.fechas?.length);
   const fechas = [...new Set([d.fecha, ...(d.otras_fechas || [])].filter((x) => FECHA.test(x || '')))].sort();
+  return [{ lugar: d.lugar, direccion: d.direccion, municipio_id: d.municipio_id, fechas: fechas.map((f) => ({ fecha: f, hora: d.hora || '' })) }];
+}
+
+export async function publicarEvento(db, sugerido, d, { cuenta = null, permalink = null } = {}) {
+  const sedes = sedesParaPublicar(d);
+  if (!sedes.length) throw new Error('sin lugares con fecha');
+  const principal = sedes[0];
   const payload = {
     nombre: d.nombre.trim(), descripcion: (d.descripcion || '').trim(), categoria: Number(d.categoria) || 9,
     gratis: !!d.gratis, costo: d.gratis ? (d.costo?.trim() || 'Libre de Costo') : (d.costo || '').trim(),
     boletos_por_localidad: false, enlaceboletos: null, imagen: sugerido.imagen || null,
-    lugar: d.lugar.trim(), direccion: (d.direccion || '').trim(), municipio_id: Number(d.municipio_id),
+    lugar: principal.lugar.trim(), direccion: (principal.direccion || '').trim(), municipio_id: Number(principal.municipio_id),
   };
   const { data: ev, error } = await db.from('eventos').insert({ ...payload, activo: false }).select('id').single();
   if (error) throw new Error(error.message);
-  const { data: sede, error: e1 } = await db.from('eventos_municipios').insert({ event_id: ev.id, municipio_id: payload.municipio_id, lugar: payload.lugar, direccion: payload.direccion, enlaceboletos: null }).select('id').single();
-  if (e1) throw new Error(e1.message);
-  const { error: e2 } = await db.from('eventoFechas').insert(fechas.map((fe) => ({ evento_municipio_id: sede.id, fecha: fe, horainicio: d.hora || null, mismahora: false })));
-  if (e2) throw new Error(e2.message);
+  for (const x of sedes) {
+    const { data: sede, error: e1 } = await db.from('eventos_municipios').insert({ event_id: ev.id, municipio_id: Number(x.municipio_id), lugar: x.lugar.trim(), direccion: (x.direccion || '').trim(), enlaceboletos: null }).select('id').single();
+    if (e1) throw new Error(e1.message);
+    const { error: e2 } = await db.from('eventoFechas').insert(x.fechas.map((f) => ({ evento_municipio_id: sede.id, fecha: f.fecha, horainicio: f.hora || null, mismahora: false })));
+    if (e2) throw new Error(e2.message);
+  }
+  // De dónde vino: sale en la tarjeta con el logo de Instagram y la @cuenta
+  if (cuenta && permalink) {
+    await db.from('eventos_boleterias').insert({ evento_id: ev.id, source: 'instagram', source_display: `@${cuenta}`, logo_key: 'instagram', url_evento: permalink, prioridad: 200 }).then(() => {}, () => {});
+  }
   const { error: e3 } = await db.from('eventos').update({ activo: true }).eq('id', ev.id);
   if (e3) throw new Error(e3.message);
   await db.from('eventos_sugeridos').update({ estado: 'publicado', evento_id: ev.id, datos: { ...d, auto: true }, revisado_en: new Date().toISOString() }).eq('id', sugerido.id);
   return ev.id;
+}
+
+
+// Leer otra vez un post con la AI (desde el admin). No publica: deja el resultado por aprobar.
+export async function releerSugerido(db, id, { apiKey, model, sharp, fetchImpl = fetch }) {
+  const { data: row } = await db.from('eventos_sugeridos').select('*, fuentes_eventos(usuario, municipio_id)').eq('id', id).maybeSingle();
+  if (!row) throw new Error('No encontramos ese post.');
+  const [{ data: municipios }, cats] = await Promise.all([db.from('Municipios').select('id,nombre'), cargarCategorias(db)]);
+  const hoy = hoyPR();
+  let vista = null;
+  if (row.imagen) {
+    const r = await fetchImpl(row.imagen, { signal: AbortSignal.timeout(6000) }).catch(() => null);
+    if (r?.ok) {
+      const buf = Buffer.from(await r.arrayBuffer());
+      vista = sharp ? await sharp(buf, { failOn: 'none' }).resize(900, 900, { fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 82 }).toBuffer() : buf;
+    }
+  }
+  const pueblo = municipios?.find((m) => m.id === row.fuentes_eventos?.municipio_id)?.nombre || null;
+  const fechaPost = row.post_fecha ? hoyPR(new Date(row.post_fecha)) : hoy;
+  const ai = await leerConAI({ imagenB64: vista?.toString('base64'), caption: row.caption, hoy, cuenta: row.fuentes_eventos?.usuario || '', pueblo, fechaPost, apiKey, model, cats, fetchImpl, timeoutMs: 8500 });
+  if (!ai.es_evento) {
+    await db.from('eventos_sugeridos').update({ estado: 'no_evento', confianza: ai.confianza }).eq('id', id);
+    return { estado: 'no_evento' };
+  }
+  const { datos, faltan } = limpiarDatos(ai, { municipios: municipios || [], municipioFuente: row.fuentes_eventos?.municipio_id ?? null, cats, hoy });
+  await db.from('eventos_sugeridos').update({ estado: 'pendiente', datos, faltan, confianza: ai.confianza }).eq('id', id);
+  return { estado: 'pendiente', datos, faltan };
 }

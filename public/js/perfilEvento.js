@@ -872,22 +872,30 @@ async function cargarEvento() {
       });
     }
 
+    // Instagram no vende boletos: sale con su logo y la @cuenta, pero no en el botón de comprar
+    const deCompra = boleterias.filter((b) => normalizarBoleteriaKey(b.logo_key || b.source || '') !== 'instagram');
     if (!boleterias.length) {
       btnComprarBoletosEl.classList.add('hidden');
       precioBoleteriaEl.classList.add('hidden');
     } else {
-      btnComprarBoletosEl.href = boleterias[0].url_evento;
+      if (deCompra.length) btnComprarBoletosEl.href = deCompra[0].url_evento;
+      else btnComprarBoletosEl.classList.add('hidden');
       btnComprarTextoEl.textContent = esGratis ? t('ev.reservar') : t('ev.comprarBoletos');
-      btnComprarBoletosEl.classList.remove('hidden');
-      btnComprarBoletosEl.classList.add('flex');
+      if (deCompra.length) {
+        btnComprarBoletosEl.classList.remove('hidden');
+        btnComprarBoletosEl.classList.add('flex');
+      }
       precioBoleteriaEl.innerHTML = boleterias
         .map((item) => {
           const key = normalizarBoleteriaKey(item.logo_key || item.source || '');
           const brand = BOLETERIA_BRAND[key];
           const label = item.source_display || brand?.label || item.source || 'Boletería';
-          const logo = brand?.logo
-            ? `<img src="${brand.logo}" alt="${label}" class="h-4 w-auto object-contain" loading="lazy" />`
-            : `<span class="text-[13px] font-semibold text-gray-600">${label}</span>`;
+          const limpio = String(label).replace(/[<>&"]/g, '');
+          const logo = key === 'instagram'
+            ? `<span class="inline-flex items-center gap-1 text-[13px] font-semibold text-[#c13584]"><i class="fa-brands fa-instagram text-[15px]" aria-hidden="true"></i>${limpio}</span>`
+            : brand?.logo
+              ? `<img src="${brand.logo}" alt="${limpio}" class="h-4 w-auto object-contain" loading="lazy" />`
+              : `<span class="text-[13px] font-semibold text-gray-600">${limpio}</span>`;
           return `<a href="${item.url_evento}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center" aria-label="${label}">${logo}</a>`;
         })
         .join('<span class="text-gray-300">·</span>');
@@ -903,7 +911,7 @@ async function cargarEvento() {
         fecha: f.fecha,
         hora: String(f.horainicio || '').slice(0, 5),
         lugar: [limpiarLugarMostrado(f.lugar, f.municipioNombre, f.direccion), f.municipioNombre, 'Puerto Rico'].filter(Boolean).join(', '),
-        url: boleterias[0]?.url_evento || '',
+        url: deCompra[0]?.url_evento || boleterias[0]?.url_evento || '',
       });
     });
 

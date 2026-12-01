@@ -37,6 +37,28 @@ const hace = (iso) => {
 };
 const hoyPR = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Puerto_Rico' }).format(new Date());
 
+// ---------- lugares (sedes) con sus fechas ----------
+const HORA = /^([01]\d|2[0-3]):[0-5]\d$/;
+function sedesDe(d = {}) {
+  if (Array.isArray(d.sedes) && d.sedes.length) return d.sedes.map((x) => ({ ...x, fechas: [...(x.fechas || [])] }));
+  const fechas = [d.fecha, ...(d.otras_fechas || [])].filter((x) => FECHA.test(x || '')).map((f, i) => ({ fecha: f, hora: i === 0 ? (d.hora || '') : (d.hora || '') }));
+  return [{ lugar: d.lugar || '', direccion: d.direccion || '', municipio_id: d.municipio_id ?? null, municipio_por_defecto: !!d.municipio_por_defecto, fechas }];
+}
+// Igual que en el servidor: fecha/hora/lugar/pueblo de la primera fecha, y las demás fechas
+function resumir(d) {
+  const sedes = d.sedes || [];
+  const todas = sedes.flatMap((x) => (x.fechas || []).map((f) => ({ ...f, x }))).filter((f) => FECHA.test(f.fecha)).sort((a, b) => (a.fecha + (a.hora || '')).localeCompare(b.fecha + (b.hora || '')));
+  const unicas = [...new Set(todas.map((f) => f.fecha))];
+  const sede = todas[0]?.x || sedes[0] || {};
+  return { ...d, fecha: unicas[0] || '', hora: todas[0]?.hora || '', otras_fechas: unicas.slice(1), lugar: sede.lugar || '', direccion: sede.direccion || '', municipio_id: sede.municipio_id ?? null, municipio_por_defecto: !!sede.municipio_por_defecto };
+}
+const totalFechas = (d) => sedesDe(d).reduce((n, x) => n + (x.fechas || []).length, 0);
+const DIAS = ['domingos', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábados'];
+function textoSemanal(x) {
+  if (!x?.semanal?.length) return '';
+  return x.semanal.map((h) => `${DIAS[h.dia] || ''}${h.hora ? ' ' + hora12(h.hora) : ''}`).join(', ');
+}
+
 // ---------- carga ----------
 async function cargarCatalogos() {
   const [m, c] = await Promise.all([
@@ -44,7 +66,6 @@ async function cargarCatalogos() {
     supabase.from('categoriaEventos').select('id,nombre').order('nombre'),
   ]);
   municipios = m.data || []; categorias = c.data || [];
-  $('edPueblo').innerHTML = '<option value="">Escoge el pueblo</option>' + municipios.map((x) => `<option value="${x.id}">${esc(x.nombre)}</option>`).join('');
   $('edCategoria').innerHTML = categorias.map((x) => `<option value="${x.id}">${esc(x.nombre)}</option>`).join('');
 }
 
@@ -96,7 +117,7 @@ function tarjeta(f) {
   const cat = categorias.find((c) => c.id === d.categoria)?.nombre || '';
   const dato = (t, v, falta) => `<div><dt class="text-[12px] text-slate-500">${t}</dt><dd class="font-semibold ${falta ? 'text-orange-700' : 'text-slate-900'}">${v ? esc(v) : (falta ? 'No lo dice · escríbelo' : '—')}</dd></div>`;
   const img = f.imagen ? `<img src="${esc(f.imagen)}" alt="" loading="lazy" class="w-full sm:w-[170px] h-[220px] object-cover rounded-xl bg-slate-100 shrink-0">` : '<div class="w-full sm:w-[170px] h-[220px] rounded-xl bg-slate-100 shrink-0 flex items-center justify-center text-slate-400 text-[13px]">Sin imagen</div>';
-  const otras = d.otras_fechas?.length ? ` (+${d.otras_fechas.length} fecha${d.otras_fechas.length > 1 ? 's' : ''})` : '';
+  const otras = totalFechas(d) > 1 ? ` (+${totalFechas(d) - 1} fecha${totalFechas(d) > 2 ? 's' : ''})` : '';
   let acciones = '';
   if (estado === 'pendiente') {
     acciones = f.duplicado_evento_id
@@ -118,6 +139,7 @@ function tarjeta(f) {
     : `<h2 class="text-[19px] font-semibold text-slate-900 leading-snug">${esc(d.nombre || 'Sin nombre')}</h2>
        <dl class="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-2 text-[14px]">
          ${dato('Fecha', fechaBonita(d.fecha) + otras, !d.fecha)}${dato('Hora', hora12(d.hora))}${dato('Costo', d.gratis ? 'Gratis' : d.costo)}
+         ${sedesDe(d).length > 1 ? `<div class="col-span-2 sm:col-span-3"><dt class="text-[12px] text-slate-500">${sedesDe(d).length} lugares · ${totalFechas(d)} fechas</dt><dd class="m-0 text-[13px] text-slate-700">${sedesDe(d).map((x) => `<div>• <b>${esc(x.lugar || 'Sin lugar')}</b>${municipios.find((m) => m.id === x.municipio_id) ? ', ' + esc(municipios.find((m) => m.id === x.municipio_id).nombre) : ''} — ${esc(textoSemanal(x) || (x.fechas || []).slice(0, 3).map((f) => fechaBonita(f.fecha) + (f.hora ? ' ' + hora12(f.hora) : '')).join('; '))}</div>`).join('')}</dd></div>` : ''}
          ${dato('Lugar', d.lugar, !d.lugar)}${dato('Pueblo', pueblo + (d.municipio_por_defecto ? ' (por la cuenta)' : ''), !pueblo)}${estado === 'pendiente' ? `<div><dt class="text-[12px] text-slate-500"><label for="cat${f.id}">Categoría</label></dt><dd class="m-0"><select id="cat${f.id}" data-cat="${f.id}" class="border border-slate-300 rounded-lg px-2 py-1 text-[14px] font-semibold max-w-full">${categorias.map((c) => `<option value="${c.id}"${c.id === d.categoria ? ' selected' : ''}>${esc(c.nombre)}</option>`).join('')}</select></dd></div>` : dato('Categoría', cat)}
        </dl>
        ${d.descripcion ? `<p class="text-[13px] text-slate-600">${esc(d.descripcion)}</p>` : ''}
@@ -144,25 +166,33 @@ function pintar() {
 
 // ---------- publicar ----------
 async function publicar(f, d, usarFlyer = true) {
-  if (!d.nombre || !FECHA.test(d.fecha || '') || !d.lugar || !d.municipio_id || !d.categoria) throw new Error('Faltan datos: nombre, fecha, lugar, pueblo y categoría.');
-  const fechas = [...new Set([d.fecha, ...(d.otras_fechas || [])].filter((x) => FECHA.test(x)))].sort();
+  const sedes = sedesDe(d).filter((x) => x.lugar && x.municipio_id && x.fechas?.some((y) => FECHA.test(y.fecha)));
+  if (!d.nombre || !sedes.length || !d.categoria) throw new Error('Faltan datos: nombre, categoría y al menos un lugar con pueblo y fecha.');
+  const principal = sedes[0];
   const payload = {
     nombre: d.nombre.trim(), descripcion: (d.descripcion || '').trim(), categoria: Number(d.categoria),
     gratis: !!d.gratis, costo: d.gratis ? (d.costo?.trim() || 'Libre de Costo') : (d.costo || '').trim(),
     boletos_por_localidad: false, enlaceboletos: null, imagen: usarFlyer ? f.imagen : null,
-    lugar: d.lugar.trim(), direccion: (d.direccion || '').trim(), municipio_id: Number(d.municipio_id),
+    lugar: principal.lugar.trim(), direccion: (principal.direccion || '').trim(), municipio_id: Number(principal.municipio_id),
   };
-  // Se crea apagado y se enciende cuando las fechas quedan guardadas (igual que el editor de eventos)
+  // Se crea apagado y se enciende cuando lugares y fechas quedan guardados (igual que el editor de eventos)
   const { data: ev, error } = await supabase.from('eventos').insert({ ...payload, activo: false }).select('id').single();
   if (error) throw error;
-  const { data: sede, error: e1 } = await supabase.from('eventos_municipios').insert({ event_id: ev.id, municipio_id: payload.municipio_id, lugar: payload.lugar, direccion: payload.direccion, enlaceboletos: null }).select('id').single();
-  if (e1) throw e1;
-  const { error: e2 } = await supabase.from('eventoFechas').insert(fechas.map((fe) => ({ evento_municipio_id: sede.id, fecha: fe, horainicio: d.hora || null, mismahora: false })));
-  if (e2) throw e2;
+  for (const x of sedes) {
+    const { data: sede, error: e1 } = await supabase.from('eventos_municipios').insert({ event_id: ev.id, municipio_id: Number(x.municipio_id), lugar: x.lugar.trim(), direccion: (x.direccion || '').trim(), enlaceboletos: null }).select('id').single();
+    if (e1) throw e1;
+    const fechas = x.fechas.filter((y) => FECHA.test(y.fecha));
+    const { error: e2 } = await supabase.from('eventoFechas').insert(fechas.map((y) => ({ evento_municipio_id: sede.id, fecha: y.fecha, horainicio: HORA.test(y.hora || '') ? y.hora : null, mismahora: false })));
+    if (e2) throw e2;
+  }
+  // De dónde vino: en la tarjeta sale el logo de Instagram y la @cuenta
+  if (f.permalink && f.fuentes_eventos?.usuario) {
+    await supabase.from('eventos_boleterias').insert({ evento_id: ev.id, source: 'instagram', source_display: `@${f.fuentes_eventos.usuario}`, logo_key: 'instagram', url_evento: f.permalink, prioridad: 200 });
+  }
   const { error: e3 } = await supabase.from('eventos').update({ activo: true }).eq('id', ev.id);
   if (e3) throw e3;
   const { data: { session } } = await supabase.auth.getSession();
-  await supabase.from('eventos_sugeridos').update({ estado: 'publicado', evento_id: ev.id, datos: d, revisado_por: session?.user?.id || null, revisado_en: new Date().toISOString() }).eq('id', f.id);
+  await supabase.from('eventos_sugeridos').update({ estado: 'publicado', evento_id: ev.id, datos: { ...d, auto: false }, revisado_por: session?.user?.id || null, revisado_en: new Date().toISOString() }).eq('id', f.id);
   return ev.id;
 }
 
@@ -180,15 +210,10 @@ function abrirEditor(f) {
   $('edFuente').innerHTML = `@${esc(f.fuentes_eventos?.usuario || '')} · ${esc(hace(f.post_fecha))}${f.permalink ? ` · <a class="underline text-orange-700" target="_blank" rel="noopener" href="${esc(f.permalink)}">ver en Instagram</a>` : ''}`;
   $('edCaption').textContent = f.caption || '(sin texto)';
   $('edNombre').value = d.nombre || '';
-  $('edFecha').value = d.fecha || '';
-  $('edHora').value = d.hora || '';
   $('edCosto').value = d.gratis ? '' : (d.costo || '');
   $('edGratis').checked = d.gratis === true;
-  $('edLugar').value = d.lugar || '';
-  $('edPueblo').value = d.municipio_id ? String(d.municipio_id) : '';
-  $('edDireccion').value = d.direccion || '';
+  pintarSedes(sedesDe(d));
   $('edCategoria').value = String(d.categoria || 9);
-  $('edOtras').value = (d.otras_fechas || []).join(', ');
   $('edDescripcion').value = d.descripcion || '';
   $('edUsarFlyer').checked = !!f.imagen; $('edUsarFlyer').disabled = !f.imagen;
   marcarFaltan();
@@ -196,22 +221,63 @@ function abrirEditor(f) {
   $('editor').showModal();
 }
 
+function pintarSedes(sedes) {
+  const opciones = (sel) => '<option value="">Escoge el pueblo</option>' + municipios.map((x) => `<option value="${x.id}"${String(x.id) === String(sel ?? '') ? ' selected' : ''}>${esc(x.nombre)}</option>`).join('');
+  $('edSedes').innerHTML = (sedes.length ? sedes : [{ lugar: '', municipio_id: null, direccion: '', fechas: [] }]).map((x, i) => `
+    <fieldset class="border border-slate-200 rounded-xl p-3 space-y-2" data-sede>
+      <legend class="px-1 text-[12px] font-semibold text-slate-500">Lugar ${i + 1}</legend>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <label class="campo" data-c="lugar"><span>Lugar</span><input data-k="lugar" maxlength="140" value="${esc(x.lugar || '')}" placeholder="Ej. Plaza Las Delicias"></label>
+        <label class="campo" data-c="pueblo"><span>Pueblo${x.municipio_por_defecto ? ' (lo puso la cuenta, revísalo)' : ''}</span><select data-k="municipio_id">${opciones(x.municipio_id)}</select></label>
+      </div>
+      <label class="campo"><span>Dirección (opcional)</span><input data-k="direccion" maxlength="200" value="${esc(x.direccion || '')}"></label>
+      ${x.semanal?.length ? `<p class="text-[12px] text-sky-800 bg-sky-50 rounded-lg px-2 py-1 m-0">Se repite: ${esc(textoSemanal(x))}</p>` : ''}
+      <label class="campo" data-c="fecha"><span>Fechas y horas</span><textarea data-k="fechas" rows="${Math.min(6, Math.max(2, (x.fechas || []).length))}" placeholder="2026-12-05 18:30">${esc((x.fechas || []).map((f) => `${f.fecha}${f.hora ? ' ' + f.hora : ''}`).join('\n'))}</textarea></label>
+      ${i > 0 || sedes.length > 1 ? '<button type="button" data-quitar-sede class="btn-suave text-[13px]">Quitar este lugar</button>' : ''}
+    </fieldset>`).join('');
+  marcarFaltan();
+}
+
+function leerSedes() {
+  return [...document.querySelectorAll('#edSedes [data-sede]')].map((fs, i) => {
+    const v = (k) => fs.querySelector(`[data-k="${k}"]`)?.value || '';
+    const antes = sedesDe(abierto?.datos || {})[i] || {};
+    const fechas = v('fechas').split('\n').map((l) => l.trim()).filter(Boolean).map((l) => {
+      const [fecha, hora = ''] = l.split(/\s+/);
+      return { fecha, hora: HORA.test(hora) ? hora : '' };
+    }).filter((f) => FECHA.test(f.fecha));
+    const municipio_id = Number(v('municipio_id')) || null;
+    return { lugar: v('lugar').trim(), direccion: v('direccion').trim(), municipio_id, municipio_por_defecto: false, fechas, semanal: antes.semanal || [] };
+  }).filter((x) => x.lugar || x.fechas.length);
+}
+
 function leerEditor() {
-  return {
+  return resumir({
     ...(abierto?.datos || {}),
-    nombre: $('edNombre').value.trim(), fecha: $('edFecha').value, hora: $('edHora').value,
-    gratis: $('edGratis').checked, costo: $('edCosto').value.trim(), lugar: $('edLugar').value.trim(),
-    municipio_id: Number($('edPueblo').value) || null, municipio_por_defecto: false, direccion: $('edDireccion').value.trim(),
+    nombre: $('edNombre').value.trim(),
+    gratis: $('edGratis').checked, costo: $('edCosto').value.trim(),
     categoria: Number($('edCategoria').value) || 9, descripcion: $('edDescripcion').value.trim(),
-    otras_fechas: $('edOtras').value.split(/[,\s]+/).map((x) => x.trim()).filter((x) => FECHA.test(x)),
-  };
+    sedes: leerSedes(),
+  });
 }
 
 function marcarFaltan() {
-  const vacio = { nombre: !$('edNombre').value.trim(), fecha: !$('edFecha').value, lugar: !$('edLugar').value.trim(), pueblo: !$('edPueblo').value };
-  document.querySelectorAll('#editor [data-c]').forEach((el) => el.classList.toggle('falta', !!vacio[el.dataset.c]));
+  const n = document.querySelector('#editor [data-c="nombre"]');
+  n?.classList.toggle('falta', !$('edNombre').value.trim());
+  document.querySelectorAll('#edSedes [data-sede]').forEach((fs) => {
+    fs.querySelector('[data-c="lugar"]')?.classList.toggle('falta', !fs.querySelector('[data-k="lugar"]').value.trim());
+    fs.querySelector('[data-c="pueblo"]')?.classList.toggle('falta', !fs.querySelector('[data-k="municipio_id"]').value);
+    fs.querySelector('[data-c="fecha"]')?.classList.toggle('falta', !/\d{4}-\d{2}-\d{2}/.test(fs.querySelector('[data-k="fechas"]').value));
+  });
 }
-['edNombre', 'edFecha', 'edLugar', 'edPueblo'].forEach((i) => $(i).addEventListener('input', marcarFaltan));
+$('edNombre').addEventListener('input', marcarFaltan);
+$('edSedes').addEventListener('input', marcarFaltan);
+$('edSedes').addEventListener('click', (e) => {
+  if (!e.target.closest('[data-quitar-sede]')) return;
+  const sedes = leerSedes(); const i = [...document.querySelectorAll('#edSedes [data-sede]')].indexOf(e.target.closest('[data-sede]'));
+  sedes.splice(i, 1); pintarSedes(sedes);
+});
+$('edAddSede').onclick = () => pintarSedes([...leerSedes(), { lugar: '', municipio_id: null, direccion: '', fechas: [] }]);
 document.querySelectorAll('[data-cerrar]').forEach((b) => b.addEventListener('click', () => $('editor').close()));
 
 async function conBoton(btn, texto, fn) {
@@ -227,10 +293,21 @@ $('edPublicar').onclick = () => conBoton($('edPublicar'), 'Publicando…', async
 });
 $('edGuardar').onclick = () => conBoton($('edGuardar'), 'Guardando…', async () => {
   const d = leerEditor();
-  const faltan = [!d.nombre && 'nombre', !d.fecha && 'fecha', !d.lugar && 'lugar', !d.municipio_id && 'pueblo'].filter(Boolean);
+  const sedes = d.sedes || [];
+  const faltan = [!d.nombre && 'nombre', !d.fecha && 'fecha', (!sedes.length || sedes.some((x) => !x.lugar)) && 'lugar', (!sedes.length || sedes.some((x) => !x.municipio_id)) && 'pueblo'].filter(Boolean);
   const { error } = await supabase.from('eventos_sugeridos').update({ datos: d, faltan, estado: 'pendiente' }).eq('id', abierto.id);
   if (error) throw error;
   $('editor').close(); toast('Guardado. Sigue en Por aprobar.'); await refrescar();
+});
+$('edReleer').onclick = () => conBoton($('edReleer'), 'Leyendo…', async () => {
+  const { data: { session } } = await supabase.auth.getSession();
+  const r = await fetch(FN_EVENTOS, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token || ''}` }, body: JSON.stringify({ accion: 'releer', id: abierto.id }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.ok) throw new Error(j.error || 'No se pudo leer otra vez.');
+  if (j.estado === 'no_evento') { $('editor').close(); toast('La AI dice que no es un evento.'); await refrescar(); return; }
+  abierto = { ...abierto, datos: j.datos, faltan: j.faltan };
+  abrirEditor(abierto);
+  toast('Listo, la AI lo leyó otra vez.');
 });
 $('edDescartar').onclick = () => conBoton($('edDescartar'), 'Descartando…', async () => {
   await cambiarEstado(abierto, 'descartado'); $('editor').close(); toast('Descartado.'); await refrescar();

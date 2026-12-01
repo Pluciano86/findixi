@@ -61,6 +61,7 @@ const BOLETERIA_BRAND = {
     label: 'Pietix',
     logo: 'https://zgjaxanqfkweslkxtayt.supabase.co/storage/v1/object/public/findixi/pietix.png'
   },
+  instagram: { label: 'Instagram', logo: '' },
 };
 
 const cleanupCarousels = (container) => {
@@ -288,9 +289,11 @@ function renderFiltroBoleterias() {
       const checked = filtroBoleteriasSeleccionadas.has(key);
       const brand = BOLETERIA_BRAND[key];
       const label = getBoleteriaLabel(key);
-      const logoHtml = brand?.logo
-        ? `<img src="${brand.logo}" alt="${label}" class="h-4 w-auto object-contain" loading="lazy" />`
-        : `<i class="fa-solid fa-ticket text-[11px]"></i>`;
+      const logoHtml = key === 'instagram'
+        ? instagramChip('Instagram', 'text-[13px]')
+        : brand?.logo
+          ? `<img src="${brand.logo}" alt="${label}" class="h-4 w-auto object-contain" loading="lazy" />`
+          : `<i class="fa-solid fa-ticket text-[11px]"></i>`;
 
       return `
         <label class="inline-flex w-full items-center justify-center rounded-full h-9 cursor-pointer transition border bg-white ${
@@ -317,6 +320,12 @@ function renderFiltroBoleterias() {
   });
 }
 
+// Eventos que vienen de Instagram: logo de Instagram + @cuenta
+function instagramChip(label = 'Instagram', clase = 'text-[12px]') {
+  const limpio = String(label || 'Instagram').replace(/[<>&"]/g, '');
+  return `<span class="inline-flex items-center gap-1 ${clase} font-semibold text-[#c13584] whitespace-nowrap"><i class="fa-brands fa-instagram text-[14px]" aria-hidden="true"></i>${limpio}</span>`;
+}
+
 function renderBoleteriasInline(eventoId) {
   const items = getBoleteriasDeEvento(eventoId);
   if (!items.length) return `<span class="text-gray-400">${t('area.noDisponible')}</span>`;
@@ -325,6 +334,7 @@ function renderBoleteriasInline(eventoId) {
       const key = normalizarBoleteriaKey(item.logo_key || item.source || '');
       const brand = BOLETERIA_BRAND[key];
       const label = item.source_display || item.source || 'Boletería';
+      if (key === 'instagram') return instagramChip(label);
       if (brand?.logo) {
         return `<img src="${brand.logo}" alt="${brand.label}" title="${brand.label}" class="h-4 sm:h-5 w-auto object-contain" loading="lazy" />`;
       }

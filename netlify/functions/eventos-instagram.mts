@@ -1,6 +1,6 @@
 // Admin: "Revisar ahora" en Eventos por aprobar. Solo administradores.
 import { createClient } from '@supabase/supabase-js';
-import { revisarCuentas } from './_shared/eventos-instagram.js';
+import { revisarCuentas, releerSugerido } from './_shared/eventos-instagram.js';
 
 const ROLES_ADMIN = new Set(['admin', 'owner', 'superadmin', 'app_admin', 'app_owner', 'app_superadmin']);
 const env = (k: string) => (globalThis as any).Netlify?.env?.get(k)?.trim() || process.env[k]?.trim() || '';
@@ -28,6 +28,12 @@ export default async function handler(request: Request) {
 
   const body = await request.json().catch(() => ({}));
   const m: any = await import('sharp');
+  if (body.accion === 'releer') {
+    try {
+      const r = await releerSugerido(db, Number(body.id), { apiKey, model: env('EVENTOS_AI_MODEL') || undefined, sharp: m.default || m });
+      return json(200, { ok: true, ...r });
+    } catch (e: any) { return json(400, { ok: false, error: e?.message || 'No se pudo leer otra vez.' }); }
+  }
   const resumen = await revisarCuentas(db, {
     token, apiKey, model: env('EVENTOS_AI_MODEL') || undefined, igUserId: env('META_IG_USER_ID') || undefined,
     soloFuenteId: Number(body.fuente_id) || null, sharp: m.default || m, presupuestoMs: 9200,
