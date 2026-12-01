@@ -22,7 +22,7 @@ const GUIA = {
   'festival': 'fiestas patronales, festivales o celebraciones grandes de un pueblo con varios artistas, kioscos y actividades.',
   'deportivo': 'carreras, torneos, juegos, maratones, ciclismo, pesca.',
   'feria': 'mercaditos, ferias de artesanos, bazares, ferias de empleo, salud o agrícolas.',
-  'actividad familiar': 'pensada para niños y familias (Reyes Magos, Santa Claus, cuentacuentos, actividades infantiles).',
+  'actividad familiar': 'pensada para niños y familias (cuentacuentos, actividades infantiles, días familiares). En temporada navideña, Reyes Magos y Santa Claus van en Experiencia Navideña.',
   'party discoteca': 'fiestas de noche, DJ, discotecas, bares.',
   'cultura teatro': 'teatro, danza, ballet, ópera, cine, poesía, historia y tradiciones.',
   'arte exposiciones': 'exposiciones, galerías, murales, develaciones de arte, clases o talleres de pintura y arte, artesanía como arte.',
@@ -30,7 +30,7 @@ const GUIA = {
   'comedia': 'stand-up, comedia, improvisación.',
   'charla conferencia': 'charlas, conferencias, foros, orientaciones, presentaciones de libros.',
   'experiencia': 'experiencias inmersivas o recorridos guiados con taquilla (no la uses para talleres, clases ni exposiciones).',
-  'experiencia navidena': 'SOLO en temporada navideña: fiestones navideños, parrandas, trullas, encendidos de luces, mercaditos y villas navideñas.',
+  'experiencia navidena': 'SOLO en temporada navideña: fiestones navideños, parrandas, trullas, encendidos de luces, mercaditos y villas navideñas, visitas de los Reyes Magos o de Santa Claus.',
   'otro': 'solo si ninguna otra encaja.',
 };
 const esNavidad = (hoy) => { const md = hoy.slice(5); return md >= '11-15' || md <= '01-25'; };

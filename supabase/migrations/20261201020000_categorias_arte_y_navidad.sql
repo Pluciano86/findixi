@@ -13,6 +13,6 @@ select base.max_id + row_number() over (order by f.nombre), f.nombre, f.icono fr
 update public.eventos set categoria = (select id from public."categoriaEventos" where nombre = 'Arte / Exposiciones')
  where id in (694, 696); -- mural Luis Raúl, clase de pintura en Arte 52
 update public.eventos set categoria = (select id from public."categoriaEventos" where nombre = 'Experiencia Navideña')
- where id in (692, 693); -- Fiestón Ponceño 2026, Mercadito Navideño de la Atocha
+ where id in (692, 693, 695); -- Fiestón Ponceño 2026, Mercadito Navideño de la Atocha, Visita de los Reyes de Juana Díaz
 
 select id, nombre, icono from public."categoriaEventos" order by id;
