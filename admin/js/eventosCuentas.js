@@ -19,26 +19,29 @@ async function cargar() {
     supabase.from('fuentes_eventos').select('*').is('eliminada_en', null).order('creado_en'),
     supabase.from('eventos_sugeridos').select('fuente_id,estado').in('estado', ['pendiente', 'publicado', 'descartado', 'pasado']),
   ]);
-  if (error) { $('tabla').innerHTML = `<tr><td colspan="6" class="px-4 py-4 text-red-700">No se pudo cargar: ${esc(error.message)}</td></tr>`; return; }
-  if (!fuentes?.length) { $('tabla').innerHTML = '<tr><td colspan="6" class="px-4 py-4 text-slate-500">Todavía no hay cuentas.</td></tr>'; return; }
+  if (error) { $('tabla').innerHTML = `<p class="text-red-700">No se pudo cargar: ${esc(error.message)}</p>`; return; }
+  if (!fuentes?.length) { $('tabla').innerHTML = '<p class="bg-white rounded-2xl p-5 text-slate-500">Todavía no hay cuentas.</p>'; return; }
   $('tabla').innerHTML = fuentes.map((f) => {
     const mias = (sug || []).filter((s) => s.fuente_id === f.id);
     const pub = mias.filter((s) => s.estado === 'publicado').length;
-    const pueblo = municipios.find((m) => m.id === f.municipio_id)?.nombre || '—';
+    const pueblo = municipios.find((m) => m.id === f.municipio_id)?.nombre || 'Sin pueblo';
     const est = f.ultimo_error ? '<span class="chip bg-red-100 text-red-800">Con problema</span>' : f.activo ? '<span class="chip bg-green-100 text-green-800">Activa</span>' : '<span class="chip bg-amber-100 text-amber-800">Pausada</span>';
-    const rev = f.ultima_revision ? new Date(f.ultima_revision).toLocaleString('es-PR', { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : '—';
-    return `<tr class="border-t border-slate-100">
-      <td class="px-4 py-3"><a class="font-semibold text-slate-900 underline-offset-2 hover:underline" href="https://www.instagram.com/${esc(f.usuario)}/" target="_blank" rel="noopener">@${esc(f.usuario)}</a>
-        <p class="m-0 text-[12px] ${f.ultimo_error ? 'text-red-700' : 'text-slate-500'}">${esc(f.ultimo_error || [f.nombre, f.total_posts ? `${f.total_posts.toLocaleString('es-PR')} posts` : ''].filter(Boolean).join(' · '))}</p></td>
-      <td class="px-4 py-3">${esc(pueblo)}</td>
-      <td class="px-4 py-3">${esc(rev)}</td>
-      <td class="px-4 py-3">${mias.length} · ${pub} publicados</td>
-      <td class="px-4 py-3">${est}</td>
-      <td class="px-4 py-3 text-right whitespace-nowrap">
+    const rev = f.ultima_revision ? new Date(f.ultima_revision).toLocaleString('es-PR', { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : 'todavía no';
+    return `<article class="bg-white border border-slate-100 rounded-2xl shadow-sm p-4 flex flex-col gap-2 min-w-0">
+      <div class="flex items-start justify-between gap-2 min-w-0">
+        <div class="min-w-0">
+          <a class="font-semibold text-slate-900 break-all" href="https://www.instagram.com/${esc(f.usuario)}/" target="_blank" rel="noopener">@${esc(f.usuario)}</a>
+          <p class="m-0 text-[12px] ${f.ultimo_error ? 'text-red-700' : 'text-slate-500'} break-words">${esc(f.ultimo_error || [f.nombre, f.total_posts ? `${f.total_posts.toLocaleString('es-PR')} posts` : ''].filter(Boolean).join(' · '))}</p>
+        </div>
+        ${est}
+      </div>
+      <p class="m-0 text-[13px] text-slate-600">${esc(pueblo)} · Revisada: ${esc(rev)} · ${mias.length} eventos (${pub} publicados)</p>
+      <div class="flex flex-wrap gap-2">
         <button type="button" class="btn-borde" data-revisar="${f.id}">Revisar</button>
         <button type="button" class="btn-suave" data-activo="${f.id}" data-v="${f.activo ? 0 : 1}">${f.activo ? 'Pausar' : 'Activar'}</button>
-        <button type="button" class="btn-suave text-red-700" data-eliminar="${f.id}" data-usuario="${esc(f.usuario)}" aria-label="Eliminar @${esc(f.usuario)}">Eliminar</button>
-      </td></tr>`;
+        <button type="button" class="btn-suave text-red-700 ml-auto" data-eliminar="${f.id}" data-usuario="${esc(f.usuario)}" aria-label="Eliminar @${esc(f.usuario)}">Eliminar</button>
+      </div>
+    </article>`;
   }).join('');
 }
 
