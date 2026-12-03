@@ -1077,26 +1077,88 @@ function createProductCard(product) {
   return card;
 }
 
+// ---- Botones de categorías ----
+// Se deslizan de lado, pero con pocos a la vista: "Todos", las colecciones destacadas
+// (Nuevos / Más vendidos…) y las 5 categorías con más productos. El resto va en "Más ▾",
+// que abre una hoja desde abajo con todas las categorías y cuántos productos tiene cada una.
+const MAX_CATEGORIAS_VISIBLES = 5;
+const RE_DESTACADA = /(new|nuev|arrival|best|seller|vendid|top|popular|destacad|trend)/i;
+
+function nombreCategoria(category) {
+  const n = String(category?.name || '').trim();
+  return /^general$/i.test(n) ? 'Otros' : n;
+}
+
+function contarPorCategoria() {
+  const base = state.hideSoldOut ? state.products.filter((p) => !p.soldOut) : state.products;
+  const conteo = new Map();
+  base.forEach((p) => conteo.set(p.categoryId, (conteo.get(p.categoryId) || 0) + 1));
+  return { conteo, total: base.length };
+}
+
+function ordenarCategorias() {
+  const { conteo, total } = contarPorCategoria();
+  const sinTodos = state.categories.filter((c) => c.id !== 'all');
+  const destacadas = sinTodos.filter((c) => RE_DESTACADA.test(c.name));
+  const normales = sinTodos
+    .filter((c) => !RE_DESTACADA.test(c.name))
+    .sort((a, b) => {
+      const otrosA = nombreCategoria(a) === 'Otros';
+      const otrosB = nombreCategoria(b) === 'Otros';
+      if (otrosA !== otrosB) return otrosA ? 1 : -1;
+      return (conteo.get(b.id) || 0) - (conteo.get(a.id) || 0)
+        || (a.order - b.order)
+        || a.name.localeCompare(b.name, 'es', { sensitivity: 'base' });
+    });
+  return { conteo, total, destacadas, normales };
+}
+
+function crearBotonCategoria(category, extraClass = '') {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = `tienda-categoria-btn px-4 py-2 rounded-full text-sm whitespace-nowrap transition ${extraClass}`.trim();
+  if (state.selectedCategory === category.id) btn.classList.add('is-active');
+  btn.textContent = category.id === 'all' ? 'Todos' : nombreCategoria(category);
+  btn.addEventListener('click', () => elegirCategoria(category.id));
+  return btn;
+}
+
+function elegirCategoria(id) {
+  state.selectedCategory = id;
+  cerrarHojaCategorias();
+  renderCategories();
+  renderProducts();
+  // Que la lista empiece arriba, justo debajo de los botones.
+  const top = (categoriaSection?.getBoundingClientRect().top || 0) + window.scrollY - 4;
+  if (window.scrollY > top) window.scrollTo({ top, behavior: 'smooth' });
+}
+
 function renderCategories() {
   if (!categoriaButtons) return;
-
   categoriaButtons.innerHTML = '';
 
-  state.categories.forEach((category) => {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'tienda-categoria-btn px-4 py-2 rounded-full text-sm whitespace-nowrap transition';
-    if (state.selectedCategory === category.id) btn.classList.add('is-active');
-    btn.textContent = category.name;
+  const { conteo, total, destacadas, normales } = ordenarCategorias();
+  const todos = state.categories.find((c) => c.id === 'all') || { id: 'all', name: 'Todos' };
 
-    btn.addEventListener('click', () => {
-      state.selectedCategory = category.id;
-      renderCategories();
-      renderProducts();
-    });
+  let visibles = normales.slice(0, MAX_CATEGORIAS_VISIBLES);
+  const escondidas = normales.slice(MAX_CATEGORIAS_VISIBLES);
+  // Si la categoría escogida estaba en "Más", se enseña también como botón para que se vea marcada.
+  const elegidaEscondida = escondidas.find((c) => c.id === state.selectedCategory);
+  if (elegidaEscondida) visibles = [...visibles, elegidaEscondida];
 
-    categoriaButtons.appendChild(btn);
-  });
+  categoriaButtons.appendChild(crearBotonCategoria(todos));
+  destacadas.forEach((c) => categoriaButtons.appendChild(crearBotonCategoria(c, 'is-destacada')));
+  visibles.forEach((c) => categoriaButtons.appendChild(crearBotonCategoria(c)));
+
+  if (escondidas.length) {
+    const mas = document.createElement('button');
+    mas.type = 'button';
+    mas.className = 'tienda-categoria-btn px-4 py-2 rounded-full text-sm whitespace-nowrap transition';
+    mas.innerHTML = `Más <span aria-hidden="true">▾</span>`;
+    mas.setAttribute('aria-haspopup', 'dialog');
+    mas.addEventListener('click', () => abrirHojaCategorias({ conteo, total, todos, destacadas, normales }));
+    categoriaButtons.appendChild(mas);
+  }
 
   const hasSoldOut = state.products.some((product) => product.soldOut);
   if (toggleHideSoldOut) {
@@ -1108,6 +1170,61 @@ function renderCategories() {
   categoriaButtons.classList.toggle('hidden', state.categories.length <= 1);
   const shouldHideSection = state.categories.length <= 1 && !hasSoldOut;
   categoriaSection?.classList.toggle('hidden', shouldHideSection);
+  actualizarDegradadoCategorias();
+}
+
+// Degradado en la orilla derecha mientras queden botones por deslizar.
+function actualizarDegradadoCategorias() {
+  const fade = document.getElementById('categoriaFade');
+  if (!fade || !categoriaButtons) return;
+  const quedan = categoriaButtons.scrollWidth - categoriaButtons.clientWidth - categoriaButtons.scrollLeft > 8;
+  fade.classList.toggle('opacity-0', !quedan);
+}
+
+function abrirHojaCategorias({ conteo, total, todos, destacadas, normales }) {
+  let hoja = document.getElementById('hojaCategorias');
+  if (!hoja) {
+    hoja = document.createElement('div');
+    hoja.id = 'hojaCategorias';
+    hoja.className = 'fixed inset-0 z-[100500] hidden';
+    hoja.setAttribute('role', 'dialog');
+    hoja.setAttribute('aria-label', 'Categorías');
+    hoja.innerHTML = `
+      <div data-cerrar class="absolute inset-0 bg-black/40"></div>
+      <div class="tienda-hoja-panel absolute inset-x-0 bottom-0 max-w-md mx-auto rounded-t-3xl bg-white shadow-2xl max-h-[75vh] flex flex-col">
+        <div class="flex items-center justify-between px-5 pt-4 pb-2">
+          <p class="text-base font-semibold text-gray-900">Categorías</p>
+          <button data-cerrar type="button" class="text-3xl leading-none text-gray-400 px-2" aria-label="Cerrar">&times;</button>
+        </div>
+        <div data-lista class="overflow-y-auto px-3 pb-6"></div>
+      </div>`;
+    hoja.addEventListener('click', (e) => { if (e.target.closest('[data-cerrar]')) cerrarHojaCategorias(); });
+    document.body.appendChild(hoja);
+  }
+  const lista = hoja.querySelector('[data-lista]');
+  const fila = (c, cuantos) => {
+    const activa = state.selectedCategory === c.id;
+    return `<button type="button" data-cat="${escapeHtml(c.id)}" class="w-full flex items-center justify-between px-3 py-3 rounded-xl text-left ${activa ? 'bg-gray-100 font-semibold' : ''}">
+      <span class="text-[15px] text-gray-800">${escapeHtml(c.id === 'all' ? 'Todos' : nombreCategoria(c))}</span>
+      <span class="text-sm text-gray-400">${cuantos}</span>
+    </button>`;
+  };
+  lista.innerHTML = [
+    fila(todos, total),
+    ...destacadas.map((c) => fila(c, conteo.get(c.id) || 0)),
+    '<div class="h-px bg-gray-100 my-1 mx-3"></div>',
+    ...normales.map((c) => fila(c, conteo.get(c.id) || 0)),
+  ].join('');
+  lista.querySelectorAll('[data-cat]').forEach((b) => b.addEventListener('click', () => elegirCategoria(b.dataset.cat)));
+  hoja.classList.remove('hidden');
+  document.body.classList.add('overflow-hidden');
+}
+
+function cerrarHojaCategorias() {
+  const hoja = document.getElementById('hojaCategorias');
+  if (!hoja || hoja.classList.contains('hidden')) return;
+  hoja.classList.add('hidden');
+  if (modalProducto?.classList.contains('hidden')) document.body.classList.remove('overflow-hidden');
 }
 
 function renderProducts() {
@@ -1584,6 +1701,10 @@ function mountModalEvents() {
 
   document.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape') return;
+    if (document.getElementById('hojaCategorias') && !document.getElementById('hojaCategorias').classList.contains('hidden')) {
+      cerrarHojaCategorias();
+      return;
+    }
     if (modalImagenExpandida && !modalImagenExpandida.classList.contains('hidden')) {
       closeExpandedImageModal();
       return;
@@ -1592,6 +1713,9 @@ function mountModalEvents() {
       closeProductModal();
     }
   });
+
+  categoriaButtons?.addEventListener('scroll', actualizarDegradadoCategorias, { passive: true });
+  window.addEventListener('resize', actualizarDegradadoCategorias);
 
   toggleHideSoldOut?.addEventListener('click', () => {
     state.hideSoldOut = !state.hideSoldOut;

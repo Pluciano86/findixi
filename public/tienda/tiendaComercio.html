@@ -37,6 +37,8 @@
       width: 100%;
       max-width: 100%;
       overflow-x: hidden;
+      /* "clip" no convierte la página en caja con scroll propio, así la barra fija de categorías funciona. */
+      overflow-x: clip;
     }
 
     body {
@@ -93,6 +95,25 @@
       opacity: 0.9;
       border-radius: var(--tienda-cat-border-radius);
       font-family: var(--tienda-font-button);
+    }
+
+    /* La barra de categorías se queda fija arriba al bajar por la lista. */
+    .tienda-categorias-fijas {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      margin-left: -12px;
+      margin-right: -12px;
+      padding: 8px 12px 6px;
+      background: var(--tienda-background, #ffffff);
+    }
+
+    .tienda-categorias-fade {
+      background: linear-gradient(to right, transparent, var(--tienda-background, #ffffff));
+    }
+
+    .tienda-categoria-btn.is-destacada {
+      font-weight: 600;
     }
 
     .tienda-categoria-btn.is-active {
@@ -264,8 +285,11 @@
       <p id="storeGreetingText" class="text-sm text-gray-600 px-1 whitespace-pre-line"></p>
     </section>
 
-    <section id="categoriaSection" class="hidden mt-3">
-      <div id="categoriaButtons" class="flex gap-2 overflow-x-auto hide-scrollbar pb-1"></div>
+    <section id="categoriaSection" class="hidden mt-3 tienda-categorias-fijas">
+      <div class="relative">
+        <div id="categoriaButtons" class="flex gap-2 overflow-x-auto hide-scrollbar pb-1"></div>
+        <div id="categoriaFade" class="tienda-categorias-fade pointer-events-none absolute right-0 top-0 bottom-1 w-10 transition-opacity" aria-hidden="true"></div>
+      </div>
       <div class="mt-2 flex items-center justify-end">
         <button id="toggleHideSoldOut" type="button" class="hidden tienda-categoria-btn px-3 py-1.5 rounded-full text-xs whitespace-nowrap transition">
           Ocultar agotados
