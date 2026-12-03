@@ -544,7 +544,11 @@ function renderStoreProductsGrid(products = [], comercio = {}) {
   });
 
   grid.innerHTML = list.map((product) => {
-    const image = resolveProductImages(product)[0] || PRODUCT_PLACEHOLDER_URL;
+    const imageRaw = resolveProductImages(product)[0] || PRODUCT_PLACEHOLDER_URL;
+    // Fotos de Shopify: versión de 600px para que el perfil cargue rápido.
+    const image = /cdn\.shopify\.com/.test(imageRaw) && !/[?&]width=/.test(imageRaw)
+      ? `${imageRaw}${imageRaw.includes('?') ? '&' : '?'}width=600`
+      : imageRaw;
     const name = String(product?.nombre || 'Producto').trim() || 'Producto';
     const price = resolveProductPriceLabel(product);
     const href = `${tiendaHref}&producto=${encodeURIComponent(product?.id || '')}`;

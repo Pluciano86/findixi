@@ -145,13 +145,28 @@ function slugify(value) {
     .replace(/(^-|-$)/g, '');
 }
 
+// Quita el HTML pero respeta párrafos, saltos y listas (la descripción viene de Shopify en <p>/<li>).
 function stripHtml(value) {
   return String(value || '')
     .replace(/<style[\s\S]*?<\/style>/gi, ' ')
     .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/(p|div|h[1-6]|li|ul|ol|tr)>/gi, '\n')
+    .replace(/<li[^>]*>/gi, '• ')
     .replace(/<[^>]+>/g, ' ')
-    .replace(/\s+/g, ' ')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/[ \t\u00a0]+/g, ' ')
+    .replace(/ *\n */g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
     .trim();
+}
+
+// Las fotos de Shopify pueden pesar mucho; para las tarjetas se pide una versión de 600px.
+function fotoPequena(src = '', ancho = 600) {
+  const url = String(src || '');
+  if (!/cdn\.shopify\.com|\/cdn\/shop\//.test(url) || /[?&]width=/.test(url)) return url;
+  return `${url}${url.includes('?') ? '&' : '?'}width=${ancho}`;
 }
 
 function escapeHtml(value) {
@@ -635,6 +650,8 @@ function normalizeProduct(product, menuMap, fallbackOrigin = 'findixi') {
 
 function sortProducts(list = []) {
   return [...list].sort((a, b) => {
+    // Los agotados siempre van al final.
+    if (a.soldOut !== b.soldOut) return a.soldOut ? 1 : -1;
     if (a.isShopify !== b.isShopify) return a.isShopify ? -1 : 1;
     if (a.createdAt !== b.createdAt) return b.createdAt - a.createdAt;
     if (a.categoryOrder !== b.categoryOrder) return a.categoryOrder - b.categoryOrder;
@@ -998,15 +1015,16 @@ function createProductCard(product) {
 
   const imagesHtml = images.map((src, idx) => `
     <img
-      src="${src}"
+      src="${fotoPequena(src)}"
       alt="${product.name} ${idx + 1}"
-      class="w-full h-36 object-cover flex-shrink-0"
+      class="w-full h-36 object-cover flex-shrink-0 opacity-0 transition-opacity duration-300"
       loading="lazy"
+      onload="this.classList.remove('opacity-0')"
     />
   `).join('');
 
   card.innerHTML = `
-    <div class="relative bg-gray-100 border-b border-gray-100">
+    <div class="relative bg-gray-100 border-b border-gray-100 fx-sk-carga">
       <div id="${sliderId}" class="tienda-galeria-track hide-scrollbar flex overflow-x-auto" data-role="card-slider">
         ${imagesHtml}
       </div>
@@ -1327,10 +1345,15 @@ function renderSizeBlocks(variantBundle = {}) {
   }
 
   sizes.forEach((variantSize) => {
-    const block = document.createElement('div');
     const unavailable = !variantSize.available;
+    const block = document.createElement(unavailable ? 'div' : 'button');
     block.className = 'tienda-size-chip';
     if (unavailable) block.classList.add('is-disabled');
+    if (!unavailable) {
+      block.type = 'button';
+      block.setAttribute('aria-pressed', 'false');
+      block.addEventListener('click', () => seleccionarTalla(block, variantSize));
+    }
 
     const label = escapeHtml(String(variantSize.sizeLabel || variantSize.title || '').trim());
     const price = Number.isFinite(variantSize.price) ? formatMoney(variantSize.price) : 'Por confirmar';
@@ -1344,6 +1367,37 @@ function renderSizeBlocks(variantBundle = {}) {
 
   modalTallasSection.classList.remove('hidden');
   return true;
+}
+
+// Al tocar una talla queda marcada y "Comprar" lleva directo a esa talla en Shopify (?variant=ID).
+function seleccionarTalla(block, variant) {
+  const yaEstaba = block.classList.contains('is-selected');
+  modalTallas?.querySelectorAll('.tienda-size-chip').forEach((chip) => {
+    chip.classList.remove('is-selected');
+    chip.setAttribute?.('aria-pressed', 'false');
+  });
+  const product = getModalProduct();
+  if (!product?.buyUrl || !modalComprarBtn) return;
+  if (yaEstaba) {
+    modalComprarBtn.href = product.buyUrl;
+    return;
+  }
+  block.classList.add('is-selected');
+  block.setAttribute('aria-pressed', 'true');
+  const idVariante = String(variant?.id || '');
+  modalComprarBtn.href = /^\d+$/.test(idVariante) && product.isShopify
+    ? urlConVariante(product.buyUrl, idVariante)
+    : product.buyUrl;
+}
+
+function urlConVariante(url, idVariante) {
+  try {
+    const u = new URL(url);
+    u.searchParams.set('variant', idVariante);
+    return u.toString();
+  } catch {
+    return `${url}${url.includes('?') ? '&' : '?'}variant=${idVariante}`;
+  }
 }
 
 function renderVariantList(variants = []) {

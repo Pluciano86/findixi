@@ -221,6 +221,23 @@
       color: #9ca3af;
       text-decoration: line-through;
     }
+
+    button.tienda-size-chip {
+      cursor: pointer;
+      font: inherit;
+      transition: border-color .15s, background-color .15s, color .15s;
+    }
+
+    .tienda-size-chip.is-selected {
+      border: 2px solid var(--tienda-color-btn, #111827);
+      background: var(--tienda-color-btn, #111827);
+      color: var(--tienda-color-btn-text, #ffffff);
+      padding: 7px 9px;
+    }
+
+    .tienda-size-chip.is-selected span {
+      color: inherit !important;
+    }
   </style>
   <link rel="stylesheet" href="../css/skeleton.css">
   <script src="../js/imagenRota.js"></script>
