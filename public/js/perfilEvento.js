@@ -474,31 +474,76 @@ function limpiarDireccionMostrada(direccion = '', municipio = '', lugar = '') {
   return direccionTxt;
 }
 
+// Coordenadas válidas = números de verdad y dentro de Puerto Rico.
+// (Antes un lugar sin coordenadas se leía como 0,0 —en medio del océano— y salían "3 h 40 min".)
+function coordsValidasPR(latRaw, lonRaw) {
+  if (latRaw == null || lonRaw == null || latRaw === '' || lonRaw === '') return null;
+  const lat = Number(latRaw);
+  const lon = Number(lonRaw);
+  if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
+  if (lat < 17.5 || lat > 18.7 || lon < -67.95 || lon > -65.2) return null;
+  return { lat, lon };
+}
+
+const nombreLugarClave = (v = '') => normalizeText(v).replace(/[^a-z0-9]/g, '');
+
+// Busca dónde queda el lugar del evento, en este orden:
+// 1) la lista de lugares de eventos (evento_localidades) si ya tiene coordenadas,
+// 2) un comercio de Findixi con ese nombre en el mismo pueblo (ej. "Costanera by Sazón"),
+// 3) un lugar turístico de Findixi con ese nombre en el mismo pueblo.
 async function resolverCoordenadasEvento(municipioId, lugar, direccion) {
   if (!Number.isFinite(Number(municipioId)) || !lugar) return null;
+  const lugarTxt = String(lugar).trim();
+  const clave = nombreLugarClave(lugarTxt);
   try {
-    const { data, error } = await supabase
+    const { data } = await supabase
       .from('evento_localidades')
       .select('latitud,longitud,direccion_formateada,nombre')
       .eq('municipio_id', Number(municipioId))
-      .ilike('nombre', `%${String(lugar).trim()}%`)
+      .ilike('nombre', `%${lugarTxt}%`)
       .limit(5);
 
-    if (error || !Array.isArray(data) || !data.length) return null;
+    if (Array.isArray(data) && data.length) {
+      const conCoords = data.filter((row) => coordsValidasPR(row?.latitud, row?.longitud));
+      const direccionNorm = normalizeText(direccion || '');
+      const match = conCoords.find((row) => {
+        const dirRow = normalizeText(row?.direccion_formateada || '');
+        return direccionNorm && dirRow && (dirRow.includes(direccionNorm) || direccionNorm.includes(dirRow));
+      }) || conCoords[0];
+      const coords = match && coordsValidasPR(match.latitud, match.longitud);
+      if (coords) return coords;
+    }
+  } catch { /* sigue con los otros caminos */ }
 
-    const direccionNorm = normalizeText(direccion || '');
-    const match = data.find((row) => {
-      const dirRow = normalizeText(row?.direccion_formateada || '');
-      return direccionNorm && dirRow && (dirRow.includes(direccionNorm) || direccionNorm.includes(dirRow));
-    }) || data[0];
+  if (clave.length < 4) return null;
 
-    const lat = Number(match?.latitud);
-    const lon = Number(match?.longitud);
-    if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
-    return { lat, lon };
-  } catch {
-    return null;
-  }
+  try {
+    const { data: comercios } = await supabase
+      .from('Comercios')
+      .select('nombre,latitud,longitud,activo')
+      .eq('idMunicipio', Number(municipioId))
+      .ilike('nombre', `%${lugarTxt}%`)
+      .limit(10);
+    const lista = (comercios || [])
+      .filter((c) => coordsValidasPR(c.latitud, c.longitud))
+      .sort((a, b) => (nombreLugarClave(b.nombre) === clave) - (nombreLugarClave(a.nombre) === clave) || (b.activo === true) - (a.activo === true));
+    if (lista[0]) return coordsValidasPR(lista[0].latitud, lista[0].longitud);
+  } catch { /* sigue */ }
+
+  try {
+    const { data: lugares } = await supabase
+      .from('LugaresTuristicos')
+      .select('nombre,latitud,longitud,idMunicipio')
+      .eq('activo', true)
+      .ilike('nombre', `%${lugarTxt}%`)
+      .limit(10);
+    const lista = (lugares || [])
+      .filter((l) => Number(l.idMunicipio) === Number(municipioId) || l.idMunicipio == null)
+      .filter((l) => coordsValidasPR(l.latitud, l.longitud));
+    if (lista[0]) return coordsValidasPR(lista[0].latitud, lista[0].longitud);
+  } catch { /* sin coordenadas */ }
+
+  return null;
 }
 
 async function calcularTiempoVehiculoEvento(destinoLat, destinoLon) {
