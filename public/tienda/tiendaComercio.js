@@ -162,6 +162,20 @@ function stripHtml(value) {
     .trim();
 }
 
+// Forma de las tarjetas: cada tienda de Shopify suele usar el mismo tamaño en todas sus fotos
+// (Wood cuadradas, Susana verticales). Se mide la forma de las primeras fotos y todas las
+// tarjetas de la tienda la usan, así no se corta la mitad de la foto.
+const formasFotos = [];
+window.fxMedirFotoTienda = (img) => {
+  if (formasFotos.length >= 12 || !img?.naturalWidth || !img?.naturalHeight) return;
+  formasFotos.push(img.naturalWidth / img.naturalHeight);
+  const ordenadas = [...formasFotos].sort((a, b) => a - b);
+  const mediana = ordenadas[Math.floor(ordenadas.length / 2)];
+  // Entre vertical 2:3 y horizontal 4:3, para que las tarjetas no queden ni muy altas ni muy bajitas.
+  const forma = Math.min(4 / 3, Math.max(2 / 3, mediana));
+  document.documentElement.style.setProperty('--tienda-foto-forma', forma.toFixed(3));
+};
+
 // Las fotos de Shopify pueden pesar mucho; para las tarjetas se pide una versión de 600px.
 function fotoPequena(src = '', ancho = 600) {
   const url = String(src || '');
@@ -1017,9 +1031,10 @@ function createProductCard(product) {
     <img
       src="${fotoPequena(src)}"
       alt="${product.name} ${idx + 1}"
-      class="w-full h-36 object-cover flex-shrink-0 opacity-0 transition-opacity duration-300"
+      class="w-full object-cover flex-shrink-0 opacity-0 transition-opacity duration-300"
+      style="aspect-ratio: var(--tienda-foto-forma, 1)"
       loading="lazy"
-      onload="this.classList.remove('opacity-0')"
+      onload="this.classList.remove('opacity-0'); window.fxMedirFotoTienda && window.fxMedirFotoTienda(this)"
     />
   `).join('');
 
@@ -1491,6 +1506,9 @@ function mountModalEvents() {
     if (modalProducto.classList.contains('hidden')) return;
     const target = event.target;
     if (!(target instanceof Element)) return;
+    // Si el elemento tocado ya no está en la página (ej. una miniatura que se volvió a dibujar),
+    // el toque fue dentro del modal: no cerrar.
+    if (!target.isConnected) return;
     const panel = modalProductoPanel || modalProducto.querySelector('.tienda-modal-panel');
     if (panel && panel.contains(target)) return;
     closeProductModal();
