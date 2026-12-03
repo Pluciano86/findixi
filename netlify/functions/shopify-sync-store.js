@@ -423,7 +423,14 @@ async function fetchComerciosForScheduledSync(supabaseAdmin, forcedIds = []) {
       .order('id', { ascending: true })
       .limit(SHOPIFY_SCHEDULE_MAX_COMERCIOS);
 
-    const filtered = hasForcedIds ? lookup.in('id', ids) : lookup;
+    // Sin ids forzados: solo comercios con tienda online y página web. Antes se tomaban los
+    // primeros 120 comercios por id y las tiendas nuevas (ej. #7492, #7493) nunca se sincronizaban,
+    // por eso sus fotos de Shopify se quedaban viejas y salían rotas.
+    let filtered = hasForcedIds ? lookup.in('id', ids) : lookup;
+    if (!hasForcedIds) {
+      filtered = filtered.not('webpage', 'is', null).neq('webpage', '');
+      if (selectColumns.includes('tiendaOnline')) filtered = filtered.eq('tiendaOnline', true);
+    }
     const result = await filtered;
 
     if (!result.error) {
