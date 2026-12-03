@@ -197,6 +197,9 @@ function mostrarLoader() {
 function ocultarLoader() {
   loader?.classList.add('hidden');
   loader?.classList.remove('flex');
+  // Se apagan las líneas grises de carga (lo que quede vacío se queda vacío).
+  document.body.classList.remove('fx-cargando');
+  eventoImagenFrameEl?.classList.add('fx-sk-listo');
 }
 
 function obtenerCoordenadasUsuario() {
@@ -757,7 +760,7 @@ async function cargarEvento() {
       : '';
 
     const imagenEvento = withVersion(
-      toHorizontalEventImage(evento.imagen) || 'https://placehold.co/1280x720?text=Evento',
+      toHorizontalEventImage(evento.imagen) || '',
       evento.id
     );
     eventoImagenEl.src = imagenEvento;

@@ -22,8 +22,9 @@
     }
   </style>
   <script type="module" src="./js/i18n.js"></script>
+  <link rel="stylesheet" href="css/skeleton.css">
 </head>
-<body class="bg-[#121212]">
+<body class="bg-[#121212] fx-cargando">
 
 <div class="min-h-screen flex justify-center bg-[#121212] overflow-y-auto overflow-x-hidden">
   <div class="w-full max-w-md bg-white text-gray-800 pb-24">
@@ -32,10 +33,10 @@
     <script type="module" src="js/header.js"></script>
 
     <section class="relative">
-      <div id="eventoImagenFrame" class="w-full overflow-hidden bg-gray-200 relative" style="aspect-ratio: 7 / 4;">
-        <img id="eventoImagenBg" src="https://placehold.co/1280x720?text=Evento" alt="" aria-hidden="true" class="absolute inset-0 w-full h-full object-cover blur-xl scale-110" />
+      <div id="eventoImagenFrame" class="w-full overflow-hidden bg-gray-200 relative fx-sk-img" style="aspect-ratio: 7 / 4;">
+        <img id="eventoImagenBg" alt="" aria-hidden="true" class="absolute inset-0 w-full h-full object-cover blur-xl scale-110" />
         <div class="relative z-10 w-full h-full flex items-center justify-center overflow-hidden">
-          <img id="eventoImagen" src="https://placehold.co/1280x720?text=Evento" alt="Evento" class="w-full h-full object-cover" />
+          <img id="eventoImagen" alt="" class="w-full h-full object-cover" />
         </div>
         <button type="button" id="btnFavoritoEvento" class="absolute top-3 right-3 z-20 w-11 h-11 rounded-full bg-white/90 shadow flex items-center justify-center text-[#e11d48]" aria-label="Guardar en favoritos" aria-pressed="false">
           <i class="fa-regular fa-heart text-[20px]"></i>
@@ -44,7 +45,7 @@
     </section>
 
     <section class="px-5 pt-5 pb-1 text-center">
-      <h1 id="nombreEvento" class="text-[26px] font-bold text-[#232f43] leading-tight">Evento</h1>
+      <h1 id="nombreEvento" class="text-[26px] font-bold text-[#232f43] leading-tight fx-sk-line"></h1>
       <div id="categoriaEvento" class="mt-2 flex justify-center"></div>
     </section>
 
@@ -54,20 +55,20 @@
         <button type="button" id="cuandoTile" class="relative rounded-2xl border border-[#d7edf3] bg-[#f4f9fb] px-3 pt-3 pb-3 text-center flex flex-col items-center">
           <div class="w-full flex items-center justify-center gap-1.5 text-[12px] font-bold uppercase tracking-wider text-gray-500 pb-2 mb-2 border-b border-[#d7edf3]"><i class="far fa-calendar text-[#3ea6c4]"></i><span data-i18n="ev.fecha">Fecha</span></div>
           <span id="cuandoEtiqueta" class="hidden absolute top-[44px] right-2"></span>
-          <div id="cuandoDiaSemana" class="h-5 flex items-center text-[13px] font-bold uppercase tracking-wide text-[#3ea6c4]"></div>
+          <div id="cuandoDiaSemana" class="fx-sk-cargando fx-sk-line-sm h-5 flex items-center text-[13px] font-bold uppercase tracking-wide text-[#3ea6c4]"></div>
           <div class="h-[70px] flex flex-col items-center justify-center">
-            <div id="cuandoDiaNum" class="text-[44px] font-extrabold leading-none text-gray-900"></div>
-            <div id="cuandoMes" class="text-[15px] font-semibold text-gray-600"></div>
+            <div id="cuandoDiaNum" class="fx-sk-cargando fx-sk-line-lg text-[44px] font-extrabold leading-none text-gray-900"></div>
+            <div id="cuandoMes" class="fx-sk-cargando fx-sk-line-sm text-[15px] font-semibold text-gray-600"></div>
           </div>
           <div id="cuandoHora" class="hidden mt-1 h-8 items-center gap-1.5 rounded-full bg-white border border-[#d7edf3] px-3 text-[15px] font-bold text-[#1e6f86]"></div>
           <div id="cuandoMas" class="hidden mt-1.5 text-[12px] font-semibold text-[#3ea6c4]"></div>
         </button>
         <div id="precioTile" class="rounded-2xl border border-[#d7edf3] bg-[#f4f9fb] px-3 pt-3 pb-3 text-center flex flex-col items-center">
           <div class="w-full flex items-center justify-center gap-1.5 text-[12px] font-bold uppercase tracking-wider text-gray-500 pb-2 mb-2 border-b border-[#d7edf3]"><i class="fas fa-ticket text-[#3ea6c4]"></i><span data-i18n="ev.boletos">Boletos</span></div>
-          <div id="precioDesde" class="h-5 flex items-center text-[13px] font-bold uppercase tracking-wide text-[#3ea6c4]">Precio</div>
+          <div id="precioDesde" class="fx-sk-cargando fx-sk-line-sm h-5 flex items-center text-[13px] font-bold uppercase tracking-wide text-[#3ea6c4]"></div>
           <div class="h-[70px] flex flex-col items-center justify-center">
-            <div id="precioTexto" class="text-[44px] font-extrabold leading-none text-gray-900"></div>
-            <div id="precioNota" class="text-[15px] font-semibold text-gray-600"></div>
+            <div id="precioTexto" class="fx-sk-cargando fx-sk-line-lg text-[44px] font-extrabold leading-none text-gray-900"></div>
+            <div id="precioNota" class="fx-sk-cargando fx-sk-line-sm text-[15px] font-semibold text-gray-600"></div>
           </div>
           <div id="precioBoleteria" class="hidden mt-1 h-8 items-center gap-2 rounded-full bg-white border border-[#d7edf3] px-3"></div>
         </div>
@@ -91,7 +92,7 @@
       <div class="rounded-2xl border border-gray-100 bg-white shadow-sm px-4 py-4 text-center">
         <div class="flex items-center justify-center gap-2 text-[17px] font-semibold text-[#3ea6c4] leading-tight">
           <i class="fa-solid fa-location-dot"></i>
-          <span id="lugarEventoTexto"></span>
+          <span id="lugarEventoTexto" class="fx-sk-cargando"></span>
         </div>
         <p id="direccionEventoTexto" class="hidden text-center text-sm text-slate-500 mt-1"></p>
         <p id="tiempoVehiculoEvento" class="hidden text-center text-[#9c9c9c] text-[16px] font-medium mt-1.5"></p>

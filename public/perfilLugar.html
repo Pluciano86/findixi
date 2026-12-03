@@ -29,6 +29,7 @@
     }
   </style>
   <script type="module" src="./js/i18n.js"></script>
+  <link rel="stylesheet" href="css/skeleton.css">
 </head>
 <body id="bodyLugar" class="bg-[#121212]">
 
@@ -40,8 +41,8 @@
   <script type="module" src="js/header.js"></script>
 
   <!-- Galería (foto principal, igual que en playas) -->
-  <section class="relative w-full h-72 overflow-hidden bg-gray-200">
-    <div id="galeriaImagenes" class="w-full h-72 overflow-x-auto scroll-smooth flex snap-x snap-mandatory whitespace-nowrap" style="scrollbar-width:none">
+  <section class="relative w-full h-72 overflow-hidden bg-gray-200 fx-sk-img">
+    <div id="galeriaImagenes" class="relative w-full h-72 overflow-x-auto scroll-smooth flex snap-x snap-mandatory whitespace-nowrap" style="scrollbar-width:none">
       <!-- Imágenes inyectadas dinámicamente -->
     </div>
     <p id="creditoFotoLugar" class="hidden absolute right-2 bottom-10 z-10 max-w-[85%] truncate rounded-full bg-black/55 px-2.5 py-1 text-[11px] font-medium text-white"></p>
@@ -68,18 +69,16 @@
         <span class="sr-only">Añadir a favoritos</span>
       </button>
       <div class="px-10">
-        <h1 id="nombreLugar" class="text-2xl font-bold text-gray-900 leading-tight">Cargando...</h1>
+        <h1 id="nombreLugar" class="text-2xl font-bold text-gray-900 leading-tight fx-sk-line"></h1>
         <p id="categoriaLugar" class="text-sm text-gray-600 mt-1"></p>
       </div>
 
       <div id="direccionLugar" class="flex items-center justify-center gap-2 text-[#3ea6c4] font-medium text-base leading-snug">
         <i class="fas fa-map-pin"></i>
-        <span id="textoDireccionLugar">Dirección no disponible</span>
+        <span id="textoDireccionLugar" class="fx-sk-line fx-sk-line-sm inline-block"></span>
       </div>
 
-      <p id="tiempoVehiculo" class="text-[#9c9c9c] text-base font-medium">
-        <i class="fas fa-car"></i> Cargando distancia...
-      </p>
+      <p id="tiempoVehiculo" class="text-[#9c9c9c] text-base font-medium fx-sk-line fx-sk-line-sm"></p>
 
       <div class="flex items-center justify-center gap-3 pt-1">
         <a id="btnGoogleMaps" href="#" target="_blank" rel="noopener">
@@ -107,7 +106,7 @@
           <p class="text-[11px] uppercase tracking-wide font-semibold text-[#3ea6c4]">Hoy</p>
           <div id="estadoHorarioContainer" class="flex flex-col items-center gap-1 mt-1">
             <i class="fa-regular fa-clock text-gray-400 text-2xl"></i>
-            <p class="text-lg font-bold text-gray-600 leading-tight">Cargando...</p>
+            <p class="text-lg font-bold text-gray-600 leading-tight fx-sk-line fx-sk-line-sm"></p>
           </div>
           <div id="estadoHorario" class="mt-1"></div>
         </div>
@@ -196,7 +195,7 @@
 
   <!-- Loader -->
   <div id="loader" class="fixed inset-0 bg-black/40 hidden items-center justify-center z-50">
-    <div class="bg-white px-4 py-3 rounded shadow text-sm font-medium">Cargando información...</div>
+    <img src="https://zgjaxanqfkweslkxtayt.supabase.co/storage/v1/object/public/findixi/loader.png" alt="Cargando" class="w-16 h-16 animate-spin">
   </div>
 
   <!-- Modal sugerencias -->
