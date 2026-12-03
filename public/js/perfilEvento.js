@@ -357,12 +357,62 @@ function applyEventImageStyle(sourceKey = '') {
     return;
   }
 
-  eventoImagenEl.style.objectFit = 'cover';
+  // Instagram y eventos sin boletería: el flyer se ve completo, sin cortar.
+  // El marco toma la forma de la imagen (de horizontal hasta 4:5 vertical);
+  // si es más alta que eso, se ve completa con el fondo borroso a los lados.
+  eventoImagenEl.style.objectFit = 'contain';
   eventoImagenEl.style.objectPosition = 'center center';
   eventoImagenEl.style.width = '100%';
   eventoImagenEl.style.height = '100%';
   eventoImagenEl.style.maxWidth = '100%';
   eventoImagenEl.style.maxHeight = '100%';
+  ajustarMarcoAImagen();
+}
+
+function ajustarMarcoAImagen() {
+  if (!eventoImagenFrameEl || !eventoImagenEl) return;
+  const aplicar = () => {
+    const w = eventoImagenEl.naturalWidth;
+    const h = eventoImagenEl.naturalHeight;
+    if (!w || !h) return;
+    const ratio = Math.min(1.9, Math.max(0.8, w / h));
+    eventoImagenFrameEl.style.aspectRatio = String(ratio);
+  };
+  if (eventoImagenEl.complete) aplicar();
+  eventoImagenEl.addEventListener('load', aplicar, { once: true });
+}
+
+// Tocar la imagen del evento la abre en grande.
+function abrirImagenGrande() {
+  const src = eventoImagenEl?.currentSrc || eventoImagenEl?.src || '';
+  if (!src || /placehold\.co/.test(src)) return;
+  let visor = document.getElementById('eventoImagenVisor');
+  if (!visor) {
+    visor = document.createElement('div');
+    visor.id = 'eventoImagenVisor';
+    visor.className = 'fixed inset-0 z-[12000] hidden items-center justify-center bg-black/90 p-3';
+    visor.innerHTML = `
+      <button type="button" class="absolute right-4 top-3 text-white text-5xl font-extralight leading-none" aria-label="Cerrar imagen">&times;</button>
+      <img src="" alt="" class="max-h-[92vh] max-w-full object-contain rounded-lg shadow-2xl" />`;
+    const cerrar = () => { visor.classList.add('hidden'); visor.classList.remove('flex'); document.body.style.overflow = ''; };
+    visor.addEventListener('click', (e) => { if (e.target === visor || e.target.closest('button')) cerrar(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') cerrar(); });
+    document.body.appendChild(visor);
+  }
+  const img = visor.querySelector('img');
+  img.src = src;
+  img.alt = eventoImagenEl.alt || 'Imagen del evento';
+  visor.classList.remove('hidden');
+  visor.classList.add('flex');
+  document.body.style.overflow = 'hidden';
+}
+
+if (eventoImagenFrameEl) {
+  eventoImagenFrameEl.style.cursor = 'zoom-in';
+  eventoImagenFrameEl.addEventListener('click', (e) => {
+    if (e.target.closest('#btnFavoritoEvento')) return;
+    abrirImagenGrande();
+  });
 }
 
 function normalizarMonto(texto = '') {
