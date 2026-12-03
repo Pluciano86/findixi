@@ -1499,6 +1499,43 @@ function closeProductModal() {
   state.modalProductId = null;
 }
 
+// Pasa a la foto siguiente (+1) o anterior (-1) del producto abierto.
+// Si la foto ampliada está abierta, también la cambia.
+function cambiarFotoModal(paso) {
+  const product = getModalProduct();
+  if (!product || product.images.length <= 1) return;
+  const total = product.images.length;
+  state.modalImageIndex = (state.modalImageIndex + paso + total) % total;
+  updateModalImage();
+  if (modalImagenExpandida && !modalImagenExpandida.classList.contains('hidden') && modalImagenExpandidaSrc) {
+    modalImagenExpandidaSrc.src = product.images[state.modalImageIndex];
+  }
+}
+
+let fxAcabaDeDeslizar = false;
+function agregarDeslizar(el, alDeslizar) {
+  if (!el) return;
+  el.style.touchAction = 'pan-y';
+  let x0 = null;
+  let y0 = null;
+  el.addEventListener('touchstart', (e) => {
+    const t = e.touches[0];
+    x0 = t.clientX;
+    y0 = t.clientY;
+  }, { passive: true });
+  el.addEventListener('touchend', (e) => {
+    if (x0 === null) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - x0;
+    const dy = t.clientY - y0;
+    x0 = null;
+    if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
+    fxAcabaDeDeslizar = true;
+    setTimeout(() => { fxAcabaDeDeslizar = false; }, 350);
+    alDeslizar(dx < 0 ? 1 : -1);
+  }, { passive: true });
+}
+
 function mountModalEvents() {
   modalCerrar?.addEventListener('click', closeProductModal);
   modalProductoBackdrop?.addEventListener('click', closeProductModal);
@@ -1513,6 +1550,10 @@ function mountModalEvents() {
     if (panel && panel.contains(target)) return;
     closeProductModal();
   });
+
+  // Deslizar con el dedo: en la foto del producto y en la foto ampliada.
+  agregarDeslizar(modalImagenLink, cambiarFotoModal);
+  agregarDeslizar(modalImagenExpandidaWrap, cambiarFotoModal);
 
   modalPrevImagen?.addEventListener('click', () => {
     const product = getModalProduct();
@@ -1529,6 +1570,7 @@ function mountModalEvents() {
   });
 
   modalImagenLink?.addEventListener('click', () => {
+    if (fxAcabaDeDeslizar) return; // fue un deslizamiento, no un toque
     const src = modalImagenLink.dataset.imageSrc || modalImagenPrincipal?.src || '';
     if (!src) return;
     openExpandedImageModal(src, modalImagenPrincipal?.alt || 'Imagen de producto');
@@ -1536,6 +1578,7 @@ function mountModalEvents() {
   modalImagenExpandidaCerrar?.addEventListener('click', closeExpandedImageModal);
   modalImagenExpandidaBackdrop?.addEventListener('click', closeExpandedImageModal);
   modalImagenExpandidaWrap?.addEventListener('click', (event) => {
+    if (fxAcabaDeDeslizar) return;
     if (event.target === modalImagenExpandidaWrap) closeExpandedImageModal();
   });
 
