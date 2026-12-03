@@ -1082,7 +1082,8 @@ function createProductCard(product) {
 // (Nuevos / Más vendidos…) y las 5 categorías con más productos. El resto va en "Más ▾",
 // que abre una hoja desde abajo con todas las categorías y cuántos productos tiene cada una.
 const MAX_CATEGORIAS_VISIBLES = 5;
-const RE_DESTACADA = /(new|nuev|arrival|best|seller|vendid|top|popular|destacad|trend)/i;
+// Solo colecciones de "destacar" (no "Wood Tops", que es un tipo de producto).
+const RE_DESTACADA = /\b(new arrivals?|new in|nuevos?|novedades|lo nuevo|best ?sellers?|top sellers?|m[aá]s vendidos?|populares?|trending|destacados?)\b/i;
 
 function nombreCategoria(category) {
   const n = String(category?.name || '').trim();

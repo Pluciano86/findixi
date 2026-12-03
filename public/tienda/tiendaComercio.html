@@ -105,7 +105,10 @@
       margin-left: -12px;
       margin-right: -12px;
       padding: 8px 12px 6px;
-      background: var(--tienda-background, #ffffff);
+      /* Un poco transparente y borroso, para no cortar el fondo con patrón de algunas tiendas. */
+      background: color-mix(in srgb, var(--tienda-background, #ffffff) 82%, transparent);
+      -webkit-backdrop-filter: blur(10px);
+      backdrop-filter: blur(10px);
     }
 
     .tienda-categorias-fade {
