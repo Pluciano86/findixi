@@ -84,4 +84,6 @@
 }
 .fx-sk-img:has(img[src]:not([src=''])) {
   animation: none;
+  /* Vuelve el fondo original del contenedor (ej. el círculo blanco del logo). */
+  background: var(--fx-sk-fondo, transparent);
 }
