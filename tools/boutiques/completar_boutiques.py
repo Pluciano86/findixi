@@ -195,7 +195,7 @@ def procesar_logo(original: Image.Image):
     raise RuntimeError("logo demasiado pesado")
 
 
-def procesar_portada(original: Image.Image):
+def procesar_portada(original: Image.Image, voff: float = 0.22):
     img = ImageOps.exif_transpose(original).convert("RGB")
     tw, th = 1600, 900
     w, h = img.size
@@ -204,7 +204,7 @@ def procesar_portada(original: Image.Image):
     img = img.resize((nw, nh), Image.LANCZOS)
     x = (nw - tw) // 2
     # Fotos de modelo: la cara suele estar arriba; cortamos más de abajo que de arriba.
-    y = round((nh - th) * 0.22)
+    y = round((nh - th) * max(0.0, min(1.0, voff)))
     img = img.crop((x, y, x + tw, y + th))
     for q in (84, 78, 72, 66, 60):
         buf = io.BytesIO()
@@ -318,9 +318,14 @@ def main():
                             "logo_estado": "aprobado", "logo_aprobado": True,
                             "logo_revision_notas": "Logo tomado de la web oficial de la tienda y optimizado por Findixi."})
             sync_imagenes(idc, "logo", p_proc)
-        idx = int(ELECCION[nombre])
+        # ELECCION: "5" (portada #5) o "0:0.02" (portada #0, recorte más arriba).
+        partes = str(ELECCION[nombre]).split(":")
+        idx = int(partes[0])
         if 0 <= idx < len(portadas_bytes):
             u, img, data = portadas_bytes[idx]
+            if len(partes) > 1:
+                data = procesar_portada(img, float(partes[1]))
+                (OUT / f"{idc}-portada-{idx}-final.webp").write_bytes(data)
             orig = io.BytesIO()
             ImageOps.exif_transpose(img).convert("RGB").save(orig, "JPEG", quality=90)
             p_orig = f"branding/comercios/{idc}/portada/original-{stamp}.jpg"
