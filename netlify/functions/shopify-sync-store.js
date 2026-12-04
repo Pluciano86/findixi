@@ -12,6 +12,21 @@ const SHOPIFY_SCHEDULE_CRON = '0 11 * * *'; // 11:00 UTC = 7:00 AM Puerto Rico (
 const SHOPIFY_SCHEDULE_MAX_COMERCIOS = 120;
 const ALLOWED_APP_ADMIN_ROLES = new Set(['admin', 'superadmin', 'app_admin', 'app_superadmin', 'owner', 'app_owner']);
 
+// Corre fn sobre la lista con a lo sumo `limite` a la vez; devuelve los resultados en el mismo orden.
+async function enParalelo(lista = [], limite = 6, fn) {
+  const resultados = new Array(lista.length);
+  let siguiente = 0;
+  const trabajadores = Array.from({ length: Math.min(limite, lista.length) }, async () => {
+    while (siguiente < lista.length) {
+      const i = siguiente;
+      siguiente += 1;
+      resultados[i] = await fn(lista[i], i);
+    }
+  });
+  await Promise.all(trabajadores);
+  return resultados;
+}
+
 function normalizeText(value) {
   return String(value || '')
     .normalize('NFD')
@@ -566,16 +581,21 @@ async function syncShopifyStore({ supabaseAdmin, idComercio, shopBaseUrl }) {
   const productsById = new Map();
   const collectionByProductId = new Map();
 
-  for (let i = 0; i < collections.length; i += 1) {
-    const collection = collections[i];
+  // Las colecciones se bajan en paralelo (antes una por una: tiendas con muchas colecciones,
+  // como Hembras, pasaban de los 30 segundos y la sincronización se cortaba).
+  const productosPorColeccion = await enParalelo(collections, 6, async (collection) => {
     const handle = String(collection?.handle || '').trim();
-    if (!handle) continue;
-
-    const products = await fetchShopifyPages({
+    if (!handle) return [];
+    return fetchShopifyPages({
       baseUrl: shopBaseUrl,
       path: `/collections/${encodeURIComponent(handle)}/products.json`,
       key: 'products',
     });
+  });
+
+  for (let i = 0; i < collections.length; i += 1) {
+    const collection = collections[i];
+    const products = productosPorColeccion[i] || [];
 
     products.forEach((product) => {
       const sid = product?.id == null ? '' : String(product.id);
@@ -673,7 +693,8 @@ async function syncShopifyStore({ supabaseAdmin, idComercio, shopBaseUrl }) {
   let inserted = 0;
   let updated = 0;
 
-  for (const payload of incoming) {
+  // Guardar en paralelo (de 8 en 8) en vez de uno por uno.
+  await enParalelo(incoming, 8, async (payload) => {
     const sid = String(payload.shopify_product_id || '');
     const previous = existingByShopifyId.get(sid);
 
@@ -687,7 +708,7 @@ async function syncShopifyStore({ supabaseAdmin, idComercio, shopBaseUrl }) {
       });
       if (save.error) throw save.error;
       updated += 1;
-      continue;
+      return;
     }
 
     const save = await saveWithColumnFallback({
@@ -698,12 +719,11 @@ async function syncShopifyStore({ supabaseAdmin, idComercio, shopBaseUrl }) {
     });
     if (save.error) throw save.error;
     inserted += 1;
-  }
+  });
 
   let deactivated = 0;
-  for (const row of existingShopifyRows) {
-    if (incomingIds.has(row.shopify_product_id)) continue;
-
+  const paraDesactivar = existingShopifyRows.filter((row) => !incomingIds.has(row.shopify_product_id));
+  await enParalelo(paraDesactivar, 8, async (row) => {
     const save = await saveWithColumnFallback({
       supabaseAdmin,
       table: 'productos',
@@ -713,7 +733,7 @@ async function syncShopifyStore({ supabaseAdmin, idComercio, shopBaseUrl }) {
     });
     if (save.error) throw save.error;
     deactivated += 1;
-  }
+  });
 
   const inactiveByAvailability = incoming.filter((item) => item.activo === false).length;
 
