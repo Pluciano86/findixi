@@ -1,0 +1,44 @@
+[
+  {
+    "nombre": "Hefzibá Boutique",
+    "buscar": "Hefziba",
+    "web": "https://www.hefzibaboutique.com",
+    "descripcion": "Hefzibá Boutique es una tienda de ropa para damas en Ponce, en la Avenida Fagot esquina Boulevard. Tiene blusas, pantalones, vestidos, jumpsuits y accesorios para lucir espectacular, y también vende en línea con envío gratis en compras de $100 o más."
+  },
+  {
+    "nombre": "Kriado",
+    "buscar": "Kriado",
+    "web": "https://kriado.com",
+    "descripcion": "Kriado es una casa de moda puertorriqueña fundada por la diseñadora Nathalie Kriado. Ofrece ropa para damas, colecciones listas para usar y trajes de novia, con tiendas en San Juan y Ponce y envíos a Puerto Rico y Estados Unidos.",
+    "instagram": "https://www.instagram.com/kriado",
+    "facebook": "https://www.facebook.com/Kriado",
+    "tiktok": "https://www.tiktok.com/@kriado_",
+    "logo": "https://kriado.com/cdn/shop/files/LOGO_3.png?v=1728679487",
+    "portada": "https://kriado.com/cdn/shop/files/SLIDE_WEB_1_copy_0590288e-5330-4249-9172-af23e636ff9e.jpg?v=1796239871"
+  },
+  {
+    "nombre": "Atelier Lissa Porrata",
+    "buscar": "Lissa Porrata",
+    "web": "https://atelierlissaporrata.com",
+    "descripcion": "Atelier Lissa Porrata es una marca de moda para damas que diseña y cose muchas de sus piezas en su taller en Ponce. Saca piezas nuevas cada semana en tiradas pequeñas: vestidos, sets, jumpsuits, blusas y joyería. Ajusta el largo para petite y hace tallas plus a la medida. Envío gratis en compras de $150 o más a Puerto Rico y Estados Unidos.",
+    "instagram": "https://www.instagram.com/atelierlissaporrata",
+    "facebook": "https://www.facebook.com/AtelierLissaPorrata",
+    "portada": "https://atelierlissaporrata.com/cdn/shop/files/vestido-nevada-eyelet-real-terraza-palmas.jpg?v=1795810088"
+  },
+  {
+    "nombre": "Hembras Boutique",
+    "buscar": "Hembras",
+    "web": "https://shophembrasboutique.com",
+    "descripcion": "Hembras Boutique es una tienda en Ponce de ropa para damas, calzado y accesorios: blusas, chaquetas, pantalones, faldas, shorts, sets y vestidos para vestir con confianza y estilo.",
+    "logo": "https://shophembrasboutique.com/cdn/shop/files/HEMBRAS_BOUTIQUE_3_con_taco-removebg-preview.png?v=1630679459"
+  },
+  {
+    "nombre": "Grace Marie Studio",
+    "buscar": "Grace Marie",
+    "web": "https://gracemariestudio.com",
+    "descripcion": "Grace Marie Studio es una marca puertorriqueña de moda para damas, fundada en 2017 por Grace Marie Lugo, quien estudió mercadeo de moda en Miami. Su boutique está en Valle Verde, Ponce, y ofrece vestidos, blusas, sets, rompers y accesorios, con envío gratis en compras de más de $180 a Puerto Rico y Estados Unidos.",
+    "instagram": "https://www.instagram.com/gracemarie_studio/",
+    "facebook": "https://www.facebook.com/profile.php?id=100011594854254",
+    "logo": "https://gracemariestudio.com/cdn/shop/files/LogoFondoTransparente-01.png?v=1614705511"
+  }
+]
