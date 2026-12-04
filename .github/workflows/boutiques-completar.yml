@@ -14,6 +14,9 @@ on:
         required: false
         default: "{}"
 
+permissions:
+  contents: write
+
 jobs:
   completar:
     runs-on: ubuntu-latest
@@ -30,6 +33,16 @@ jobs:
           python-version: "3.11"
       - run: pip install requests pillow
       - run: python3 tools/boutiques/completar_boutiques.py
+      - name: Dejar las imágenes de prueba en la rama boutiques-preview
+        if: ${{ always() }}
+        run: |
+          cd tools/boutiques/out
+          git init -q -b boutiques-preview
+          git config user.email "bot@findixi.com"
+          git config user.name "findixi-bot"
+          git add -A
+          git commit -q -m "preview ${{ inputs.modo }} $(date -u +%FT%TZ)"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" boutiques-preview
       - uses: actions/upload-artifact@v4
         if: ${{ always() }}
         with:

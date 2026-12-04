@@ -82,7 +82,7 @@ def con_ancho(url: str, ancho: int) -> str:
 
 
 def normalizar(url: str, base: str) -> str:
-    url = unescape(url.strip().split(" ")[0])
+    url = unescape(url.strip().split(" ")[0]).replace("{width}", "1800")
     if url.startswith("//"):
         url = "https:" + url
     return urljoin(base, url)
@@ -177,7 +177,7 @@ def procesar_logo(original: Image.Image):
     plano = a_blanco(original)
     plano = recortar_bordes_blancos(plano)
     # Logo muy claro (ej. blanco sobre transparente): sobre blanco no se vería.
-    lum = sum(ImageOps.grayscale(plano).getdata()) / max(1, plano.size[0] * plano.size[1])
+    lum = sum(ImageOps.grayscale(plano).tobytes()) / max(1, plano.size[0] * plano.size[1])
     aviso = "logo muy claro: revisar" if lum > 240 else None
     lienzo, margen = 1024, round(1024 * 0.10)
     interior = lienzo - 2 * margen
