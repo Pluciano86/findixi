@@ -290,7 +290,8 @@ def main():
 
         cambios = {k: v for k, v in {
             "descripcion": b.get("descripcion"),
-            "webpage": web.replace("https://", "www.") if not web.startswith("https://www.") else web.replace("https://", ""),
+            # La web tal como la usa la tienda (sin inventar "www.": algunas no funcionan con www).
+            "webpage": web.replace("https://", ""),
             "instagram": b.get("instagram"),
             "facebook": b.get("facebook"),
             "tiktok": b.get("tiktok"),
@@ -299,6 +300,20 @@ def main():
         }.items() if v not in (None, "")}
         r["cambios_texto"] = cambios
 
+        # Diagnóstico: ¿la tienda responde como Shopify en la web guardada?
+        for prueba in (f"https://{cambios['webpage']}", "https://www." + cambios["webpage"].removeprefix("www.")):
+            try:
+                pr = requests.get(prueba.rstrip("/") + "/products.json?limit=1", headers=UA, timeout=30, allow_redirects=True)
+                r.setdefault("shopify", {})[prueba] = f"{pr.status_code} -> {pr.url[:60]}"
+            except Exception as e:  # noqa: BLE001
+                r.setdefault("shopify", {})[prueba] = f"error: {str(e)[:80]}"
+        print("   shopify:", r.get("shopify"))
+
+        if MODO == "solo_texto":
+            rest("PATCH", f"Comercios?id=eq.{idc}", json=cambios, headers={"Prefer": "return=minimal"})
+            r["aplicado"] = sorted(cambios.keys())
+            print("    aplicado:", r["aplicado"])
+            continue
         if MODO != "aplicar":
             continue
         if nombre not in ELECCION:
