@@ -247,10 +247,13 @@ def diagnostico(ids):
             prods = rest("GET", f"productos?select=id,nombre,imagen,imagenes,activo&idMenu=in.({ids_m})&limit=400")
             print("   productos:", len(prods), "activos:", sum(1 for p in prods if p.get("activo") is not False))
             for p in prods[:4]:
-                print("     -", p.get("nombre"), "|", str(p.get("imagen"))[:110], "| imagenes:", len(p.get("imagenes") or []))
+                ims = p.get("imagenes") or []
+                print("     -", p.get("nombre"), "| imagenes:", len(ims), "|", str(ims[0] if ims else "")[:130])
             tam = {}
             for p in prods[:6]:
-                u = p.get("imagen")
+                ims = p.get("imagenes") or []
+                u = ims[0] if ims else None
+                u = u.get("src") if isinstance(u, dict) else u
                 if u:
                     try:
                         r = requests.get(u, headers=UA, timeout=30)
