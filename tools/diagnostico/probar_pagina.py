@@ -25,9 +25,11 @@ async def main():
                 await pg.goto(url, wait_until="domcontentloaded", timeout=45000)
                 for _ in range(6):
                     await pg.wait_for_timeout(2500)
-                    await pg.mouse.wheel(0, 1500)
+                    await pg.evaluate("window.scrollBy(0, 1500)")
                 r["imagenes"] = await pg.evaluate("""() => [...document.images].filter(i=>i.complete&&i.naturalWidth).map(i=>i.naturalWidth*i.naturalHeight).reduce((a,b)=>a+b,0)""")
                 r["num_imagenes"] = await pg.evaluate("document.images.length")
+                r["megapixeles_imagenes"] = round(r["imagenes"] / 1e6, 1)
+                r["mas_grandes"] = await pg.evaluate("""() => [...document.images].filter(i=>i.naturalWidth).sort((a,b)=>b.naturalWidth*b.naturalHeight-a.naturalWidth*a.naturalHeight).slice(0,8).map(i=>i.naturalWidth+'x'+i.naturalHeight+' '+(i.currentSrc||i.src).slice(-70))""")
                 r["titulo"] = await pg.title()
                 await pg.screenshot(path=str(OUT / f"pagina-{i}.png"), full_page=False)
             except Exception as e:
