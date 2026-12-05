@@ -1,3 +1,4 @@
+import { fotoPequena } from './carruselUtil.js';
 // public/js/cardComercioSlide.js
 import { supabase } from "../shared/supabaseClient.js";
 import { t, interpolate } from "./i18n.js";
@@ -76,10 +77,10 @@ export function cardComercioSlide(comercio) {
   // 🔹 Mismo estilo que las tarjetas del listado de comercios (en pequeño)
   card.innerHTML = `
     <div class="w-full h-24 relative bg-gray-200">
-      <img src="${escSlide(portada || "https://placehold.co/200x120?text=Portada")}" alt="Portada"
+      <img src="${escSlide(fotoPequena(portada, 480) || "https://placehold.co/200x120?text=Portada")}" alt="Portada"
            class="w-full h-full object-cover" loading="lazy" />
       <div class="absolute -bottom-7 left-1/2 -translate-x-1/2 w-16 h-16 bg-white rounded-full border-[3px] border-white shadow-[0px_-12px_9px_-5px_rgba(0,_0,_0,_0.35)] overflow-hidden z-10">
-        <img src="${escSlide(logo || "https://placehold.co/40x40?text=Logo")}" alt="Logo" class="w-full h-full object-contain bg-white" loading="lazy" />
+        <img src="${escSlide(fotoPequena(logo, 120) || "https://placehold.co/40x40?text=Logo")}" alt="Logo" class="w-full h-full object-contain bg-white" loading="lazy" />
       </div>
     </div>
 

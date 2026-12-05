@@ -3,4 +3,8 @@
 
 # Netlify achica las fotos de Supabase (en vez de gastar las transformaciones de Supabase)
 [images]
-  remote_images = ["https://zgjaxanqfkweslkxtayt\\.supabase\\.co/storage/v1/object/public/.*"]
+  remote_images = [
+    "https://zgjaxanqfkweslkxtayt\\.supabase\\.co/storage/v1/object/public/.*",
+    "https://upload\\.wikimedia\\.org/.*",
+    "https://(www\\.)?visitponce\\.com/.*",
+  ]

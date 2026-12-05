@@ -1,3 +1,4 @@
+import { fotoPequena } from './carruselUtil.js';
 // public/js/cardPlayaSlide.js
 import { t } from "./i18n.js";
 import { aplicarFotoPlaya, fotoPlaya, PLAYA_PLACEHOLDER } from "./playaSinImagen.js";
@@ -47,7 +48,7 @@ export function cardPlayaSlide(playa) {
         </div>` : ''
       }
       <img 
-        src="${imagenURL}" 
+        src="${fotoPequena(imagenURL, 480)}" 
         alt="Imagen de ${nombre}" 
         class="w-full h-full object-cover" 
         loading="lazy"

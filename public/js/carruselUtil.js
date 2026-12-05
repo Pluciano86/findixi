@@ -6,9 +6,13 @@ const OBJ = '/storage/v1/object/public/';
 // Pide la foto ya reducida (ej. 600 px de ancho) en vez del original grande.
 // La achica Netlify (Image CDN, incluido en el plan) y no Supabase, que solo
 // incluye 100 fotos transformadas al mes.
+// Fotos de fuera que Netlify también puede achicar (deben estar en netlify.toml [images]).
+const HOSTS_EXTERNOS = /^https:\/\/(upload\.wikimedia\.org|(www\.)?visitponce\.com)\//i;
+
 export function fotoPequena(url, ancho = 600, calidad = 70) {
   const u = String(url || '');
-  if (!u.includes(OBJ)) return u;
+  if (u.startsWith('/.netlify/images')) return u;
+  if (!u.includes(OBJ) && !HOSTS_EXTERNOS.test(u)) return u;
   // En la computadora local (sin Netlify) se usa la foto original.
   const h = location.hostname;
   if (h === 'localhost' || h === '127.0.0.1') return u;

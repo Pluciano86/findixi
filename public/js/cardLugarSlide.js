@@ -1,3 +1,4 @@
+import { fotoPequena } from './carruselUtil.js';
 // ✅ cardLugarSlide.js
 // Tarjeta de lugar para carruseles (Descubre por Área, cerca de ti).
 // Mismo estilo que las tarjetas del listado: foto con el nombre encima,
@@ -98,7 +99,8 @@ export function cardLugarSlide(lugar, opciones = {}) {
   img.loading = "lazy";
   img.dataset.lugarImage = "";
   if (!hasImagenValida) img.dataset.gfoto = `l:${id}`;
-  img.src = imagenURL;
+  // Foto achicada (las de lugares a veces son de 1920px y pesan mucho en el celular).
+  img.src = fotoPequena(imagenURL, 480);
   foto.appendChild(img);
 
   if (!hasImagenValida) foto.appendChild(buildNoImageOverlay());
