@@ -233,9 +233,40 @@ def sync_imagenes(id_comercio: int, tipo: str, path: str):
         rest("POST", "imagenesComercios", json={"idComercio": id_comercio, "imagen": path, tipo: True, otro: False})
 
 
+def diagnostico(ids):
+    """Solo lectura: qué carga el perfil de estos comercios (fotos y productos)."""
+    for idc in ids:
+        c = rest("GET", f"Comercios?select=id,nombre,logo,portada,plan_nivel,permite_perfil&id=eq.{idc}")
+        print(f"\n== {idc} {c[0]['nombre'] if c else '?'}", json.dumps(c, ensure_ascii=False)[:400])
+        imgs = rest("GET", f"imagenesComercios?select=id,imagen,logo,portada&idComercio=eq.{idc}")
+        print("   imagenesComercios:", len(imgs), [i["imagen"][-60:] for i in imgs][:10])
+        menus = rest("GET", f"menus?select=id,titulo&idComercio=eq.{idc}")
+        print("   menus:", len(menus), [m["titulo"] for m in menus][:20])
+        if menus:
+            ids_m = ",".join(str(m["id"]) for m in menus)
+            prods = rest("GET", f"productos?select=id,nombre,imagen,imagenes,activo&idMenu=in.({ids_m})&limit=400")
+            print("   productos:", len(prods), "activos:", sum(1 for p in prods if p.get("activo") is not False))
+            for p in prods[:4]:
+                print("     -", p.get("nombre"), "|", str(p.get("imagen"))[:110], "| imagenes:", len(p.get("imagenes") or []))
+            tam = {}
+            for p in prods[:6]:
+                u = p.get("imagen")
+                if u:
+                    try:
+                        r = requests.get(u, headers=UA, timeout=30)
+                        im = Image.open(io.BytesIO(r.content))
+                        tam[u[-50:]] = f"{im.size[0]}x{im.size[1]} {len(r.content)//1024}KB"
+                    except Exception as e:  # noqa: BLE001
+                        tam[u[-50:]] = f"error {e}"[:80]
+            print("   tamaños:", json.dumps(tam, ensure_ascii=False))
+
+
 def main():
     if not SUPABASE_URL or not SERVICE:
         sys.exit("Faltan SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY")
+    if MODO == "diagnostico":
+        diagnostico([int(x) for x in (os.environ.get("IDS") or "").split(",") if x.strip()])
+        return
     OUT.mkdir(exist_ok=True)
     datos = json.loads((AQUI / "boutiques.json").read_text(encoding="utf-8"))
     reporte = []

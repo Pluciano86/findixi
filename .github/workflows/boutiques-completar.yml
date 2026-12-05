@@ -9,6 +9,10 @@ on:
         description: "preview (solo prepara y enseña) o aplicar (sube y guarda)"
         required: true
         default: preview
+      ids:
+        description: "Para modo diagnostico: ids separados por coma"
+        required: false
+        default: ""
       eleccion:
         description: 'Portada escogida por tienda, JSON. Ej: {"Kriado": 0}'
         required: false
@@ -26,6 +30,7 @@ jobs:
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
       MODO: ${{ inputs.modo }}
       ELECCION: ${{ inputs.eleccion }}
+      IDS: ${{ inputs.ids }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
