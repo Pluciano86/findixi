@@ -1,0 +1,91 @@
+[
+  {
+    "nombre": "In White Boutique",
+    "coincidencias": [
+      {
+        "id": 7474,
+        "nombre": "In White Boutique",
+        "municipio": "Isabela",
+        "estado_listing": "borrador",
+        "activo": false
+      }
+    ],
+    "id": 7474,
+    "horarios_dias": 0,
+    "antes": {
+      "telefono": "(787) 903-2476",
+      "direccion": "Mesetas de Chimpire, Isabela 00662, Puerto Rico",
+      "webpage": null,
+      "instagram": null,
+      "facebook": null,
+      "logo": null,
+      "portada": null,
+      "plan_nivel": null
+    },
+    "logo_fuente": "http://inwhitebtq.myshopify.com/cdn/shop/files/6ec711ba-73d9-461c-af9a-d04e3c668702.jpg?v=1711445795",
+    "logo_info": {
+      "original": "723x658",
+      "transparente": false,
+      "aviso": null
+    },
+    "portadas": [
+      {
+        "i": 0,
+        "fuente": "https://inwhitebtq.myshopify.com/cdn/shop/files/Black-Week-In-White-Boutique.png?v=1795380262&width=3840",
+        "tamano_original": "1317x1194"
+      },
+      {
+        "i": 1,
+        "fuente": "https://inwhitebtq.myshopify.com/cdn/shop/files/123426CA-314E-48BA-9761-38718F3621C4.png?v=1794940906&width=3200",
+        "tamano_original": "1083x1452"
+      },
+      {
+        "i": 2,
+        "fuente": "https://inwhitebtq.myshopify.com/cdn/shop/files/2CABF545-13F2-4D5F-B68E-36D401E0F26B.jpg?v=1794236586&width=1500",
+        "tamano_original": "1320x2346"
+      },
+      {
+        "i": 3,
+        "fuente": "https://inwhitebtq.myshopify.com/cdn/shop/files/60CC9A5B-C038-4C00-8525-404521B73B08.jpg?v=1795142684&width=300",
+        "tamano_original": "1320x2346"
+      },
+      {
+        "i": 4,
+        "fuente": "https://inwhitebtq.myshopify.com/cdn/shop/files/00f4c63e-b6b8-401b-9bd2-f91251feddab.jpg?v=1795021828&width=300",
+        "tamano_original": "1800x2700"
+      },
+      {
+        "i": 5,
+        "fuente": "https://inwhitebtq.myshopify.com/cdn/shop/files/PHOTO-2026-11-09-14-05-01.jpg?v=1794249565&width=300",
+        "tamano_original": "969x1622"
+      }
+    ],
+    "cambios_texto": {
+      "descripcion": "In White Boutique es una tienda de ropa para damas con locales en Isabela y Hatillo. Tiene blusas, pantalones, vestidos, sets, jumpsuits, trajes de baño, ropa deportiva, zapatos y accesorios, y también vende en línea.",
+      "webpage": "inwhitebtq.myshopify.com",
+      "tiendaOnline": true,
+      "tiendaFisica": true
+    },
+    "shopify": {
+      "https://inwhitebtq.myshopify.com": "200 -> https://inwhitebtq.myshopify.com/products.json?limit=1",
+      "https://www.inwhitebtq.myshopify.com": "error: HTTPSConnectionPool(host='www.inwhitebtq.myshopify.com', port=443): Max retries "
+    },
+    "aplicado": [
+      "descripcion",
+      "logo",
+      "logo_aprobado",
+      "logo_estado",
+      "logo_revision_notas",
+      "logo_url_original",
+      "logo_url_procesado",
+      "portada",
+      "portada_aprobada",
+      "portada_estado",
+      "portada_url_original",
+      "portada_url_procesado",
+      "tiendaFisica",
+      "tiendaOnline",
+      "webpage"
+    ]
+  }
+]
