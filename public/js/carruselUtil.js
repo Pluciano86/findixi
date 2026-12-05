@@ -7,7 +7,7 @@ const OBJ = '/storage/v1/object/public/';
 // La achica Netlify (Image CDN, incluido en el plan) y no Supabase, que solo
 // incluye 100 fotos transformadas al mes.
 // Fotos de fuera que Netlify también puede achicar (deben estar en netlify.toml [images]).
-const HOSTS_EXTERNOS = /^https:\/\/(upload\.wikimedia\.org|(www\.)?visitponce\.com)\//i;
+const HOSTS_EXTERNOS = /^https:\/\/((upload|commons)\.wikimedia\.org|(www\.)?visitponce\.com)\//i;
 
 export function fotoPequena(url, ancho = 600, calidad = 70) {
   const u = String(url || '');
