@@ -9,6 +9,10 @@ on:
         description: "preview (solo prepara y enseña) o aplicar (sube y guarda)"
         required: true
         default: preview
+      solo:
+        description: "Solo estas tiendas (parte del nombre, separadas por coma)"
+        required: false
+        default: ""
       ids:
         description: "Para modo diagnostico: ids separados por coma"
         required: false
@@ -31,6 +35,7 @@ jobs:
       MODO: ${{ inputs.modo }}
       ELECCION: ${{ inputs.eleccion }}
       IDS: ${{ inputs.ids }}
+      SOLO: ${{ inputs.solo }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

@@ -42,6 +42,7 @@ SUPABASE_URL = os.environ.get("SUPABASE_URL", "").rstrip("/")
 SERVICE = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")
 MODO = (os.environ.get("MODO") or "preview").strip().lower()
 ELECCION = json.loads(os.environ.get("ELECCION") or "{}")
+SOLO = [x.strip().lower() for x in (os.environ.get("SOLO") or "").split(",") if x.strip()]
 
 
 def db_headers(extra=None):
@@ -275,6 +276,8 @@ def main():
     reporte = []
     for b in datos:
         nombre = b["nombre"]
+        if SOLO and not any(x in nombre.lower() for x in SOLO):
+            continue
         print(f"\n== {nombre}")
         r = {"nombre": nombre}
         reporte.append(r)
