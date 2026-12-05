@@ -1,0 +1,31 @@
+name: diagnostico-pagina
+# Abre páginas de Findixi como un iPhone y reporta errores (solo lectura).
+on:
+  workflow_dispatch:
+    inputs:
+      urls:
+        description: "URLs separadas por coma"
+        required: true
+permissions:
+  contents: write
+jobs:
+  probar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      URLS: ${{ inputs.urls }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install playwright && python -m playwright install --with-deps webkit
+      - run: python3 tools/diagnostico/probar_pagina.py
+      - name: Guardar fotos en la rama diagnostico
+        if: ${{ always() }}
+        run: |
+          cd tools/diagnostico/out
+          git init -q -b diagnostico
+          git config user.email "bot@findixi.com"; git config user.name "findixi-bot"
+          git add -A; git commit -q -m "diagnostico $(date -u +%FT%TZ)"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" diagnostico
