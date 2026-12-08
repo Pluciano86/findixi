@@ -51,6 +51,26 @@ def norm(s):
     return re.sub(r"[^a-z0-9]+", " ", s).strip()
 
 
+NUMEROS = {"1": "uno", "2": "dos", "3": "tres", "4": "cuatro", "5": "cinco", "6": "seis", "7": "siete", "8": "ocho", "9": "nueve",
+           "10": "diez", "11": "once", "12": "doce", "13": "trece", "14": "catorce", "15": "quince", "20": "veinte"}
+GENERICAS = r"\b(restaurant|restaurante|rest|bakery|panaderia|reposteria|cafe|cafeteria|coffee|shop|bar|grill|lounge|bistro|mini|market|salon|beauty|studio|barbershop|barberia|boutique|tienda|store|shops|supply|y|and|&)\b"
+
+
+def nucleo(s):
+    """Nombre sin palabras genéricas: 'Panadería Sueño Real' y 'Sueño Real Bakery' quedan iguales."""
+    n = norm(s)
+    n = " ".join(NUMEROS.get(w, w) for w in n.split())
+    return re.sub(r"\s+", " ", re.sub(GENERICAS, " ", n)).strip()
+
+
+def mismo_negocio(a, b, metros_entre, tel_a="", tel_b=""):
+    """Repetido si: mismo núcleo de nombre a <=2 km; o mismo teléfono con núcleos parecidos."""
+    na, nb = nucleo(a), nucleo(b)
+    if len(na) >= 3 and na == nb and metros_entre <= 2000: return True
+    if tel_a and tel_a == tel_b and na and nb and (na in nb or nb in na or SequenceMatcher(None, na, nb).ratio() >= 0.6): return True
+    return False
+
+
 def parecido(a, b):
     a, b = norm(a), norm(b)
     if not a or not b: return 0
@@ -134,25 +154,30 @@ def main():
         r.update({"cat": cid, "tel": tel, "fuentes": sorted(fuentes - {"Overture"})})
         cand.append(r)
 
+    def es_cadena(r):
+        b = j(r.get("brand"))
+        return bool(b and (b.get("names") or {}).get("primary"))
+
     # Ya en Findixi: mismo teléfono, o nombre parecido a <=150 m
     nuevos = []
     for r in cand:
         if r["tel"] and r["tel"] in tels_findixi: descartes["ya en Findixi (mismo teléfono)"] += 1; continue
         cerca = [c for c in coms + lugares if c.get("latitud") and metros(r["lat"], r["lon"], c["latitud"], c["longitud"]) <= 150]
         if any(parecido(r["nombre"], c["nombre"]) >= 0.72 for c in cerca): descartes["ya en Findixi (nombre y lugar)"] += 1; continue
+        cerca2 = [c for c in coms if c.get("latitud") and metros(r["lat"], r["lon"], c["latitud"], c["longitud"]) <= 2000]
+        if not es_cadena(r) and any(mismo_negocio(r["nombre"], c["nombre"], metros(r["lat"], r["lon"], c["latitud"], c["longitud"])) for c in cerca2):
+            descartes["ya en Findixi (mismo nombre, otra dirección cercana)"] += 1; continue
         nuevos.append(r)
 
     # Repetidos dentro de Overture: mismo teléfono + nombre parecido, o mismo nombre a <=80 m
     finales, vistos = [], []
     for r in sorted(nuevos, key=lambda x: -(x.get("confidence") or 0)):
         rep = any((r["tel"] and r["tel"] == v["tel"] and parecido(r["nombre"], v["nombre"]) >= 0.7) or
-                  (parecido(r["nombre"], v["nombre"]) >= 0.9 and metros(r["lat"], r["lon"], v["lat"], v["lon"]) <= 80) for v in vistos)
+                  (parecido(r["nombre"], v["nombre"]) >= 0.9 and metros(r["lat"], r["lon"], v["lat"], v["lon"]) <= 80) or
+                  (not es_cadena(r) and mismo_negocio(r["nombre"], v["nombre"], metros(r["lat"], r["lon"], v["lat"], v["lon"]), r["tel"], v["tel"]))
+                  for v in vistos)
         if rep: descartes["repetido en Overture"] += 1; continue
         vistos.append(r); finales.append(r)
-
-    def es_cadena(r):
-        b = j(r.get("brand"))
-        return bool(b and (b.get("names") or {}).get("primary"))
 
     with open(OUT / f"piloto_{norm(PUEBLO).replace(' ', '_')}.csv", "w", newline="") as fh:
         w = csv.writer(fh)

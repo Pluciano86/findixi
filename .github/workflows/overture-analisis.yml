@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       script:
-        description: "analizar_pr, piloto_ponce, importar_piloto o unir_bares"
+        description: "analizar_pr, piloto_ponce, importar_piloto, unir_bares o isla"
         required: true
         default: analizar_pr
       modo:
