@@ -1,4 +1,6 @@
 [build]
+  # No publicar (ni gastar créditos de Netlify) cuando solo cambian robots, migraciones o documentos
+  ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- public netlify shared packages netlify.toml package.json"
   functions = "netlify/functions"
 
 # Netlify achica las fotos de Supabase (en vez de gastar las transformaciones de Supabase)
