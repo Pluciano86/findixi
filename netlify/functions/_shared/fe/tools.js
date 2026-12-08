@@ -263,12 +263,15 @@ export function createToolbox({ db, weatherKey = null, userLocation = null, know
       if (!picked.length) return { resultados: [], nota: 'No encontré comercios en Findixi con esa búsqueda todavía.' };
       return {
         resultados: picked.map(({ r, exp, horarios, abierto, especialHoy }) => {
-          const ref = remember(`comercio:${r.id}`, {
+          // No verificados: tarjeta gris mínima (nombre, pueblo, distancia), sin perfil, foto, teléfono ni horario.
+          const ref = remember(`comercio:${r.id}`, r.verificado ? {
             tipo: 'comercio', id: r.id, nombre: r.nombre, nombreSucursal: r.tieneSucursales ? r.nombreSucursal : null,
             municipio: r.municipio, portada: httpsOrNull(r.portada), logo: httpsOrNull(r.logo),
             telefono: r.telefono_publico || r.telefono || null, latitud: r.latitud, longitud: r.longitud,
             perfil: `/perfilComercio.html?id=${r.id}`, horarios, ...travel(r, origin),
-            ...(r.verificado ? {} : { sinTarjeta: true }),
+          } : {
+            tipo: 'comercio', id: r.id, nombre: r.nombre, municipio: r.municipio,
+            latitud: r.latitud, longitud: r.longitud, sinVerificar: true, ...travel(r, origin),
           });
           return {
             ref, nombre: r.nombre + (r.tieneSucursales && r.nombreSucursal ? ` (${r.nombreSucursal})` : ''),
@@ -355,7 +358,9 @@ export function createToolbox({ db, weatherKey = null, userLocation = null, know
     },
 
     async mostrar_tarjetas({ refs }) {
-      const accepted = [...new Set(refs || [])].filter((r) => known.has(r) && !known.get(r)?.sinTarjeta).slice(0, 4);
+      // Los verificados siempre primero; los comercios sin verificar salen como tarjeta gris al final.
+      const accepted = [...new Set(refs || [])].filter((r) => known.has(r) && !known.get(r)?.sinTarjeta)
+        .sort((a, b) => (known.get(a)?.sinVerificar ? 1 : 0) - (known.get(b)?.sinVerificar ? 1 : 0)).slice(0, 4);
       const sinTarjeta = (refs || []).filter((r) => known.get(r)?.sinTarjeta);
       return { mostradas: accepted, ignoradas: (refs || []).filter((r) => !accepted.includes(r)), ...(sinTarjeta.length ? { nota: 'Los lugares no verificados no llevan tarjeta; si los recomiendas, aclara en el texto que su información no está verificada.' } : {}) };
     },

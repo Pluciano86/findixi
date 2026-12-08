@@ -57,7 +57,25 @@ function iconText(tag,text,icon,className){
  const element=node(tag,null,className),glyph=node('i',null,icon);
  glyph.setAttribute('aria-hidden','true');element.append(glyph,document.createTextNode(' '+text));return element;
 }
+function renderSinVerificar(card){
+ const article=node('article',null,'card compact-card card-unverified');
+ const media=node('div',null,'card-media');media.append(node('i',null,'fa-solid fa-store unverified-icon'));
+ const details=node('div',null,'details');
+ details.append(node('h2',card.nombre),node('span','Sin verificar','unverified-badge'));
+ if(card.municipio)details.append(iconText('p',card.municipio,'fas fa-map-pin','card-town'));
+ const distance=iconText('p','','fas fa-car','card-distance');distance.hidden=true;details.append(distance);
+ userPosition().then(position=>{
+  const lat=Number(card.latitud),lon=Number(card.longitud);
+  if(!position||!Number.isFinite(lat)||!Number.isFinite(lon)||lat<17||lat>19||lon< -68||lon> -65)return;
+  const {texto}=calcularTiempoEnVehiculo(calcularDistanciaHaversineKm(position.latitude,position.longitude,lat,lon));
+  distance.replaceChildren(iconText('span','a '+texto+' aprox.','fas fa-car'));distance.hidden=false;
+ });
+ article.title='Este negocio no ha verificado su información en Findixi. Confirma antes de ir.';
+ article.append(media,details);
+ return article;
+}
 function render(card){
+ if(card.sinVerificar)return renderSinVerificar(card);
  const article=node('article',null,'card compact-card');
  const media=node('div',null,'card-media');
  const cover=picture(card.portada,'cover');if(cover)media.append(cover);

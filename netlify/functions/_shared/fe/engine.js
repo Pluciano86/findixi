@@ -45,7 +45,8 @@ export async function runTurn({ provider, instructions, history = [], question, 
       .filter(([, card]) => card?.nombre && !card.sinTarjeta && norm(card.nombre).length > 3 && said.includes(norm(card.nombre)))
       .map(([ref]) => ref).slice(0, 3);
   }
-  const cards = chosen.map((ref) => ({ ref, ...toolbox.known.get(ref) })).filter((c) => c.tipo && !c.sinTarjeta);
+  const cards = chosen.map((ref) => ({ ref, ...toolbox.known.get(ref) })).filter((c) => c.tipo && !c.sinTarjeta)
+    .sort((a, b) => (a.sinVerificar ? 1 : 0) - (b.sinVerificar ? 1 : 0));
   if (cards.length) emit('cards', cards);
   return { text: text.trim(), cards, toolLog, usage };
 }
