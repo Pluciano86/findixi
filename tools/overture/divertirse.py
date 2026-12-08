@@ -81,6 +81,8 @@ def main():
         tipo = next((t for patron, t in TIPOS if re.search(patron, texto)), None)
         if not tipo: continue
         nn = P.norm(r["nombre"])
+        if tipo == "Cines" and not re.search(r"cine|imax|theat|teatro", nn): descartes["no es pa' divertirse"] += 1; continue
+        if "casacadas" in nn: descartes["repetido"] += 1; continue  # Las Cascadas sale dos veces en Overture
         if re.search(r"\b(playa|beach|plaza|pelota|estadio|cancha|embarcadero|pasivo|lago|esmeralda|danosa)\b", nn) and \
            not re.search(r"water ?sports|rental|surf school|acuatic|water ?park|trampolin|bowling|cinemas?", nn):
             descartes["no es pa' divertirse"] += 1; continue
