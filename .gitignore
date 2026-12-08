@@ -14,3 +14,5 @@ busquedas/node_modules/
 busquedas/salidas/
 tools/boutiques/out/
 tools/diagnostico/out/
+tools/overture/out/
+tools/overture/*.parquet

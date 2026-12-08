@@ -1,0 +1,28 @@
+name: overture-analisis
+# Solo lectura: compara los lugares de Overture Maps en PR con lo que tiene Findixi.
+on:
+  workflow_dispatch: {}
+permissions:
+  contents: write
+jobs:
+  analizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install overturemaps duckdb pandas requests
+      - run: python3 tools/overture/analizar_pr.py
+      - name: Dejar el reporte en la rama overture-analisis
+        if: ${{ always() }}
+        run: |
+          cd tools/overture/out
+          git init -q -b overture-analisis
+          git config user.email "bot@findixi.com"; git config user.name "findixi-bot"
+          git add -A; git commit -q -m "overture $(date -u +%FT%TZ)"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" overture-analisis
