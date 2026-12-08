@@ -18,19 +18,19 @@ H = {"apikey": P.KEY, "Authorization": f"Bearer {P.KEY}", "Content-Type": "appli
 TIPOS = [
     (r"water_park|parque acuatico|waterpark|splash", "Parques acuáticos"),
     (r"paintball|airsoft|laser_tag|laser tag", "Paintball"),
-    (r"go_kart|go-kart|gokart|karting|kart\b", "Go-karts"),
+    (r"go_kart|\bgo.?karts?\b|karting", "Go-karts"),
     (r"bowling|bolera|boliche", "Boleras"),
     (r"trampoline|trampolin", "Trampolines"),
     (r"escape_room|escape room", "Escape rooms"),
     (r"mini_golf|miniature_golf|mini golf|putt", "Mini golf"),
     (r"arcade|game_room|gaming_lounge|video_game|family_entertainment|amusement_park|theme_park|fun_center|funland", "Arcades"),
-    (r"movie_theater|cinema|cine\b|cinemas|theatre_movie", "Cines"),
+    (r"movie_theater|\bcinemas?\b|\bcine\b|theatre_movie", "Cines"),
     (r"zip_line|zipline|canopy|kayak|snorkel|scuba|dive_shop|diving|surf_school|surfing|paddle|boat_tour|boat_rental|jet_ski|"
      r"horseback|horse_riding|atv|four_wheel|adventure|climbing_gym|rock_climbing|rappel|tour_operator|eco_tour|bike_rental|"
      r"skate_park|skating_rink|roller", "Aventura"),
     (r"playground|indoor_play|kids_play|play_area|children_s_amusement|kids_club", "Para niños"),
 ]
-NO_ES = r"school|escuela|academ|church|iglesia|clinic|hotel|motel|resort|restaurant|bar\b|repair|store|tienda|supply|rental car|car rental|real estate"
+NO_ES = r"tiro|poligono|shooting|car wash|tire|battery|service center|autokart|parts|wireless|electronic|oficina|\bdr\b|\bdra\b|school|escuela|academ|church|iglesia|clinic|hotel|motel|resort|restaurant|bar\b|repair|store|tienda|supply|rental car|car rental|real estate"
 
 
 def rest(method, path, **kw):
@@ -74,16 +74,20 @@ def main():
         tipo = next((t for patron, t in TIPOS if re.search(patron, texto)), None)
         if not tipo: continue
         if re.search(NO_ES, P.norm(r["nombre"])) and tipo not in ("Cines",): descartes["no es pa' divertirse"] += 1; continue
+        if re.search(r"health|medicine|clinic|automotive|vehicle|gas_station|electronics|books_music|eatery|restaurant|bar$|store$|shop$|real_estate",
+                     str(r.get("basic_category") or "")) and not re.search(r"sporting_goods|recreational_equipment", str(r.get("basic_category") or "")):
+            descartes["no es pa' divertirse"] += 1; continue
         fuentes = {s.get("dataset") for s in (P.j(r.get("sources")) or [])}
         if "Foursquare" in fuentes and len(fuentes - {"Overture"}) == 1: descartes["solo Foursquare"] += 1; continue
         if (r.get("confidence") or 0) < CONF_MIN: descartes["confianza baja"] += 1; continue
         r["tel"] = re.sub(r"\D", "", ((P.j(r.get("phones")) or [""])[0]))[-10:]
         if r["tel"] and r["tel"] in tels: descartes["ya en Findixi (teléfono)"] += 1; continue
         if any(P.metros(r["lat"], r["lon"], float(c["latitud"]), float(c["longitud"])) <= 300 and
-               (P.parecido(r["nombre"], c["nombre"]) >= 0.72 or P.mismo_negocio(r["nombre"], c["nombre"], 0)) for c in existentes):
+               (P.parecido(r["nombre"], c["nombre"]) >= 0.72 or P.mismo_negocio(r["nombre"], c["nombre"], 0)) for c in existentes) or \
+           any(P.metros(r["lat"], r["lon"], float(c["latitud"]), float(c["longitud"])) <= 3000 and P.parecido(r["nombre"], c["nombre"]) >= 0.8 for c in existentes):
             descartes["ya en Findixi"] += 1; continue
         if any(P.mismo_negocio(r["nombre"], v["nombre"], P.metros(r["lat"], r["lon"], v["lat"], v["lon"]), r["tel"], v["tel"]) or
-               (P.parecido(r["nombre"], v["nombre"]) >= 0.9 and P.metros(r["lat"], r["lon"], v["lat"], v["lon"]) <= 150) for v in cand):
+               (P.parecido(r["nombre"], v["nombre"]) >= 0.8 and P.metros(r["lat"], r["lon"], v["lat"], v["lon"]) <= 2000) for v in cand):
             descartes["repetido"] += 1; continue
         r.update(tipo=tipo, muni=municipio_de(r))
         cand.append(r)
