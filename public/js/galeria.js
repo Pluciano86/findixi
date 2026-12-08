@@ -1,5 +1,6 @@
 import { supabase } from '../shared/supabaseClient.js';
 
+import { espacioActual } from './espacioActual.js';
 const idComercio = new URLSearchParams(window.location.search).get('id');
 const galeriaContenedor = document.getElementById('galeriaImagenes');
 const galeriaSection = document.getElementById('galeriaSection');
@@ -57,6 +58,9 @@ async function cargarGaleria() {
     .filter(Boolean)
     .map((ruta) => supabase.storage.from('galeriacomercios').getPublicUrl(ruta).data.publicUrl)
     .filter(Boolean);
+  // El perfil de un espacio abre con su propia portada
+  const esp = await espacioActual;
+  if (esp?.portada) imagenesGaleria = [esp.portada, ...imagenesGaleria.filter((u) => u !== esp.portada)];
 
   galeriaContenedor.innerHTML = '';
 

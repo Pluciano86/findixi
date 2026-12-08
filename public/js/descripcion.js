@@ -2,6 +2,7 @@ import { supabase } from '../shared/supabaseClient.js';
 import { getLang, t } from './i18n.js';
 import { getComercioDescripcionI18n } from '../shared/comercioI18n.js';
 
+import { espacioActual } from './espacioActual.js';
 const idComercio = new URLSearchParams(window.location.search).get('id');
 
 let comercioBase = null;
@@ -12,6 +13,8 @@ const tr = (key, fallback, vars) => {
 };
 
 async function cargarDescripcion() {
+  const esp = await espacioActual;
+  if (esp && !comercioBase) comercioBase = { nombre: esp.nombre, descripcion: esp.descripcion || '', esEspacio: true };
   if (!comercioBase) {
     const { data, error } = await supabase
       .from('Comercios')
@@ -36,7 +39,7 @@ async function cargarDescripcion() {
 
   const lang = getLang();
   let descripcionTexto = comercioBase.descripcion || '';
-  if (lang && lang !== 'es') {
+  if (lang && lang !== 'es' && !comercioBase.esEspacio) {
     const traducida = await getComercioDescripcionI18n(idComercio, lang);
     if (traducida) descripcionTexto = traducida;
   }

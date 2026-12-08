@@ -1,5 +1,6 @@
 // botonMenu.js
 import { urlMenuComercio } from '../shared/menuDestino.js';
+import { espacioActual } from './espacioActual.js';
 import { supabase } from '../shared/supabaseClient.js';
 import { resolverPlanComercio } from '../shared/planes.js';
 
@@ -214,6 +215,14 @@ async function mostrarBotonMenu() {
 
   const planActual = await obtenerPlanComercio(idComercio);
   if (planActual && !planActual.permite_menu) {
+    return;
+  }
+
+  // Perfil de un espacio: sin menú, con su menú propio, o el mismo del negocio
+  const esp = await espacioActual;
+  if (esp?.menu === 'ninguno') return;
+  if (esp?.menu === 'propio') {
+    mostrarBoton(`${urlMenuComercio(idComercio, null, '')}&espacio=${esp.id}`);
     return;
   }
 
