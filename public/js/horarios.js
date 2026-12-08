@@ -9,6 +9,7 @@ import {
 import { t } from './i18n.js';
 import { cargarHorariosEspeciales, aplicarEspecialHoy, fechaPR } from '../shared/horarioEspecial.js';
 
+import { espacioActual } from './espacioActual.js';
 const idComercio = new URLSearchParams(window.location.search).get('id');
 const getDiasSemana = () => ([
   t('days.sunday'),
@@ -93,8 +94,9 @@ async function cargarHorarios() {
 
   tituloHorario.textContent = tr('perfilComercio.horario', 'Horario');
 
-  const especiales = await cargarHorariosEspeciales(idComercio, 30);
-  const horariosBase = horarios.filter(
+  const esp = await espacioActual;
+  const especiales = esp?.horarios ? [] : await cargarHorariosEspeciales(idComercio, 30);
+  const horariosBase = (esp?.horarios || horarios).filter(
     (h) =>
       h &&
       h.diaSemana !== null &&

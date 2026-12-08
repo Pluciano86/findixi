@@ -14,6 +14,7 @@ import { initPerfilServicios } from './perfilServicios.js';
 import { t } from './i18n.js';
 import { evaluarHorarioActual } from '../shared/pkg/perfil/comercio.js';
 import { cargarHorariosEspeciales, aplicarEspecialHoy } from '../shared/horarioEspecial.js';
+import { espacioActual } from './espacioActual.js';
 
 const idComercio = new URLSearchParams(window.location.search).get('id');
 let latUsuario = null;
@@ -1524,8 +1525,9 @@ export async function obtenerComercioPorID(idComercio) {
   const storeMode = resolveStoreMode(data);
   window.__PERFIL_COMERCIO_STORE_MODE__ = storeMode;
 
-  document.getElementById('nombreComercio').textContent = data.nombre;
-  if (data.nombreSucursal) {
+  const espacio = await espacioActual;
+  document.getElementById('nombreComercio').textContent = espacio?.nombre || data.nombre;
+  if (data.nombreSucursal && !espacio) {
     document.getElementById('nombreSucursal').textContent = data.nombreSucursal;
   }
 
@@ -1533,7 +1535,7 @@ export async function obtenerComercioPorID(idComercio) {
   void (async () => {
     const catMunEl = document.getElementById('categoriaMunicipio');
     if (!catMunEl) return;
-    const idsCat = (data.ComercioCategorias || []).map((c) => c.idCategoria).filter((v) => v != null);
+    const idsCat = espacio?.idCategoria ? [espacio.idCategoria] : (data.ComercioCategorias || []).map((c) => c.idCategoria).filter((v) => v != null);
     let categoriaNombre = '';
     if (idsCat.length) {
       const { data: cats } = await supabase.from('Categorias').select('id, nombre').in('id', idsCat);
@@ -1695,7 +1697,10 @@ export async function obtenerComercioPorID(idComercio) {
     .eq('logo', true)
     .maybeSingle();
 
-  if (imagenLogo?.imagen) {
+  if (espacio?.logo) {
+    document.getElementById('logoComercio').src = espacio.logo;
+    logoPerfilUrl = espacio.logo;
+  } else if (imagenLogo?.imagen) {
     const url = supabase.storage.from('galeriacomercios').getPublicUrl(imagenLogo.imagen).data.publicUrl;
     document.getElementById('logoComercio').src = url;
     logoPerfilUrl = url;

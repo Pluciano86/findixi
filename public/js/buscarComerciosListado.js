@@ -1418,6 +1418,7 @@ function insertarPlatosEncontrados(cardNode, comercio = {}) {
 
 function insertarCategoriaBajoNombre(cardNode, comercio = {}, etiquetaForzada = '') {
   if (!etiquetaForzada && estaEnModoCategoriaFija()) return;
+  if (comercio?.espacio_id) return; // un espacio dice "en <negocio>" en vez de la categoría
   if (!cardNode) return;
 
   const categoria = etiquetaForzada || obtenerCategoriaLabelTarjeta(comercio);
@@ -2546,10 +2547,11 @@ async function cargarComercios({ append = false, mostrarLoader = true } = {}) {
       }
     }
 
-    // Dedupe por id
+    // Dedupe por id (un espacio dentro del negocio comparte el id del negocio: va aparte)
     const baseMap = new Map();
     [...datos, ...datosRefuerzo].forEach((c) => {
-      if (!baseMap.has(c.id)) baseMap.set(c.id, c);
+      const clave = c.espacio_id ? `${c.id}:${c.espacio_id}` : c.id;
+      if (!baseMap.has(clave)) baseMap.set(clave, c);
     });
     let base = Array.from(baseMap.values());
     base = await enriquecerSucursales(base);
@@ -2583,8 +2585,11 @@ async function cargarComercios({ append = false, mostrarLoader = true } = {}) {
   }
 }
 
-function actualizarTarjetaDOM(id, { tiempoTexto }) {
-  const card = contenedorListado?.querySelector(`[data-comercio-id="${id}"]`);
+function actualizarTarjetaDOM(id, { tiempoTexto }, cardFijo = null) {
+  // El negocio y sus espacios comparten el mismo lugar: todas sus tarjetas llevan el mismo tiempo
+  const tarjetas = [...(contenedorListado?.querySelectorAll(`[data-comercio-id="${id}"]`) || [])];
+  if (!cardFijo && tarjetas.length > 1) { tarjetas.forEach((c) => actualizarTarjetaDOM(id, { tiempoTexto }, c)); return; }
+  const card = cardFijo || tarjetas[0];
   if (!card) return;
   // Tarjetas nuevas: el tiempo va junto al pueblo
   const tiempoNuevo = card.querySelector('[data-tiempo]');

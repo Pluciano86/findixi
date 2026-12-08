@@ -7,6 +7,9 @@ function getPublicBase() {
 }
 
 const idComercio = new URLSearchParams(window.location.search).get('id');
+// ?espacio=ID: menú propio de un espacio dentro del negocio (una barra con su propio nombre). Sin él: el menú del negocio.
+const idEspacio = Number(new URLSearchParams(window.location.search).get('espacio')) || null;
+const filtrarEspacio = (q) => (idEspacio ? q.eq('espacio_id', idEspacio) : q.is('espacio_id', null));
 const nombreEl = document.getElementById('nombreComercio');
 const logoEl = document.getElementById('logoComercio');
 const seccionesEl = document.getElementById('seccionesMenu');
@@ -1035,6 +1038,10 @@ async function cargarDatos() {
   }
 
   nombreEl.textContent = comercio.nombre;
+  if (idEspacio) {
+    const { data: esp } = await supabase.from('comercio_espacios').select('nombre').eq('id', idEspacio).maybeSingle();
+    if (esp?.nombre) nombreEl.textContent = `${esp.nombre} · menú propio (en ${comercio.nombre})`;
+  }
   linkLogo.href = `https://test.findixi.com/menu/menuComercio.html?id=${idComercio}`;
   tieneSucursales = comercio.tieneSucursales === true;
   if (tieneSucursales) {
@@ -1420,6 +1427,14 @@ async function cargarSecciones() {
     .select('id, titulo, descripcion, subtitulo, orden, activo, idComercio, no_traducir')
     .eq('idComercio', idComercio)
     .order('orden', { ascending: true });
+  // El menú de un espacio solo trae sus secciones; el del negocio, las que no son de un espacio
+  const filtradas = await filtrarEspacio(
+    supabase.from('menus').select('id').eq('idComercio', idComercio)
+  );
+  if (!filtradas.error && data) {
+    const permitidas = new Set((filtradas.data || []).map((m) => m.id));
+    data.splice(0, data.length, ...data.filter((m) => permitidas.has(m.id)));
+  }
 
   if (error) {
     console.error('Error cargando secciones:', error);
@@ -1503,6 +1518,7 @@ btnGuardarSeccion.onclick = async () => {
     activo: inputActivo.checked,
     idComercio: parseInt(idComercio),
   };
+  if (idEspacio) nueva.espacio_id = idEspacio;
 
   if (!nueva.titulo) return alert('El título es requerido');
 

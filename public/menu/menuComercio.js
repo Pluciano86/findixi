@@ -9,6 +9,8 @@ import { triggerDispatchNotifications } from '../shared/dispatchNotifications.js
 
 const params = new URLSearchParams(window.location.search);
 const idComercio = params.get('idComercio') || params.get('id');
+// ?espacio=ID: menú propio de un espacio dentro del negocio (por ejemplo, la barra con su propio nombre)
+const idEspacio = Number(params.get('espacio')) || null;
 const modeParam = (params.get('modo') || params.get('mode') || 'view').toLowerCase();
 const mesaParam = (params.get('mesa') || params.get('table') || '').trim();
 const sourceParam = (params.get('source') || '').toLowerCase();
@@ -1196,12 +1198,21 @@ async function cargarDatos() {
     if (isDev) console.log('[menu publico] Hero', { portadaimagen: temaActual.portadaimagen, coverUrl, heroSrc: heroImg?.src || '' });
   }
 
-  const { data: menus, error: errorMenus } = await supabase
+  let consultaMenus = supabase
     .from('menus')
     .select('id, titulo, descripcion, subtitulo, orden, no_traducir')
     .eq('idComercio', idComercio)
-    .eq('activo', true)
-    .order('orden', { ascending: true });
+    .eq('activo', true);
+  consultaMenus = idEspacio ? consultaMenus.eq('espacio_id', idEspacio) : consultaMenus.is('espacio_id', null);
+  let { data: menus, error: errorMenus } = await consultaMenus.order('orden', { ascending: true });
+  if (errorMenus && !idEspacio && /espacio_id/.test(errorMenus.message || '')) {
+    ({ data: menus, error: errorMenus } = await supabase.from('menus').select('id, titulo, descripcion, subtitulo, orden, no_traducir')
+      .eq('idComercio', idComercio).eq('activo', true).order('orden', { ascending: true }));
+  }
+  if (idEspacio && heroNombre) {
+    const { data: esp } = await supabase.from('comercio_espacios').select('nombre').eq('id', idEspacio).maybeSingle();
+    if (esp?.nombre) heroNombre.textContent = esp.nombre;
+  }
 
   if (errorMenus) return alert('Error cargando menú');
   menusBase = menus || [];

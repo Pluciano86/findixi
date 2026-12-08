@@ -96,6 +96,9 @@ export function cardComercio(comercio) {
 
   const div = document.createElement('div');
   div.className = 'bg-white rounded-2xl shadow hover:shadow-lg overflow-hidden relative text-center transition flex flex-col w-full';
+  // Un espacio dentro de otro negocio (la barra con su propio nombre) abre su perfil dentro del negocio
+  const espacioId = Number(comercio?.espacio_id) || null;
+  const extraPerfil = espacioId ? `&espacio=${espacioId}` : '';
 
   const planInfo = resolverPlanComercio(comercio || {});
   const permitePerfil = planInfo.permite_perfil !== false;
@@ -161,7 +164,7 @@ export function cardComercio(comercio) {
       <img src="${urlPortada}" alt="${nombreSeguro}" class="w-full h-full object-cover" loading="lazy" />
     </div>
 
-    <a href="${permitePerfil ? `${resolveAppBase()}perfilComercio.html?id=${comercio.id}` : '#'}"
+    <a href="${permitePerfil ? `${resolveAppBase()}perfilComercio.html?id=${comercio.id}${extraPerfil}` : '#'}"
        data-plan-bloqueado="${permitePerfil ? 'false' : 'true'}"
        class="relative w-full flex flex-col items-center pt-10 no-underline ${permitePerfil ? '' : 'cursor-default'}">
 
@@ -179,6 +182,7 @@ export function cardComercio(comercio) {
           ${nombreSeguro}
         </h3>
         ${mostrarSucursal ? `<p class="text-sm text-gray-500 leading-tight truncate max-w-full">${sucursalSegura}</p>` : ''}
+        ${espacioId && comercio.dentro_de ? `<p data-dentro-de class="text-[13px] text-gray-500 leading-tight truncate max-w-full">en ${escapeTexto(comercio.dentro_de)}</p>` : ''}
       </div>
     </a>
 
@@ -388,7 +392,7 @@ export function cardComercio(comercio) {
     }
 
     if (info?.permite_perfil) {
-      window.location.href = `${resolveAppBase()}perfilComercio.html?id=${comercio.id}`;
+      window.location.href = `${resolveAppBase()}perfilComercio.html?id=${comercio.id}${extraPerfil}`;
       return;
     }
 
