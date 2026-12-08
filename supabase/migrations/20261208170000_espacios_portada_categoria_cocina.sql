@@ -130,12 +130,12 @@ WITH base AS (
 ),
 negocios AS (
   SELECT
-    c.id, c.nombre, c.municipio, c.telefono, c.descripcion, c.logo,
-    COALESCE((SELECT pc.imagen FROM comercio_portada_categoria pc WHERE pc."idComercio" = c.id AND pc."idCategoria" = p_categoria), c.portada) AS portada,
+    c.id::bigint, c.nombre::text, c.municipio::text, c.telefono::text, c.descripcion::text, c.logo::text,
+    COALESCE((SELECT pc.imagen FROM comercio_portada_categoria pc WHERE pc."idComercio" = c.id AND pc."idCategoria" = p_categoria), c.portada)::text AS portada,
     c.latitud::double precision AS latitud, c.longitud::double precision AS longitud, c.activo,
     public.fn_comercio_abierto_ahora(c.id) AS abierto_ahora,
-    ARRAY_AGG(DISTINCT cat.nombre) AS categoria,
-    ARRAY_AGG(DISTINCT sub.nombre) AS subcategoria,
+    ARRAY_AGG(DISTINCT cat.nombre)::text[] AS categoria,
+    ARRAY_AGG(DISTINCT sub.nombre)::text[] AS subcategoria,
     NULL::bigint AS espacio_id, NULL::text AS dentro_de
   FROM base c
   LEFT JOIN "ComercioCategorias" cc ON cc."idComercio" = c.id
@@ -151,13 +151,13 @@ negocios AS (
 ),
 espacios AS (
   SELECT
-    c.id, e.nombre, c.municipio, c.telefono, COALESCE(e.descripcion, c.descripcion) AS descripcion,
-    COALESCE(e.logo, c.logo) AS logo, COALESCE(e.portada, c.portada) AS portada,
+    c.id::bigint, e.nombre::text, c.municipio::text, c.telefono::text, COALESCE(e.descripcion, c.descripcion)::text AS descripcion,
+    COALESCE(e.logo, c.logo)::text AS logo, COALESCE(e.portada, c.portada)::text AS portada,
     c.latitud::double precision, c.longitud::double precision, c.activo,
     public.fn_espacio_abierto_ahora(e.id) AS abierto_ahora,
     ARRAY[cat.nombre]::text[] AS categoria,
     COALESCE((SELECT ARRAY_AGG(s.nombre) FROM "subCategoria" s WHERE s.id = ANY (e.subcategorias)), '{}')::text[] AS subcategoria,
-    e.id AS espacio_id, c.nombre AS dentro_de
+    e.id AS espacio_id, c.nombre::text AS dentro_de
   FROM comercio_espacios e
   JOIN base c ON c.id = e."idComercio"
   LEFT JOIN "Categorias" cat ON cat.id = e."idCategoria"
