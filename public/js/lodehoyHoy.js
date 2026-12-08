@@ -11,6 +11,7 @@ import { evaluarHorarioActual, formato12Horas } from '../shared/pkg/perfil/comer
 import { ubicacionSinPreguntar } from './carruselComercios.js';
 import { calcularDistanciaHaversineKm } from '../shared/utils.js';
 import { fotoPequena } from './carruselUtil.js';
+import { corazonEvento } from './guardarEvento.js';
 
 const ZONA = 'America/Puerto_Rico';
 const $ = (id) => document.getElementById(id);
@@ -219,7 +220,8 @@ function tarjetaEventoGrande(e) {
   badge.append(el('span', 'block', t('hoy.hoyBadge')));
   if (e.hora) badge.append(el('span', 'block text-[18px]', e.hora));
   if (e.imagen) foto.append(badge);
-  art.append(foto);
+  art.classList.add('relative');
+  art.append(foto, corazonEvento(e.id, { fecha: e.fecha }));
   const cuerpo = el('div', 'px-4 pt-3 pb-4');
   if (!e.imagen) cuerpo.append(el('p', 'text-[13px] font-semibold text-[#c2570c] uppercase', [t('hoy.hoyBadge'), e.hora].filter(Boolean).join(' · ')));
   cuerpo.append(el('h3', 'text-[20px] font-semibold leading-tight text-[#0f2a3a]', e.nombre));

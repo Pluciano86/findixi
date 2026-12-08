@@ -1,3 +1,4 @@
+import { corazonEvento } from './guardarEvento.js';
 import { experienceListing, filterExperienceRows, filterExperienceDates } from '../shared/experienceListingFilter.js';
 import { formatearFecha, formatearHora } from '../shared/eventDateFormat.js';
 // listadoEventos.js
@@ -1104,6 +1105,7 @@ async function renderizarEventos() {
       </div>
     `;
     aplicarEstiloImagenTarjeta(div, imagenEvento, evento);
+    div.querySelector('[data-event-image-frame]')?.append(corazonEvento(evento.id, { fecha: proxima?.fecha || null }));
     div.addEventListener('click', () => {
       window.location.href = `perfilEvento.html?id=${encodeURIComponent(evento.id)}`;
     });

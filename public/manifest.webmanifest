@@ -1,0 +1,11 @@
+{
+  "name": "Findixi",
+  "short_name": "Findixi",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#023047",
+  "theme_color": "#023047",
+  "icons": [
+    { "src": "https://zgjaxanqfkweslkxtayt.supabase.co/storage/v1/object/public/findixi/loader.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

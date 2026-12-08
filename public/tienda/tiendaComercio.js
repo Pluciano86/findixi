@@ -1,4 +1,5 @@
 import { supabase } from '../shared/supabaseClient.js';
+import { requireAuth } from '../js/authGuard.js';
 
 const params = new URLSearchParams(window.location.search);
 const idComercio = Number(params.get('idComercio') || params.get('id'));
@@ -1605,6 +1606,7 @@ function openProductModal(productId) {
     modalComprarBtn.removeAttribute('href');
   }
 
+  prepararBotonLista(product);
   updateModalImage();
   modalProducto.classList.remove('hidden');
   document.body.classList.add('overflow-hidden');
@@ -1854,3 +1856,27 @@ async function init() {
 }
 
 init();
+
+// ---------- Shopping list (Mi cuenta → Shopping list) ----------
+const modalListaBtn = document.getElementById('modalListaBtn');
+function prepararBotonLista(product) {
+  if (!modalListaBtn) return;
+  const idProducto = Number(product?.id);
+  modalListaBtn.classList.toggle('hidden', !(idProducto > 0 && idComercio > 0));
+  modalListaBtn.disabled = false;
+  modalListaBtn.querySelector('span').textContent = 'Añadir a mi shopping list';
+  modalListaBtn.onclick = async () => {
+    let usuario;
+    try { usuario = await requireAuth('shoppingList'); } catch { return; }
+    modalListaBtn.disabled = true;
+    const precio = document.getElementById('modalPrecio')?.textContent?.trim() || null;
+    const talla = document.querySelector('#modalTallas .is-active, #modalTallas [aria-pressed="true"]')?.textContent?.trim() || '';
+    const { error } = await supabase.from('listaCompras').insert({
+      idusuario: usuario.id, idcomercio: idComercio, idproducto: idProducto,
+      nombre: product.name, precio, imagen: product.images?.[0] || null, detalle: talla,
+    });
+    const ok = !error || /duplicate|23505/i.test(`${error.code} ${error.message}`);
+    modalListaBtn.querySelector('span').textContent = ok ? '¡En tu shopping list! ✓' : 'No se pudo añadir';
+    if (!ok) modalListaBtn.disabled = false;
+  };
+}

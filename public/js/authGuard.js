@@ -13,6 +13,7 @@ export const ACTION_MESSAGES = {
   favoriteBeach: '✋🏼Los favoritos son pal Corillo de Findixi. Debes iniciar sesión para agregar esta Playa a tus favoritos, Crea tu cuenta ahora pa’ que no pierdas tus favoritos cada vez que cierres la app.',
   favoriteEvent: '✋🏼Los favoritos son pal Corillo de Findixi. Debes iniciar sesión para guardar este evento, Crea tu cuenta ahora pa’ que no pierdas tus favoritos cada vez que cierres la app.',
   saveCoupon: '😎⬆️ Este privilegio es solo pa’ la gente UP... <br> Ahora mismo está GRATIS, pero solo hasta el 31 de enero. Métele ahora… Después no digas que no te avisé… 😏🔥',
+  shoppingList: '🛍️ La shopping list es pal Corillo de Findixi. Inicia sesión o crea tu cuenta pa’ guardar lo que quieres comprar y verlo luego en tu perfil.',
   default: 'Debes iniciar sesión para continuar.'
 };
 
