@@ -68,18 +68,20 @@ export function cardComercioSlide(comercio) {
   const planInfo = resolverPlanComercio(comercio || {});
   const permitePerfil = planInfo.permite_perfil !== false;
 
-  const card = document.createElement("a");
-  card.href = permitePerfil ? `perfilComercio.html?id=${id}` : "#";
+  // Los "por reclamar" (no verificados) no abren nada: la tarjeta es solo informativa
+  const sinVerificar = comercio.sinVerificar === true || comercio.activo === false;
+  const card = document.createElement(sinVerificar ? "div" : "a");
+  if (!sinVerificar) card.href = permitePerfil ? `perfilComercio.html?id=${id}` : "#";
   card.dataset.planBloqueado = permitePerfil ? "false" : "true";
   card.className =
-    `block bg-white rounded-xl mb-1 overflow-hidden w-[160px] sm:w-[180px] relative my-[1px] shadow-[0_2px_5px_rgba(15,23,42,0.13)] ${permitePerfil ? '' : 'cursor-default'}`;
+    `block bg-white rounded-xl mb-1 overflow-hidden w-[160px] sm:w-[180px] relative my-[1px] shadow-[0_2px_5px_rgba(15,23,42,0.13)] ${permitePerfil && !sinVerificar ? '' : 'cursor-default'}`;
 
   // 🔹 Mismo estilo que las tarjetas del listado de comercios (en pequeño)
   card.innerHTML = `
     <div class="w-full h-24 relative bg-gray-200">
       <img src="${escSlide(fotoPequena(portada, 480) || "https://placehold.co/200x120?text=Portada")}" alt="Portada"
            class="w-full h-full object-cover" loading="lazy" />
-      ${comercio.sinVerificar || comercio.activo === false
+      ${sinVerificar
         ? `<span class="absolute top-1.5 left-1.5 z-10 rounded-full bg-white/95 px-2 py-0.5 text-[10px] font-semibold text-gray-600 border border-gray-200">Sin verificar</span>`
         : ""}
       <div class="absolute -bottom-7 left-1/2 -translate-x-1/2 w-16 h-16 bg-white rounded-full border-[3px] border-white shadow-[0px_-12px_9px_-5px_rgba(0,_0,_0,_0.35)] overflow-hidden z-10">
@@ -107,6 +109,8 @@ export function cardComercioSlide(comercio) {
         : `<span class="mt-1.5 h-8"></span>`}
     </div>
   `;
+
+  if (sinVerificar) return card;
 
   if (!permitePerfil) {
     card.setAttribute('aria-disabled', 'true');

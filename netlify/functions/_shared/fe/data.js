@@ -64,9 +64,17 @@ export const loadPlaces = (db) => cached('places', async () => {
     .map((p) => ({ ...placeEvidence(p), verificado: approvedPlace(p) }));
 });
 
-export const loadMerchants = (db) => cached('merchants', async () => readAll(db, () => db.from('Comercios')
-  .select('id,nombre,descripcion,municipio,latitud,longitud,categoria,tieneSucursales,nombreSucursal,logo,portada,telefono_publico,telefono,permite_perfil,permite_menu')
-  .eq('activo', true).eq('estado_listing', 'publicado').order('id')));
+// Los publicados (verificados) y también los "por reclamar" (no verificados por el comercio), que FE puede
+// mencionar avisando que su información no está confirmada. Los archivados nunca.
+export const loadMerchants = (db) => cached('merchants', async () => {
+  const campos = 'id,nombre,descripcion,municipio,latitud,longitud,categoria,tieneSucursales,nombreSucursal,logo,portada,telefono_publico,telefono,permite_perfil,permite_menu';
+  const [verificados, porReclamar] = await Promise.all([
+    readAll(db, () => db.from('Comercios').select(campos).eq('activo', true).eq('estado_listing', 'publicado').order('id')),
+    readAll(db, () => db.from('Comercios').select('id,nombre,municipio,latitud,longitud,categoria,telefono')
+      .eq('activo', false).or('estado_listing.is.null,estado_listing.neq.archivado').order('id')).catch(() => []),
+  ]);
+  return [...verificados.map((r) => ({ ...r, verificado: true })), ...porReclamar.map((r) => ({ ...r, verificado: false }))];
+});
 
 export const loadEvents = (db) => cached('events', async () => readAll(db, () => db.from('eventos')
   .select('id,nombre,descripcion,imagen,costo,gratis,activo,categoria,enlaceboletos,boletos_por_localidad,eventos_municipios(id,municipio_id,lugar,direccion,enlaceboletos,eventoFechas(id,fecha,horainicio))')

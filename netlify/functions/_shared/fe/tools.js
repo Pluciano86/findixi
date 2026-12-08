@@ -244,7 +244,8 @@ export function createToolbox({ db, weatherKey = null, userLocation = null, know
         const searchable = { ...r, extra: [...(exp.tipos_cocina || []), r.categoria].join(' ') };
         const match = args.texto ? textMatch(searchable, args.texto, ['nombre', 'descripcion', 'extra']) : 1;
         const km = origin ? distanceKm(origin, r) : null;
-        return { r, exp, match, score: match * 5 + (r.portada ? 1 : 0) + (Number.isFinite(km) ? 3 / (1 + km / 10) : 0) };
+        // Los verificados siempre van primero; los "por reclamar" solo completan si faltan
+        return { r, exp, match, score: (r.verificado ? 100 : 0) + match * 5 + (r.portada ? 1 : 0) + (Number.isFinite(km) ? 3 / (1 + km / 10) : 0) };
       }).filter((s) => s.match > 0).sort((a, b) => b.score - a.score).slice(0, 12);
       const hours = await loadMerchantHours(db, scored.map((s) => s.r.id)).catch(() => []);
       const clock = prClock(new Date(now));
@@ -267,6 +268,7 @@ export function createToolbox({ db, weatherKey = null, userLocation = null, know
             municipio: r.municipio, portada: httpsOrNull(r.portada), logo: httpsOrNull(r.logo),
             telefono: r.telefono_publico || r.telefono || null, latitud: r.latitud, longitud: r.longitud,
             perfil: `/perfilComercio.html?id=${r.id}`, horarios, ...travel(r, origin),
+            ...(r.verificado ? {} : { sinTarjeta: true }),
           });
           return {
             ref, nombre: r.nombre + (r.tieneSucursales && r.nombreSucursal ? ` (${r.nombreSucursal})` : ''),
@@ -275,6 +277,7 @@ export function createToolbox({ db, weatherKey = null, userLocation = null, know
             ...(especialHoy ? { horario_especial_hoy: specialFact(especialHoy) } : {}),
             ...(platos.some((p) => p.idcomercio === r.id) ? { especiales_hoy: platos.filter((p) => p.idcomercio === r.id).slice(0, 4).map(dailySpecialFact) } : {}),
             tiene_menu_en_findixi: r.permite_menu === true, ...travel(r, origin),
+            verificado: r.verificado ? 'sí' : 'no: el comercio no lo ha verificado en Findixi; no sabemos su información actual (horario, si sigue abierto)',
           };
         }),
       };
@@ -313,6 +316,7 @@ export function createToolbox({ db, weatherKey = null, userLocation = null, know
         const days = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
         return {
           nombre: row.nombre, municipio: row.municipio, categoria: row.categoria, descripcion: trim(row.descripcion, 700),
+          verificado: row.verificado ? 'sí' : 'no: el comercio no lo ha verificado en Findixi; no sabemos su información actual',
           telefono: row.telefono_publico || row.telefono || null,
           abierto_ahora: (specialToday ? specialHoursState(specialToday, clock.time) : regularHoursState(hours, clock.date, clock.time)) ?? 'sin confirmar',
           horarios_especiales: specials.map(specialFact),
