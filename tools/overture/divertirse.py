@@ -61,6 +61,11 @@ def main():
     tels = {re.sub(r"\D", "", c.get("telefono") or "")[-10:] for c in coms if c.get("telefono")}
     existentes = [c for c in coms + lugares if c.get("latitud") and c.get("longitud")]
 
+    from difflib import SequenceMatcher
+    pueblos_re = re.compile(r"\b(" + "|".join(re.escape(P.norm(m["nombre"])) for m in munis if P.norm(m["nombre"])) + r")\b")
+    def comp(n): return re.sub(r"\s+", " ", pueblos_re.sub(" ", P.nucleo(n))).strip()
+    def parecidos(a, b): return SequenceMatcher(None, comp(a), comp(b)).ratio()
+
     def municipio_de(r):
         a = P.j(r.get("addresses")) or []
         loc = P.norm((a[0].get("locality") or "") if a else "")
@@ -73,6 +78,12 @@ def main():
         texto = f"{r.get('basic_category') or ''} {' '.join(map(str, jer))} {P.norm(r['nombre'])}"
         tipo = next((t for patron, t in TIPOS if re.search(patron, texto)), None)
         if not tipo: continue
+        nn = P.norm(r["nombre"])
+        if re.search(r"\b(playa|beach|plaza|pelota|estadio|cancha|embarcadero|pasivo|lago|esmeralda|danosa)\b", nn) and \
+           not re.search(r"water ?sports|rental|surf school|acuatic|water ?park|trampolin|bowling|cinemas?", nn):
+            descartes["no es pa' divertirse"] += 1; continue
+        if re.search(r"^parque\b", nn) and not re.search(r"acuatic|water|trampolin|aventura|recreativo de los ninos|diversion", nn):
+            descartes["no es pa' divertirse"] += 1; continue
         if re.search(NO_ES, P.norm(r["nombre"])) and tipo not in ("Cines",): descartes["no es pa' divertirse"] += 1; continue
         if re.search(r"health|medicine|clinic|automotive|vehicle|gas_station|electronics|books_music|eatery|restaurant|bar$|store$|shop$|real_estate",
                      str(r.get("basic_category") or "")) and not re.search(r"sporting_goods|recreational_equipment", str(r.get("basic_category") or "")):
@@ -84,10 +95,10 @@ def main():
         if r["tel"] and r["tel"] in tels: descartes["ya en Findixi (teléfono)"] += 1; continue
         if any(P.metros(r["lat"], r["lon"], float(c["latitud"]), float(c["longitud"])) <= 300 and
                (P.parecido(r["nombre"], c["nombre"]) >= 0.72 or P.mismo_negocio(r["nombre"], c["nombre"], 0)) for c in existentes) or \
-           any(P.metros(r["lat"], r["lon"], float(c["latitud"]), float(c["longitud"])) <= 3000 and P.parecido(r["nombre"], c["nombre"]) >= 0.8 for c in existentes):
+           any(P.metros(r["lat"], r["lon"], float(c["latitud"]), float(c["longitud"])) <= 3000 and parecidos(r["nombre"], c["nombre"]) >= 0.75 for c in existentes):
             descartes["ya en Findixi"] += 1; continue
         if any(P.mismo_negocio(r["nombre"], v["nombre"], P.metros(r["lat"], r["lon"], v["lat"], v["lon"]), r["tel"], v["tel"]) or
-               (P.parecido(r["nombre"], v["nombre"]) >= 0.8 and P.metros(r["lat"], r["lon"], v["lat"], v["lon"]) <= 2000) for v in cand):
+               (parecidos(r["nombre"], v["nombre"]) >= 0.75 and P.metros(r["lat"], r["lon"], v["lat"], v["lon"]) <= 3000) for v in cand):
             descartes["repetido"] += 1; continue
         r.update(tipo=tipo, muni=municipio_de(r))
         cand.append(r)
