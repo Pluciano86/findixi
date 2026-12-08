@@ -7,6 +7,7 @@ import { getAppBaseUrl } from '../shared/runtimeConfig.js';
 const $ = (id) => document.getElementById(id);
 const id = Number(new URLSearchParams(location.search).get('id'));
 const DUENO = document.body.dataset.modo === 'dueno';
+const HASH_INICIAL = location.hash; // el editor lo cambia a #general antes de que exista esta pestaña
 const BUCKET = 'galeriacomercios';
 const DIAS = [1, 2, 3, 4, 5, 6, 0];
 const NOMBRE_DIA = { 0: 'Domingo', 1: 'Lunes', 2: 'Martes', 3: 'Miércoles', 4: 'Jueves', 5: 'Viernes', 6: 'Sábado' };
@@ -212,7 +213,7 @@ function montarPestana() {
   panel.dataset.panel = 'espacios';
   panel.className = 'space-y-3 hidden';
   ultimo.parentNode.insertBefore(panel, ultimo.nextSibling);
-  if (location.hash === '#espacios') b.click();
+  if (HASH_INICIAL === '#espacios') b.click();
   panel.addEventListener('click', clicPanel);
   pintarPanel();
 }
