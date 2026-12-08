@@ -64,7 +64,9 @@ def main():
     from difflib import SequenceMatcher
     pueblos_re = re.compile(r"\b(" + "|".join(re.escape(P.norm(m["nombre"])) for m in munis if P.norm(m["nombre"])) + r")\b")
     def comp(n): return re.sub(r"\s+", " ", pueblos_re.sub(" ", P.nucleo(n))).strip()
-    def parecidos(a, b): return SequenceMatcher(None, comp(a), comp(b)).ratio()
+    def parecidos(a, b):
+        ca, cb = comp(a), comp(b)
+        return SequenceMatcher(None, ca, cb).ratio() if len(ca) >= 3 and len(cb) >= 3 else 0
 
     def municipio_de(r):
         a = P.j(r.get("addresses")) or []
