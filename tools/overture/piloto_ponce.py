@@ -15,22 +15,32 @@ CONF_MIN = float(os.environ.get("CONF_MIN", "0.8"))
 
 # basic_category de Overture -> categoría de Findixi (id)
 MAPA = [
-    (r"barber", 13),
+    # (patrón sobre la categoría de Overture, id Findixi). Se usa la categoría más específica y la básica.
+    (r"^barber", 13),
     (r"hair_salon|nail_salon|beauty_salon|personal_or_beauty_service|hair_", 12),
-    (r"esthetic|skin_care|eyelash|eyebrow|waxing|aesthetic|cosmetic_service|tanning", 14),
-    (r"\bspa\b|_spa|massage|day_spa", 15),
-    (r"gym|fitness|yoga|pilates|crossfit|martial_arts|boxing|sports_club", 16),
+    (r"esthetic|eyelash|eyebrow|waxing|tanning|skin_care", 14),
+    (r"^spa$|day_spa|medical_spa|massage|wellness_service", 15),
+    (r"^gym$|fitness_center|fitness_studio|yoga|pilates|crossfit|martial_arts|boxing_gym|cycling_studio", 16),
     (r"cannabis|dispensary|marijuana", 6),
-    (r"food_truck|street_vendor", 5),
-    (r"bakery|pastry|panaderia", 2),
-    (r"coffee|cafe\b|^cafe|tea_room|tea_house", 4),
+    (r"food_truck", 5),
+    (r"bakery|pastry", 2),
+    (r"coffee_shop|^cafe$|tea_room|tea_house", 4),
     (r"ice_cream|frozen_yogurt|dessert|candy|chocolate|donut|bubble_tea|cupcake|smoothie|juice_bar|shaved_ice|creperie|waffle", 9),
     (r"night_club|nightclub|dance_club|lounge|karaoke|hookah", 11),
-    (r"\bbar\b|^bar$|_bar$|pub|brewery|beer|wine_bar|cocktail|sports_bar|chinchorro|tavern", 3),
-    (r"playground|play_area|indoor_play|amusement|trampoline|kids_activit|children.*play", 10),
-    (r"restaurant|eatery|diner|pizz|burger|grill|steakhouse|seafood|sushi|taco|bbq|barbecue|buffet|bistro|kitchen|food_court|deli\b|sandwich|chicken|wings", 1),
-    (r"fashion|apparel|clothing|boutique|shoe_store|jewelry|accessor|lingerie|swimwear|bridal|handbag|eyewear_store", 18),
+    (r"^bar$|^pub$|sports_bar|cocktail_bar|wine_bar|beer_bar|brewery|brewpub|tavern|beer_garden", 3),
+    (r"playground|indoor_play|kids_play|trampoline_park", 10),
+    (r"restaurant|eatery|diner|pizzeria|burger|steakhouse|seafood|sushi|taco|barbecue|bbq|buffet|bistro|food_court|deli$|sandwich|chicken|wings", 1),
+    (r"fashion|apparel|clothing|boutique|shoe_store|jewelry|accessor|lingerie|swimwear|bridal|handbag", 18),
 ]
+# Por nombre (Overture a veces pone "casual_eatery" a panaderías, heladerías, etc.)
+POR_NOMBRE = [
+    (r"\b(barber|barberia|barbershop|barbers)\b", 13),
+    (r"\b(panaderia|bakery|reposteria)\b", 2),
+    (r"\b(heladeria|helados|ice cream|piragua|piraguas|frappe|limonada|limonadas|acai|postres|dulceria|crepes?)\b", 9),
+    (r"\b(cafe|coffee|cafeteria)\b", 4),
+]
+# Lo que no va en Findixi aunque la categoría parezca.
+EXCLUIR = r"tattoo|tatuaje|optica|optical|clinica|clinic|dermatolog|medical|hospital|policia|police|abogad|legal|iglesia|church|galeria|gallery|cancha|court|shooting|tiro|bolera|bowling|paintball|club de pesca|academy|academia|escuela|school"
 CATS = {1: "Restaurantes", 2: "Panaderías", 3: "Bares", 4: "Coffee Shops", 5: "Food Trucks", 6: "Dispensarios", 9: "Antojitos Dulces",
         10: "Playgrounds", 11: "Jangueo", 12: "Salones de Belleza", 13: "Barberias", 14: "Estéticas", 15: "Spas", 16: "Gimnasios", 18: "Ropa y Accesorios"}
 
@@ -68,11 +78,22 @@ def j(x):
 
 
 def categoria_findixi(r):
-    texto = " ".join(filter(None, [str(r.get("basic_category") or ""), " ".join((j(r.get("taxonomy")) or {}).get("hierarchy") or [])]))
+    basica = str(r.get("basic_category") or "")
+    jer = (j(r.get("taxonomy")) or {}).get("hierarchy") or []
+    especifica = str(jer[-1]) if jer else ""
     nombre = norm(r["nombre"])
-    if re.search(r"barber|barberia|cuts?\b|fade", nombre) and re.search(r"beauty|hair|barber|personal", texto): return 13
-    for patron, cid in MAPA:
-        if re.search(patron, texto): return cid
+    if re.search(EXCLUIR, nombre) or re.search(r"health_care|clinic|legal|police|worship|school|gallery|museum", basica + " " + especifica):
+        return None
+    if re.search(r"eatery|restaurant|food|cafe|coffee|bakery|beauty|personal|salon|dessert|ice_cream|smoothie", basica + " " + especifica):
+        for patron, cid in POR_NOMBRE:
+            if re.search(patron, nombre):
+                if cid == 13 and not re.search(r"beauty|personal|salon|barber", basica + " " + especifica):
+                    continue
+                return cid
+    for valor in (especifica, basica):
+        for patron, cid in MAPA:
+            if valor and re.search(patron, valor):
+                return cid
     return None
 
 
