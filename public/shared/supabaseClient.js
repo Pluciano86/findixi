@@ -135,7 +135,40 @@ const localRuntimeConfig = readLocalRuntimeConfig();
 
 export let SUPABASE_URL = envUrl || localRuntimeConfig.url || FALLBACK_URL;
 export let SUPABASE_ANON_KEY = envKey || localRuntimeConfig.key || FALLBACK_KEY;
-export let supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+// Si el celular pierde la conexión un momento (señal débil), las lecturas se reintentan solas
+// antes de dar error. Solo GET/HEAD: guardar o borrar nunca se repite.
+const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
+async function fetchConReintento(input, init = {}) {
+  const metodo = String(init?.method || (input && input.method) || 'GET').toUpperCase();
+  const reintentable = metodo === 'GET' || metodo === 'HEAD';
+  for (let intento = 0; ; intento++) {
+    try {
+      return await fetch(input, init);
+    } catch (err) {
+      if (!reintentable || intento >= 2 || err?.name === 'AbortError') throw err;
+      await esperar(700 * (intento + 1));
+    }
+  }
+}
+const opcionesCliente = { global: { fetch: fetchConReintento } };
+
+// Fotos de Supabase que fallan por la señal: se vuelven a pedir una vez
+if (typeof document !== 'undefined') {
+  document.addEventListener('error', (ev) => {
+    const img = ev.target;
+    if (!(img instanceof HTMLImageElement) || img.dataset.reintento) return;
+    const src = img.currentSrc || img.src || '';
+    if (!/supabase\.co\/storage|\/\.netlify\/images/.test(src)) return;
+    img.dataset.reintento = '1';
+    setTimeout(() => {
+      if (img.src !== src) return; // otro código ya puso otra foto
+      img.src = src + (src.includes('?') ? '&' : '?') + 'r=1';
+    }, 1500);
+  }, true);
+}
+
+export let supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, opcionesCliente);
 
 const hasLocalRuntimeConfig = Boolean(localRuntimeConfig.url && localRuntimeConfig.key);
 const shouldTryRuntimeFetch =
@@ -161,7 +194,7 @@ if (shouldTryRuntimeFetch) {
 
       SUPABASE_URL = runtimeConfig.url;
       SUPABASE_ANON_KEY = runtimeConfig.key;
-      supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, opcionesCliente);
     })
     .catch(() => {
       if (typeof console !== 'undefined') {
