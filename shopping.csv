@@ -1,0 +1,471 @@
+tipo,nombre,pueblo,telefono,overture,confianza
+Artesanías,Muñequitas Beads and Crafts,Aguada,7878685000,arts_crafts_and_hobby_store,0.76
+Artesanías,Dreamland Gallery,Aguadilla,7875468957,art_gallery,0.72
+Artesanías,Caribbean Colors by Harry L,Aguadilla,7876326957,art_gallery,0.71
+Artesanías,Mercado Artesanal - la boca,Barceloneta,,arts_crafts_and_hobby_store,0.79
+Artesanías,Estudio y Galeria de Arte Falcon,Bayamón,7877782203,art_gallery,0.79
+Artesanías,Kolo.art.emporium,Bayamón,7873905295,art_gallery,0.99
+Artesanías,Galeria Surco,Bayamón,7874201202,art_gallery,0.91
+Artesanías,Skills Creative Studios,Bayamón,7874201202,art_gallery,0.98
+Artesanías,Mercado El Chicharron,Bayamón,,art_gallery,0.78
+Artesanías,Los Artesanos Boricuas,Bayamón,7875157936,flowers_and_gifts_store,0.96
+Artesanías,Casa Taller Malaquita,Bayamón,7875659225,art_gallery,0.83
+Artesanías,Plaza Artesanal Municipal,Cabo Rojo,,art_gallery,0.73
+Artesanías,Paseo de los Artistas,Caguas,,art_gallery,0.73
+Artesanías,Laminados de Todas Clases,Caguas,7877432899,art_gallery,0.75
+Artesanías,Taller De Artesanias Lucy,Caguas,7872582929,art_gallery,0.72
+Artesanías,Elicit Art Studio,Caguas,7879497971,art_gallery,0.83
+Artesanías,Coliseo de cataño,Cataño,,art_gallery,0.83
+Artesanías,Artesanía en Muebles La Cialeña,Ciales,7878712419,hardware_home_and_garden_store,0.9
+Artesanías,D'galeria Contemporary Art Gallery,Fajardo,7875686885,art_gallery,0.98
+Artesanías,Pinceladas Art Studio / The Splatter Lab,Fajardo,9393062745,art_gallery,0.96
+Artesanías,Artesanias Lula,Guayanilla,7873613887,art_gallery,0.82
+Artesanías,San Patricio Art Center - SPACE,Guaynabo,7873976395,art_gallery,0.94
+Artesanías,Wanda Pineiro Arts and Crafts,Humacao,7872851841,arts_crafts_and_hobby_store,0.85
+Artesanías,Sol Caribe Body Art and Craft Tattooing,Jayuya,7878288652,arts_crafts_and_hobby_store,0.95
+Artesanías,Galería Sirius,Juana Díaz,9392083348,art_gallery,0.81
+Artesanías,Estudio de Arte Samuel Lind,Loíza,7878761494,art_gallery,0.98
+Artesanías,Estudio de arte Samuel Lind,Loíza,8128376082,art_gallery,0.85
+Artesanías,Fraz Ztudios,Manatí,7875496662,art_gallery,0.89
+Artesanías,Taller Libertá,Mayagüez,,art_gallery,0.97
+Artesanías,Cooperativa de Artes Culturales de Puerto Rico,Mayagüez,9393412954,art_gallery,0.94
+Artesanías,Local Artesanal Naranjito,Naranjito,9394609500,arts_crafts_and_hobby_store,0.93
+Artesanías,Malecon De Patillas - Mercado Artesanal,Patillas,,art_gallery,0.74
+Artesanías,Centro Comunal Las Monjitas,Ponce,7873846120,art_gallery,0.88
+Artesanías,Galería Bucaná,Ponce,7878131509,art_gallery,0.98
+Artesanías,Galeria La Esperanza de Perapi,Ponce,7878416565,art_gallery,0.83
+Artesanías,Galeria Trinitaria,Ponce,7872591034,art_gallery,0.98
+Artesanías,F. Javier Gil Gallery,Rincón,7875897176,art_gallery,0.73
+Artesanías,Yagrumo Studio,Río Grande,7876557128,art_gallery,0.98
+Artesanías,Kevin Melloy Studios,Río Grande,7879888825,art_gallery,0.91
+Artesanías,La Casita de Ely,San Germán,7874365385,art_gallery,1.0
+Artesanías,Galeria Jambon and Formaggio,San Juan,7874207272,art_gallery,0.91
+Artesanías,A Cueto Gallery,San Juan,7874471656,art_gallery,0.98
+Artesanías,Biaggi Faure Fine Art,San Juan,7874508132,art_gallery,0.96
+Artesanías,Hidrante,San Juan,7873174144,art_gallery,0.88
+Artesanías,Private Studio,San Juan,7873265820,art_gallery,0.92
+Artesanías,Pamil Fine Art,San Juan,7877566831,art_gallery,0.98
+Artesanías,Madian Porrata-Doria Studio Gallery,San Juan,7875970113,art_gallery,0.82
+Artesanías,La Casita Art Craft,San Juan,7877516147,arts_crafts_and_hobby_store,0.99
+Artesanías,La Lineal Art Gallery,San Juan,,art_gallery,0.93
+Artesanías,Galería Guatibirí,San Juan,7873727457,art_gallery,0.95
+Artesanías,The Art Room,San Juan,7879623443,art_gallery,0.97
+Artesanías,The Handcraft Store,San Juan,7877241188,arts_crafts_and_hobby_store,0.96
+Artesanías,3Mujeres,San Juan,7875090282,art_gallery,0.81
+Artesanías,El Chivirico,San Juan,7875649506,art_gallery,0.97
+Artesanías,Beta-Local,San Juan,,art_gallery,0.91
+Artesanías,Siena Art Gallery,San Juan,7877247223,art_gallery,0.94
+Artesanías,Art Label,San Juan,7873978748,art_gallery,0.86
+Artesanías,Fundación Cortés,San Juan,7875234642,art_gallery,0.99
+Artesanías,Artesanias 203,San Juan,7877220289,art_gallery,0.85
+Artesanías,Puerto Rican Art & Crafts,San Juan,7877255596,art_gallery,0.99
+Artesanías,The Poet's Passage,San Juan,7877210564,art_gallery,0.97
+Artesanías,Art & Design Studio,San Juan,7876453829,art_gallery,0.93
+Artesanías,Walter Otero Contemporary Art,San Juan,7876275797,art_gallery,0.85
+Artesanías,Casa Aboy,San Juan,7872451184,art_gallery,0.99
+Artesanías,Paint-In Memories,San Juan,9394494701,art_gallery,0.89
+Artesanías,Recinto Cerra,San Juan,7872393040,art_gallery,0.93
+Artesanías,C787studios,San Juan,9395792258,art_gallery,0.92
+Artesanías,Calles Artisticas Santurce es Ley,San Juan,7877171010,art_gallery,0.94
+Artesanías,Instituto de subcultura,San Juan,,art_gallery,0.89
+Artesanías,Galería Petrus,San Juan,7872890505,art_gallery,0.98
+Artesanías,Mural Abastart,San Juan,,art_gallery,0.91
+Artesanías,El Kilómetro,San Juan,,art_gallery,0.77
+Artesanías,Ta Home Decor,San Juan,7876006443,art_gallery,0.94
+Artesanías,The Gallery,San Juan,7875500674,art_gallery,0.93
+Artesanías,Embajada,San Juan,,art_gallery,0.91
+Artesanías,Galeria Anibal Soto,San Juan,7872816184,art_gallery,0.84
+Artesanías,El Cuadrado Gris,San Juan,9542617409,art_gallery,0.97
+Artesanías,Beta-Local,San Juan,,art_gallery,0.79
+Artesanías,REM Project,San Juan,7875475757,art_gallery,0.97
+Artesanías,Spot,San Juan,,art_gallery,0.92
+Artesanías,OBRA Galería Alegría,San Juan,7877233206,art_gallery,0.99
+Artesanías,Ashford Gallery,San Juan,7872874050,art_gallery,0.93
+Artesanías,Boceteo,Toa Alta,7874846628,art_gallery,0.93
+Artesanías,Sanchez Frame Shop,Trujillo Alto,7877553095,art_gallery,0.71
+Artesanías,Mi Rinconsito Artesanal,Trujillo Alto,7876477341,shopping,0.94
+Artesanías,El Vagón Craft Store,Trujillo Alto,7874092255,arts_crafts_and_hobby_store,0.81
+Artesanías,La Bandera De PR En Utuado Pr,Utuado,,art_gallery,0.76
+Artesanías,Mándala Artesanías,Vega Alta,,arts_crafts_and_hobby_store,0.84
+Artesanías,Glen Wielgus ART,Vieques,3475474876,art_gallery,0.91
+Artesanías,Kadosh Art Gallery,Vieques,7873718390,art_gallery,0.95
+Artesanías,Jo-Chanel Craft and Print Shop,Vieques,7873877597,arts_crafts_and_hobby_store,0.76
+Artesanías,Galería Emeric,Vieques,7876903107,art_gallery,0.84
+Artesanías,Oro Gallery and Events,Vieques,,art_gallery,0.96
+Artesanías,Yauco Motor Sport and Watercraft,Yauco,7872173753,warehouse_club_store,0.98
+Deportes,The Bike Shop,Aguada,9396996111,sporting_goods_store,0.93
+Deportes,La Casa de los Deportes,Aguada,7878689755,sporting_goods_store,0.94
+Deportes,Monte Brujo,Aguadilla,,sporting_goods_store,0.73
+Deportes,The Room Surf and Skate Shop,Aguadilla,7878825826,sporting_goods_store,0.99
+Deportes,CrashBoat Surf Shop,Aguadilla,7879971385,sporting_goods_store,0.99
+Deportes,Runner PR,Aguadilla,9393197595,sporting_goods_store,0.74
+Deportes,Verdeazul,Aguadilla,7879515702,sporting_goods_store,0.92
+Deportes,ROCA CUP,Aguadilla,9393699598,sporting_goods_store,0.86
+Deportes,Pro Cycling Center Inc,Aguadilla,9393699598,sporting_goods_store,0.99
+Deportes,Pescado fresco Aguadilla,Aguadilla,7878828212,sporting_goods_store,0.93
+Deportes,Bike Land Puerto Rico,Aguadilla,7878052605,sporting_goods_store,0.99
+Deportes,Athletic SporTech,Aguadilla,9392300143,sporting_goods_store,0.97
+Deportes,Carib Ex Worldwide,Aguadilla,7876587000,sporting_goods_store,0.71
+Deportes,Deportes Francomar Inc.,Arecibo,7878781735,sporting_goods_store,0.99
+Deportes,Need for Bikes,Arecibo,7873960156,sporting_goods_store,0.83
+Deportes,The Bike Shop,Arecibo,7873062323,sporting_goods_store,0.99
+Deportes,Arecibo Fishing Shop,Arecibo,7878789024,sporting_goods_store,0.95
+Deportes,Cuna de Campeones Sport Shop,Barceloneta,7876466375,sporting_goods_store,0.96
+Deportes,Nike Factory Store,Barceloneta,7878464108,sporting_goods_store,0.99
+Deportes,Fit2Run,Barceloneta,9394417239,sporting_goods_store,0.92
+Deportes,Casa Fuentes,Barranquitas,7878570738,sporting_goods_store,0.93
+Deportes,Del Pueblo Bike & Coffee Shop,Barranquitas,7872211373,sporting_goods_store,0.91
+Deportes,Blue Surf Shop,Bayamón,9392554018,sporting_goods_store,0.73
+Deportes,Bikers 167,Bayamón,9393993280,sporting_goods_store,0.99
+Deportes,Best Players Uniforms,Bayamón,7879468281,sporting_goods_store,0.95
+Deportes,Moon Dance Fitness Studio,Bayamón,7872356680,sporting_goods_store,0.92
+Deportes,Adrenalina Sports,Bayamón,7874553709,sporting_goods_store,0.74
+Deportes,PR Dive,Bayamón,7874367047,sporting_goods_store,0.97
+Deportes,"Fit2Run, The Runner's Superstore- Bayamón",Bayamón,9392065005,sporting_goods_store,0.86
+Deportes,Clifford Design,Bayamón,7872693350,sporting_goods_store,0.93
+Deportes,Area 51 Hobby Shop - Bayamon,Bayamón,7876513726,sporting_goods_store,0.84
+Deportes,Garden Supply,Bayamón,9392878914,sporting_goods_store,0.84
+Deportes,Colon Bicycle,Bayamón,7877802040,sporting_goods_store,0.94
+Deportes,Sports Legacy,Bayamón,9392834758,sporting_goods_store,0.94
+Deportes,El Viandon ( Combate),Cabo Rojo,,sporting_goods_store,0.85
+Deportes,Xtreme Marine,Cabo Rojo,7874761358,sporting_goods_store,0.96
+Deportes,PR 308 Boat Detailing Services,Cabo Rojo,7875381668,sporting_goods_store,0.72
+Deportes,Optigraf,Caguas,7876536885,sporting_goods_store,0.7
+Deportes,PUMA,Caguas,,sporting_goods_store,0.85
+Deportes,Puerto Rico Bike,Caguas,9393504546,sporting_goods_store,0.82
+Deportes,La Bici Shop,Caguas,7879433210,sporting_goods_store,0.92
+Deportes,BTS Uniforms Center,Caguas,7877463436,sporting_goods_store,0.99
+Deportes,iBike PR Multisport Caguas,Caguas,7879616700,sporting_goods_store,0.99
+Deportes,Sportzone,Caguas,7877451590,sporting_goods_store,0.84
+Deportes,Johnny's Pool Super Center,Camuy,7872622593,sporting_goods_store,0.94
+Deportes,Cj Bicycle,Camuy,9393891261,sporting_goods_store,0.94
+Deportes,JD Sports,Carolina,9394417232,sporting_goods_store,0.96
+Deportes,Elite Sports,Carolina,7877762792,sporting_goods_store,0.95
+Deportes,Graphic World Reloaded,Carolina,7872958492,sporting_goods_store,0.83
+Deportes,Carolina Sports Center,Carolina,7872768707,sporting_goods_store,0.99
+Deportes,Cubi Bikes,Carolina,7876374108,sporting_goods_store,0.73
+Deportes,Puerto Rico Magic Tarpon Fishing Charters,Carolina,7876441444,sporting_goods_store,0.96
+Deportes,BBB Sporting Goods,Cayey,7874232295,sporting_goods_store,0.98
+Deportes,Lokai Surf Co,Cayey,7875904908,sporting_goods_store,0.85
+Deportes,National Guard Exchange NGX,Ceiba,7878853582,sporting_goods_store,0.73
+Deportes,MSN Tropical Surf Shop,Ciales,7875157675,sporting_goods_store,0.84
+Deportes,Cidra Fishing Shop,Cidra,7877398249,sporting_goods_store,0.99
+Deportes,Johnny's Pool Super Center,Dorado,7872785555,sporting_goods_store,0.97
+Deportes,JR Fishing Shop,Dorado,8178628461,sporting_goods_store,0.7
+Deportes,Fit2Run,Fajardo,9392335770,sporting_goods_store,0.82
+Deportes,Universal Bike Shop,Fajardo,7878634545,sporting_goods_store,0.98
+Deportes,Fajardo Sport Shop,Fajardo,7878631839,sporting_goods_store,0.98
+Deportes,OCEÁNICO Spearfishing,Fajardo,7874298080,sporting_goods_store,0.97
+Deportes,BBB Sporting Goods,Guayama,7874062295,sporting_goods_store,0.98
+Deportes,Aquarium Pool Center,Guayama,7878641007,sporting_goods_store,0.97
+Deportes,Papa's Cycles,Guayama,7876866150,sporting_goods_store,0.99
+Deportes,Coco's Pools and Spa,Guaynabo,7877816843,sporting_goods_store,0.92
+Deportes,18latpr,Guaynabo,,sporting_goods_store,0.77
+Deportes,The Room Surf & Skate Shop,Guaynabo,7877078422,sporting_goods_store,0.98
+Deportes,D Piscinas Pool Mart,Guaynabo,7872472057,sporting_goods_store,0.83
+Deportes,Techbike,Guaynabo,7879483208,sporting_goods_store,0.72
+Deportes,Advanced Cycles Puerto Rico,Guaynabo,7877314175,sporting_goods_store,0.99
+Deportes,Royal Bicycles Unlimited,Guaynabo,7872403777,sporting_goods_store,0.8
+Deportes,AD Sports,Guaynabo,7877898898,sporting_goods_store,0.96
+Deportes,RP Sport & Uniforms,Guaynabo,7879949194,sporting_goods_store,0.93
+Deportes,Deportes Salvador Colom,Guaynabo,7877810765,sporting_goods_store,0.9
+Deportes,105 Johnny's Pool Super Center Inc.,Hatillo,7875446785,sporting_goods_store,0.95
+Deportes,The Room Surf & Skate Shop,Hatillo,7878153870,sporting_goods_store,0.96
+Deportes,Artes Gráficas UPRH,Humacao,7878509391,sporting_goods_store,0.96
+Deportes,Palmas Del Mar golf shop,Humacao,7876563015,sporting_goods_store,0.75
+Deportes,Humacao Marine Center,Humacao,7876567323,sporting_goods_store,0.99
+Deportes,Northwest Powersports,Isabela,7876480329,sporting_goods_store,0.8
+Deportes,Moku Surf Shop - Playa Jobos,Isabela,,sporting_goods_store,0.98
+Deportes,Isabela Outdoor Sports,Isabela,7874311090,sporting_goods_store,0.98
+Deportes,BBB Sporting Goods,Juana Díaz,7874332295,sporting_goods_store,0.98
+Deportes,Gol A Gol Pr,Juana Díaz,7872338490,sporting_goods_store,0.8
+Deportes,Podium Cycling Workshop,Las Piedras,7879902292,sporting_goods_store,0.83
+Deportes,Oscar BBQ Asadores PR,Loíza,7876886070,sporting_goods_store,0.71
+Deportes,Neptune's Divers,Manatí,7876027000,sporting_goods_store,0.97
+Deportes,El Viandon Bicycle Shop,Mayagüez,7875190791,sporting_goods_store,0.87
+Deportes,PUMA,Mayagüez,,sporting_goods_store,0.85
+Deportes,La Casa de los Trofeos,Mayagüez,7878317458,sporting_goods_store,0.88
+Deportes,Bicicross,Mayagüez,7878313144,sporting_goods_store,0.88
+Deportes,Cycle Room,Mayagüez,7879005252,sporting_goods_store,0.99
+Deportes,World Sports,Mayagüez,7872651855,sporting_goods_store,0.98
+Deportes,The Dive Shop,Mayagüez,7878336455,sporting_goods_store,0.97
+Deportes,Bike Fit Puerto Rico,Mayagüez,7878052605,sporting_goods_store,0.79
+Deportes,Bikes4You Mayaguez,Mayagüez,7879783444,sporting_goods_store,0.99
+Deportes,The Bike Studio PR,Mayagüez,7878313050,sporting_goods_store,0.93
+Deportes,Novodeportes,Peñuelas,7878362621,sporting_goods_store,0.83
+Deportes,Tropical Irrigation PR Inc,Ponce,7878131194,sporting_goods_store,0.95
+Deportes,The Shack Ponce,Ponce,7874329153,sporting_goods_store,0.98
+Deportes,Peña bike,Ponce,7872997484,sporting_goods_store,0.95
+Deportes,Fit2Run,Ponce,9394417233,sporting_goods_store,0.73
+Deportes,Sal Y Pesca,Ponce,7879878062,sporting_goods_store,0.99
+Deportes,Deportes Matías,Ponce,7878445560,sporting_goods_store,0.82
+Deportes,Ponce Bicycle Supply,Ponce,7878446972,sporting_goods_store,0.88
+Deportes,Los Pedales,Ponce,7878486972,sporting_goods_store,0.95
+Deportes,2ndbike Shop,Ponce,7876188445,sporting_goods_store,0.97
+Deportes,Blue Water Tackle Shop,Ponce,7878400707,sporting_goods_store,0.93
+Deportes,Bikes4You Ponce,Ponce,7879878444,sporting_goods_store,0.99
+Deportes,Mundos del Ciclismo,Ponce,7878421242,sporting_goods_store,0.97
+Deportes,One Stop,Quebradillas,7878953448,sporting_goods_store,0.94
+Deportes,Surf Town Rincón,Rincón,7878232515,sporting_goods_store,0.98
+Deportes,Playero Surf Shop,Rincón,,sporting_goods_store,0.75
+Deportes,Malibu Surf Shop,Rincón,7877049834,sporting_goods_store,0.71
+Deportes,Mitch Benton Custom Surfboards,Rincón,7875608215,sporting_goods_store,0.85
+Deportes,Patinetero,Rincón,7876986513,sporting_goods_store,0.89
+Deportes,Desecheo Surf Shop,Rincón,7878230674,sporting_goods_store,0.99
+Deportes,Skudin Surf Shack,Rincón,7878234324,sporting_goods_store,0.97
+Deportes,Puntas Surf Supplies,Rincón,7873661689,sporting_goods_store,0.99
+Deportes,YD Sport Center,Río Grande,9392809319,sporting_goods_store,0.98
+Deportes,SalinasSportShop,Salinas,7873853800,sporting_goods_store,0.81
+Deportes,HM Cycle Shop,Salinas,7876852121,sporting_goods_store,0.83
+Deportes,Bicicultura Shop,San Germán,7878925141,sporting_goods_store,0.76
+Deportes,Bike Factory Shop,San Germán,7876188380,sporting_goods_store,0.91
+Deportes,PUMA,San Juan,7877081731,sporting_goods_store,0.85
+Deportes,Nike Factory Store,San Juan,7877201400,sporting_goods_store,0.99
+Deportes,Fitness for Life,San Juan,7879935450,sporting_goods_store,0.95
+Deportes,Bike Shack,San Juan,7872872625,sporting_goods_store,0.93
+Deportes,Acampa Puerto Rico | San Juan,San Juan,7877060695,sporting_goods_store,0.92
+Deportes,Bike Stop Puerto Rico,San Juan,7877822282,sporting_goods_store,1.0
+Deportes,Naranja Print,San Juan,7873961604,sporting_goods_store,0.7
+Deportes,Locos Por Las Bicicletas,San Juan,7875627989,sporting_goods_store,0.96
+Deportes,Lalin's Leather Shop,San Juan,7877815305,sporting_goods_store,0.97
+Deportes,RunLife PR,San Juan,9393360616,sporting_goods_store,0.97
+Deportes,Soccer Gol,San Juan,9394374009,sporting_goods_store,0.89
+Deportes,Adrenaline Sportz,San Juan,7877535426,sporting_goods_store,0.94
+Deportes,Señorial Sports,San Juan,7877639979,sporting_goods_store,0.98
+Deportes,Bikes4You,San Juan,7872824444,sporting_goods_store,0.96
+Deportes,Trek Bicycle Puerto Rico,San Juan,7872824444,sporting_goods_store,0.74
+Deportes,PRO Bike,San Juan,7877618888,sporting_goods_store,0.97
+Deportes,FutbolMania,San Juan,7872827733,sporting_goods_store,0.95
+Deportes,Bike Republic,San Juan,7875082453,sporting_goods_store,0.94
+Deportes,Maiso's Bicycle Shop,San Juan,7872313796,sporting_goods_store,0.91
+Deportes,La Casa del Buzo,San Juan,7877582710,sporting_goods_store,0.98
+Deportes,Bikers San Juan,San Juan,7877572453,sporting_goods_store,0.87
+Deportes,Gracias Skate Shop,San Juan,7877255653,sporting_goods_store,0.97
+Deportes,En La Meta Running Store,San Juan,7877253532,sporting_goods_store,0.91
+Deportes,Sea Escapade PR,San Juan,9392838182,sporting_goods_store,0.89
+Deportes,Fit2Run,San Juan,7873020443,sporting_goods_store,0.98
+Deportes,Tour Golf and Tennis,San Juan,7877584653,sporting_goods_store,0.96
+Deportes,Ciclo Pedal Bike Shop,San Juan,7879630580,sporting_goods_store,0.96
+Deportes,adidas,San Juan,9397597095,sporting_goods_store,1.0
+Deportes,Rolers Skate Shop Tienda especializada en patines,San Juan,7872004569,sporting_goods_store,0.97
+Deportes,Cicla Bike Shop,San Juan,7872101554,sporting_goods_store,0.99
+Deportes,The Tackle Box Inc.,San Juan,7877261662,sporting_goods_store,0.95
+Deportes,N1 Surf Shop and Watersports Lesson Center,San Juan,7876441239,sporting_goods_store,0.93
+Deportes,RAD Kiteboarding,San Juan,7872129684,sporting_goods_store,0.98
+Deportes,E-bikes San Juan,San Juan,7873660886,sporting_goods_store,0.93
+Deportes,Rincon Deportivo SL,San Lorenzo,7874535767,nan,0.79
+Deportes,Jolo's Bike,San Sebastián,9392449828,sporting_goods_store,0.93
+Deportes,Mundo Pedal Bike Shop,San Sebastián,9392069974,sporting_goods_store,0.98
+Deportes,Zona Deportiva PR,Santa Isabel,7872107557,sporting_goods_store,0.92
+Deportes,Pura Vida Surf Shop,Toa Alta,7874837036,sporting_goods_store,0.97
+Deportes,Colmado El Deportivo,Toa Baja,9393494332,shopping,0.97
+Deportes,Player Sport,Toa Baja,7876713827,sporting_goods_store,0.98
+Deportes,Doctor Asics,Toa Baja,7874600706,sporting_goods_store,0.97
+Deportes,Candy Boutque,Toa Baja,7875652293,sporting_goods_store,0.78
+Deportes,North Sport Shop,Trujillo Alto,7879968887,sporting_goods_store,0.73
+Deportes,Centro deportivo Guarionex,Utuado,7878144397,sporting_goods_store,0.92
+Deportes,Warrior Fitness,Vega Alta,7878834500,sporting_goods_store,0.75
+Deportes,Jorge Bikes Vegaalta,Vega Alta,7876883061,sporting_goods_store,0.99
+Deportes,Johnny's Pool Super Center,Vega Baja,7878842424,sporting_goods_store,0.95
+Deportes,Bike Center PR,Vega Baja,7878585755,sporting_goods_store,0.98
+Deportes,Pedalea Bike Shop,Vega Baja,7876548667,sporting_goods_store,0.96
+Deportes,Medinas Fishing shop,Vega Baja,7878591959,sporting_goods_store,0.89
+Deportes,Black Beard Sports,Vieques,9392836841,sporting_goods_store,0.95
+Deportes,Rey Sport Shop,Villalba,7878470825,sporting_goods_store,0.94
+Deportes,Deportes Tormes INC,Yauco,7872671004,sporting_goods_store,0.86
+Joyería y accesorios,Marcel Designs,Aguada,7874315421,fashion_and_apparel_store,0.7
+Joyería y accesorios,Meraki Jewelry Studio PR & Gift Shop,Aguadilla,9392006875,fashion_and_apparel_store,0.73
+Joyería y accesorios,Sofia Jewelry,Aibonito,7877359494,fashion_and_apparel_store,0.78
+Joyería y accesorios,Fashion Trends,Arroyo,7872047967,fashion_and_apparel_store,0.72
+Joyería y accesorios,Joyeria Daniva,Barranquitas,7878577880,fashion_and_apparel_store,0.74
+Joyería y accesorios,Joyería Le Santi,Bayamón,7877872670,fashion_and_apparel_store,0.74
+Joyería y accesorios,Joyeria La Mejor ,Bayamón,7877689300,fashion_and_apparel_store,0.77
+Joyería y accesorios,Joyeria Borroto,Caguas,7877441135,fashion_and_apparel_store,0.72
+Joyería y accesorios,Kamino Nuevo Sports,Caguas,9393504546,fashion_and_apparel_store,0.79
+Joyería y accesorios,Joyeria Le Chain,Caguas,7877435681,fashion_and_apparel_store,0.77
+Joyería y accesorios,El Cano Joyeria y Relojeria,Camuy,9392437080,fashion_and_apparel_store,0.72
+Joyería y accesorios,Trollbeads Puerto Rico,Canóvanas,7874368600,fashion_and_apparel_store,0.74
+Joyería y accesorios,Joyeria Leomar,Canóvanas,7876480805,second_hand_store,0.98
+Joyería y accesorios,Garbo Puerto Rico,Carolina,7877914086,fashion_and_apparel_store,0.72
+Joyería y accesorios,Importaciones Fematy,Cayey,7875359191,fashion_and_apparel_store,0.75
+Joyería y accesorios,Joyería Los Bravos,Cidra,7877398214,fashion_and_apparel_store,0.71
+Joyería y accesorios,ZBeads & Jewelry,Humacao,7874325873,arts_crafts_and_hobby_store,0.91
+Joyería y accesorios,Taller Orocovix,Humacao,7879440185,fashion_and_apparel_store,0.74
+Joyería y accesorios,Joyeria Relax,Lajas,7876175538,fashion_and_apparel_store,0.71
+Joyería y accesorios,Sayris Beads & more,Las Piedras,7873260708,fashion_and_apparel_store,0.79
+Joyería y accesorios,AYS Joyeros,Mayagüez,7879227853,arts_crafts_and_hobby_store,0.8
+Joyería y accesorios,Joyeria Easy Money,Mayagüez,,fashion_and_apparel_store,0.71
+Joyería y accesorios,Alexahir's Jewelry- Super Pulguero de Mayaguez,Mayagüez,,fashion_and_apparel_store,0.76
+Joyería y accesorios,Elegant Bijoux,Mayagüez,7874760546,fashion_and_apparel_store,0.73
+Joyería y accesorios,Prime Gold Joyeros,Ponce,7879400019,fashion_and_apparel_store,0.77
+Joyería y accesorios,"Embroidery Boutique ,P.R.",Ponce,7879749138,fashion_and_apparel_store,0.76
+Joyería y accesorios,Joaquín joyeros plateria y relojeria,Ponce,7872212893,fashion_and_apparel_store,0.73
+Joyería y accesorios,Julio Abislaiman,San Juan,7877254000,fashion_and_apparel_store,0.79
+Joyería y accesorios,Joyeria Ilucion,San Juan,7877655685,fashion_and_apparel_store,0.76
+Joyería y accesorios,Invicta Store at Old San Juan,San Juan,7872969065,fashion_and_apparel_store,0.78
+Joyería y accesorios,Joyeria Demel,San Juan,7877245580,fashion_and_apparel_store,0.71
+Joyería y accesorios,Adrián Nuñez Joyeros,San Juan,7877253409,fashion_and_apparel_store,0.77
+Joyería y accesorios,Coral Accesorios,San Juan,7877541444,fashion_and_apparel_store,0.77
+Joyería y accesorios,El Russo PR & CO,San Juan,7875872855,fashion_and_apparel_store,0.75
+Joyería y accesorios,Orma by Denise Rovira,San Juan,7875850428,fashion_and_apparel_store,0.76
+Joyería y accesorios,IPhoneFix,San Juan,7877244033,fashion_and_apparel_store,0.71
+Joyería y accesorios,Cross Gallery,San Sebastián,7876981207,fashion_and_apparel_store,0.86
+Joyería y accesorios,WMP Beads Y Accesorios,Villalba,9392393285,fashion_and_apparel_store,0.96
+Joyería y accesorios,Jerry El Joyero,Yauco,7874146157,second_hand_store,0.71
+Regalos,Deluxe Party Outlet,Aguada,7874312326,specialty_store,0.96
+Regalos,Party Land,Aguada,7878686344,specialty_store,0.75
+Regalos,Goyito Rivera,Aguada,7878686165,specialty_store,0.96
+Regalos,Bordados Ebenezer,Aguada,7876087032,specialty_store,0.96
+Regalos,Floristería Amarilys Flowers,Aguada,7878680641,flowers_and_gifts_store,0.93
+Regalos,Trophy Master,Aguada,7875465632,specialty_store,0.97
+Regalos,Glowbo by Li Shop,Aguadilla,7878194627,specialty_store,0.77
+Regalos,Hacienda Paraiso,Aguadilla,7872129826,specialty_store,0.99
+Regalos,Party Surprise,Aguadilla,7878190021,specialty_store,0.89
+Regalos,Party World,Aibonito,7873819585,specialty_store,0.93
+Regalos,Floristeria Gloraliz,Aibonito,7877358907,flowers_and_gifts_store,0.96
+Regalos,Floristeria santiago,Aibonito,7877353971,flowers_and_gifts_store,0.98
+Regalos,Floristeria Evy,Arecibo,7878790271,flowers_and_gifts_store,0.91
+Regalos,Floristeria Celestial,Arecibo,9392492778,flowers_and_gifts_store,0.99
+Regalos,Nano's Party Supply,Arecibo,7879338323,specialty_store,0.91
+Regalos,Floristeria Abacoa,Arecibo,7876474162,flowers_and_gifts_store,0.94
+Regalos,Floristería Jalvin,Añasco,,flowers_and_gifts_store,0.88
+Regalos,Floristería Garces,Barceloneta,7876699139,flowers_and_gifts_store,0.93
+Regalos,BoxLunch,Barceloneta,9393335776,flowers_and_gifts_store,0.85
+Regalos,Ballon's Shop By La Familia,Barranquitas,7872163787,specialty_store,0.79
+Regalos,Floristería Pétalos,Bayamón,7877853737,flowers_and_gifts_store,0.83
+Regalos,Almacenes Colón,Bayamón,7874099461,specialty_store,0.99
+Regalos,Yaliz Florists Supplies,Bayamón,7877986370,flowers_and_gifts_store,0.89
+Regalos,Etmar Awards Inc.,Bayamón,7872696935,specialty_store,0.92
+Regalos,Otaku's Shop Rio Hondo,Bayamón,7874008425,flowers_and_gifts_store,0.95
+Regalos,The Fancy Balloon,Bayamón,7877408401,specialty_store,0.88
+Regalos,VIP Sports,Cabo Rojo,7879089901,specialty_store,0.98
+Regalos,Floristeria Maggie,Cabo Rojo,7876984501,flowers_and_gifts_store,0.99
+Regalos,Floristeria Cruz Monell,Cabo Rojo,7872146659,flowers_and_gifts_store,0.97
+Regalos,Floristería Fiorella caguas,Caguas,7876385573,flowers_and_gifts_store,0.98
+Regalos,Almacenes Colon Caguas,Caguas,7877449582,specialty_store,0.99
+Regalos,Party Candy,Camuy,7878200290,specialty_store,0.75
+Regalos,Floristeria Delismarie Gift Shop,Camuy,7873444342,flowers_and_gifts_store,0.7
+Regalos,Floristería Glamar,Camuy,7878983856,flowers_and_gifts_store,0.91
+Regalos,SM flowers floristeria,Canóvanas,7874022335,flowers_and_gifts_store,0.7
+Regalos,Hobby Corner Carolina,Carolina,7876907259,flowers_and_gifts_store,0.92
+Regalos,Otaku's Shop,Carolina,7877109858,flowers_and_gifts_store,0.97
+Regalos,Beautiful Balloons,Carolina,7877693973,specialty_store,0.94
+Regalos,"Ann Marie Trofeos, Placas, Rótulos, Promociones",Carolina,7877013570,flowers_and_gifts_store,0.71
+Regalos,Floristeria Estrellitas y Algo Mas,Carolina,7877680425,flowers_and_gifts_store,0.88
+Regalos,Trophie Home,Carolina,7877682220,specialty_store,0.84
+Regalos,Floristeria Flor Arte Sucursal en Funeraria Borinquen Memorial,Carolina,7874700584,flowers_and_gifts_store,0.95
+Regalos,Souvenir Depot,Carolina,,specialty_store,0.95
+Regalos,FIRST STOP Souvenirs,Carolina,7875096014,specialty_store,0.9
+Regalos,Casa Boricua Souvenirs,Cayey,7873807562,specialty_store,0.77
+Regalos,Souvenirs Outlet,Cayey,,shopping,0.74
+Regalos,Jumping City,Cayey,7874841961,specialty_store,0.77
+Regalos,Floristería Croto Jr.,Cayey,7877380032,flowers_and_gifts_store,0.96
+Regalos,Jostens,Cayey,7877385023,specialty_store,0.98
+Regalos,D'Kala Floristeria,Cayey,7875470780,flowers_and_gifts_store,0.95
+Regalos,Floristeria Brendy John,Ceiba,7878854190,flowers_and_gifts_store,0.97
+Regalos,Trofeos y Placas El Dugout,Cidra,7877398952,specialty_store,0.92
+Regalos,Floristeria El Tulipan,Dorado,7872783497,hardware_home_and_garden_store,0.98
+Regalos,Kreaciones Julia,Fajardo,7876557057,specialty_store,0.78
+Regalos,Floristeria Giorellas,Fajardo,7878606029,flowers_and_gifts_store,0.97
+Regalos,Caramor,Fajardo,7875348585,flowers_and_gifts_store,0.85
+Regalos,Magic Balloons,Fajardo,7879888075,specialty_store,0.8
+Regalos,Floristería Bloom Flower Boutique,Guayama,7876770889,flowers_and_gifts_store,0.97
+Regalos,Floristeria Adlisol,Guayama,7878668778,flowers_and_gifts_store,0.91
+Regalos,Floristería Mo-da Flowers,Guaynabo,9394600909,flowers_and_gifts_store,0.92
+Regalos,JB Trophies,Guaynabo,7877896527,specialty_store,0.94
+Regalos,Floristería Toque de Amor | Gurabo - Caguas,Gurabo,7877442288,flowers_and_gifts_store,0.95
+Regalos,Humacao Trophy Center,Humacao,7878524826,specialty_store,0.82
+Regalos,Floristeria L'Amour,Isabela,7874300014,flowers_and_gifts_store,0.95
+Regalos,Fusion Floral ART & Events,Isabela,7874098368,flowers_and_gifts_store,0.97
+Regalos,Floristería Silva,Isabela,7873755189,flowers_and_gifts_store,0.96
+Regalos,Floristeria Magda Jayuya,Jayuya,7878280537,flowers_and_gifts_store,0.92
+Regalos,Taino Mayor,Juana Díaz,9393460094,flowers_and_gifts_store,0.96
+Regalos,Floristería Calle 11,Juana Díaz,7873413804,flowers_and_gifts_store,0.75
+Regalos,Dettagli Event Planner & Party Shop,Juana Díaz,9392254797,specialty_store,0.71
+Regalos,Floristeria LA NENA,Lajas,7878991686,hardware_home_and_garden_store,0.98
+Regalos,Nautilus Souvenir & Beachwear,Lajas,7878994565,specialty_store,0.84
+Regalos,Petalos De Chocolate Floristeria and Gift Shop,Las Piedras,7877333662,flowers_and_gifts_store,0.96
+Regalos,Floristería Creativa,Las Piedras,7877334900,flowers_and_gifts_store,0.99
+Regalos,Floristeria Mi sueño ,Las Piedras,9392565088,flowers_and_gifts_store,0.73
+Regalos,Floristeria Valles Del Paraiso,Luquillo,7878894769,flowers_and_gifts_store,0.84
+Regalos,Party City,Mayagüez,7878315121,specialty_store,0.92
+Regalos,Floristeria La Casita by Muñequita,Mayagüez,7874300519,flowers_and_gifts_store,0.78
+Regalos,Mi pequeño bazar souvenir de Puerto Rico y productos naturales,Mayagüez,7879497866,specialty_store,0.98
+Regalos,Floristería Ideas,Naguabo,7877024459,flowers_and_gifts_store,0.88
+Regalos,Party Design and Supply,Orocovis,7875160226,specialty_store,0.82
+Regalos,Keds Souvenirs,Peñuelas,9399929314,flowers_and_gifts_store,0.87
+Regalos,Floreé floristeria,Ponce,7873940977,flowers_and_gifts_store,0.96
+Regalos,Quality Trophy Center,Ponce,7878410598,specialty_store,0.78
+Regalos,Floristeria Creaciones Marymar,Ponce,7874585677,flowers_and_gifts_store,0.97
+Regalos,Ready Set Blow Shop,Ponce,7879927130,specialty_store,0.93
+Regalos,Floristeria Miosotis,Ponce,7878434720,flowers_and_gifts_store,0.99
+Regalos,Party Place,Quebradillas,7878956900,specialty_store,0.84
+Regalos,Movie World,Rincón,9392249850,flowers_and_gifts_store,0.94
+Regalos,Pepon Souvenirs,Rincón,7878231881,specialty_store,0.97
+Regalos,Caribbean Trading Rincon,Rincón,7878882762,specialty_store,1.0
+Regalos,Artisan Forest,Río Grande,7879981516,specialty_store,0.98
+Regalos,Playa Las Picuas,Río Grande,,specialty_store,0.94
+Regalos,Floristeria Madeline,Sabana Grande,7878730775,flowers_and_gifts_store,0.98
+Regalos,Floristería Fiorella,Salinas,7878245481,flowers_and_gifts_store,0.98
+Regalos,Floristería Bryan Aguirre,Salinas,7874079867,flowers_and_gifts_store,0.75
+Regalos,Floristería El Rosal,San Germán,7878921610,flowers_and_gifts_store,0.97
+Regalos,"Elikonia Flowers, LLC",San Juan,7873811695,flowers_and_gifts_store,0.94
+Regalos,MINI placita la familia,San Juan,,flowers_and_gifts_store,0.84
+Regalos,"Flores, Regalos y Servicios de Correo",San Juan,7879235451,flowers_and_gifts_store,0.94
+Regalos,Party Shop PR,San Juan,7872204222,specialty_store,0.79
+Regalos,Floristería Flor Arte by Soli Almonte,San Juan,7877530288,flowers_and_gifts_store,0.9
+Regalos,Carpas Durán,San Juan,7873478083,specialty_store,0.79
+Regalos,Eduardo's Souvenir Shop,San Juan,7877567124,flowers_and_gifts_store,0.97
+Regalos,Souvenir 154,San Juan,7873762362,art_gallery,0.95
+Regalos,La Garita souvenirs,San Juan,7877251576,specialty_store,0.79
+Regalos,Amapola Souvenir Store,San Juan,7877222217,flowers_and_gifts_store,0.77
+Regalos,Top Shop,San Juan,7873107030,specialty_store,0.95
+Regalos,See U Soon,San Juan,7873685352,specialty_store,0.77
+Regalos,The Best Souvenir Shop,San Juan,7873072970,specialty_store,0.88
+Regalos,Borinquen discount souvenir,San Juan,7872649545,shopping,0.98
+Regalos,Mundo Taino,San Juan,7877211722,specialty_store,0.96
+Regalos,Tropical T-Shirts and Souvenirs,San Juan,7876401151,fashion_and_apparel_store,0.8
+Regalos,Racebox,San Juan,7876283144,specialty_store,0.77
+Regalos,BoxLunch,San Juan,9397394667,flowers_and_gifts_store,0.85
+Regalos,D'Foam Art,San Juan,7873545703,specialty_store,0.94
+Regalos,Aarti Souvenirs,San Juan,7877222850,flowers_and_gifts_store,0.94
+Regalos,Floristería Fiore,San Lorenzo,7873429694,flowers_and_gifts_store,0.95
+Regalos,Floristería Delia,Toa Alta,7878702179,flowers_and_gifts_store,0.71
+Regalos,Geosan Trophy,Toa Alta,7877999015,specialty_store,0.95
+Regalos,Luquis Collector Shop,Vega Baja,9392630989,flowers_and_gifts_store,0.96
+Regalos,Gines Trophy Center,Vega Baja,7878583200,specialty_store,0.98
+Regalos,Floristeria Steidel  By Annie Benitez,Yabucoa,7872661392,flowers_and_gifts_store,0.85
+Regalos,Sueños de Novia Mantelería y Decoración,Yauco,7872677563,specialty_store,0.71
+Regalos,Boricua del Paseo,Yauco,7872674558,specialty_store,0.98
+Regalos,Floristeria Madeline Yauco,Yauco,7878565492,flowers_and_gifts_store,0.97
+Zapatos,Bakers,Aguadilla,7878915790,fashion_and_apparel_store,0.76
+Zapatos,Novus,Barceloneta,7878464545,fashion_and_apparel_store,0.74
+Zapatos,Payless Shoe Source,Bayamón,7872691552,fashion_and_apparel_store,0.7
+Zapatos,La Defensa Bayamon Oeste..,Bayamón,7877408280,fashion_and_apparel_store,0.75
+Zapatos,Payless ShoeSource,Caguas,7872583820,fashion_and_apparel_store,0.71
+Zapatos,Caguas Sur,Caguas,,fashion_and_apparel_store,0.78
+Zapatos,Novus Outlet,Canóvanas,7872567035,fashion_and_apparel_store,0.79
+Zapatos,La Gloria,Canóvanas,7878760010,fashion_and_apparel_store,0.77
+Zapatos,Shops La Gloria,Cayey,7872633830,fashion_and_apparel_store,0.79
+Zapatos,Chinelaria Camargo,Cayey,7981782597,fashion_and_apparel_store,0.8
+Zapatos,Foot Locker,Cayey,,fashion_and_apparel_store,0.8
+Zapatos,Journeys,Fajardo,7878637878,fashion_and_apparel_store,0.71
+Zapatos,Shops La Gloria,Guayama,7878642346,fashion_and_apparel_store,0.79
+Zapatos,Bks Shoes,Guaynabo,8338778010,shopping,0.73
+Zapatos,Novus,Humacao,7878522360,fashion_and_apparel_store,0.72
+Zapatos,La Gloria,Jayuya,7878281444,fashion_and_apparel_store,0.77
+Zapatos,Journeys Kidz,Mayagüez,7878320896,fashion_and_apparel_store,0.8
+Zapatos,Vive la Moda,Moca,7875190289,fashion_and_apparel_store,0.78
+Zapatos,La Gloria,Orocovis,7878670373,fashion_and_apparel_store,0.75
+Zapatos,SKECHERS Factory Outlet,San Juan,9393557098,fashion_and_apparel_store,0.76
+Zapatos,EGO Shoes,San Juan,7877900325,fashion_and_apparel_store,0.72
+Zapatos,Mario Urban Exclusive,San Juan,7875944180,fashion_and_apparel_store,0.7
+Zapatos,Jimmy Choo,San Juan,7873320464,fashion_and_apparel_store,0.76
+Zapatos,GALERIA,San Juan,7877531141,fashion_and_apparel_store,0.82
+Zapatos,Flip Flop Shops,San Juan,7877511098,fashion_and_apparel_store,0.76
+Zapatos,Shoe Shine Zapateria Profesional,San Juan,7874606028,fashion_and_apparel_store,0.71
+Zapatos,La Defensa Barrio Obrero,San Juan,7877244412,fashion_and_apparel_store,0.72
+Zapatos,Antillas Shoe Corp.,San Juan,7877272475,fashion_and_apparel_store,0.74
+Zapatos,Sky Heels,San Juan,7877260186,fashion_and_apparel_store,0.74
+Zapatos,Journeys,Vega Alta,7878833429,fashion_and_apparel_store,0.78
+Zapatos,D'Lujo Calzados,Yauco,7876016149,fashion_and_apparel_store,0.75

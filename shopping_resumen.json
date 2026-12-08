@@ -1,0 +1,84 @@
+{
+ "modo": "aplicar",
+ "nuevos": 470,
+ "por_tipo": {
+  "Deportes": 180,
+  "Regalos": 126,
+  "Artesanías": 94,
+  "Joyería y accesorios": 39,
+  "Zapatos": 31
+ },
+ "descartes": {
+  "confianza baja": 824,
+  "no es shopping": 572,
+  "solo Foursquare": 51,
+  "ya en Findixi (teléfono)": 454,
+  "ya en Findixi": 39,
+  "repetido": 16
+ },
+ "por_pueblo_top": [
+  [
+   "San Juan",
+   115
+  ],
+  [
+   "Bayamón",
+   29
+  ],
+  [
+   "Ponce",
+   24
+  ],
+  [
+   "Mayagüez",
+   20
+  ],
+  [
+   "Caguas",
+   18
+  ],
+  [
+   "Aguadilla",
+   18
+  ],
+  [
+   "Carolina",
+   16
+  ],
+  [
+   "Guaynabo",
+   14
+  ],
+  [
+   "Cayey",
+   12
+  ],
+  [
+   "Rincón",
+   12
+  ],
+  [
+   "Fajardo",
+   11
+  ],
+  [
+   "Aguada",
+   10
+  ],
+  [
+   "Humacao",
+   8
+  ],
+  [
+   "Arecibo",
+   8
+  ],
+  [
+   "Cabo Rojo",
+   7
+  ]
+ ],
+ "creados": 470,
+ "id_desde": 20432,
+ "id_hasta": 20901
+}
