@@ -1,12 +1,16 @@
 name: overture-analisis
-# Solo lectura: compara los lugares de Overture Maps en PR con lo que tiene Findixi.
+# Compara (y con importar_piloto + aplicar, importa como borradores) los lugares de Overture Maps en PR con lo que tiene Findixi.
 on:
   workflow_dispatch:
     inputs:
       script:
-        description: "analizar_pr o piloto_ponce"
+        description: "analizar_pr, piloto_ponce o importar_piloto"
         required: true
         default: analizar_pr
+      modo:
+        description: "importar_piloto: preview o aplicar"
+        required: false
+        default: preview
       pueblo:
         description: "Pueblo para el piloto"
         required: false
@@ -29,6 +33,7 @@ jobs:
       - run: python3 tools/overture/${{ inputs.script }}.py
         env:
           PUEBLO: ${{ inputs.pueblo }}
+          MODO: ${{ inputs.modo }}
       - name: Dejar el reporte en la rama overture-analisis
         if: ${{ always() }}
         run: |
