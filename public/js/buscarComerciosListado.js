@@ -2268,7 +2268,12 @@ export async function fetchCercanosParaCoordenadas({
     const normalizados = (Array.isArray(data) ? data : []).map((record) =>
       normalizarComercio(record, referencia)
     );
-    return normalizados.filter((c) => resolverPlanComercio(c).aparece_en_cercanos);
+    // Los activos con plan van primero; si se piden, después los "por reclamar" (sin verificar), por distancia
+    const rango = (c) => (c.activo === true ? (resolverPlanComercio(c).aparece_en_cercanos ? 0 : 1) : 2);
+    return normalizados
+      .filter((c) => (incluirInactivos && c.activo !== true) || resolverPlanComercio(c).aparece_en_cercanos)
+      .map((c) => ({ ...c, sinVerificar: c.activo !== true }))
+      .sort((a, b) => rango(a) - rango(b) || (a.distanciaKm ?? 99) - (b.distanciaKm ?? 99));
   } catch (error) {
     console.error('❌ Error en fetchCercanosParaCoordenadas:', error);
     if (throwOnError) throw error;

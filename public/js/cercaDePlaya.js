@@ -38,6 +38,7 @@ export async function mostrarCercanosPlaya(PLAYA_ID) {
       radioKm: 15,
       categoriaOpcional: null,
       abiertoAhora: null,
+      incluirInactivos: true, // también los "por reclamar", después de los verificados
     });
   } catch (error) {
     console.error('❌ Error cargando comercios cercanos a la playa:', error);

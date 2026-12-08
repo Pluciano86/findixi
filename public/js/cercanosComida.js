@@ -69,7 +69,8 @@ export async function mostrarCercanosComida(comercioOrigen) {
     if (errorCat) throw errorCat;
     const categoriasValidas = categorias?.map(c => c.id) || [];
 
-    // 🔹 Obtener comercios activos con relación de categorías
+    // 🔹 Comercios en ~11 km alrededor: los activos y también los "por reclamar" (no verificados).
+    //    Nunca los archivados. Se piden por zona para no traer toda la isla.
     const { data: comercios, error } = await supabase
       .from('Comercios')
       .select(`
@@ -80,6 +81,9 @@ export async function mostrarCercanosComida(comercioOrigen) {
         latitud,
         longitud,
         activo,
+        estado_listing,
+        logo,
+        portada,
         idMunicipio,
         plan_id,
         plan_nivel,
@@ -94,8 +98,11 @@ export async function mostrarCercanosComida(comercioOrigen) {
         propietario_verificado,
         ComercioCategorias ( idCategoria )
       `)
-      .eq('activo', true)
-      .neq('id', comercioOrigen.id);
+      .gte('latitud', origenCoords.lat - 0.1).lte('latitud', origenCoords.lat + 0.1)
+      .gte('longitud', origenCoords.lon - 0.105).lte('longitud', origenCoords.lon + 0.105)
+      .or('estado_listing.is.null,estado_listing.neq.archivado')
+      .neq('id', comercioOrigen.id)
+      .limit(1000);
 
     if (error) throw error;
 
@@ -107,17 +114,21 @@ export async function mostrarCercanosComida(comercioOrigen) {
       .or(`comercio_id.eq.${Number(comercioOrigen.id)},sucursal_id.eq.${Number(comercioOrigen.id)}`);
     const sucursalesIds = new Set((rel || []).flatMap((r) => [Number(r.comercio_id), Number(r.sucursal_id)]));
 
-    const comerciosFiltrados = comercios
+    // Orden: 1) activos con plan que sale en "cerca de", 2) otros activos, 3) por reclamar (sin verificar)
+    const rango = (c) => (c.activo === true ? (resolverPlanComercio(c).aparece_en_cercanos ? 0 : 1) : 2);
+
+    const comerciosFiltrados = (comercios || [])
       .filter((c) => !sucursalesIds.has(Number(c.id)))
       .filter((c) => c.ComercioCategorias?.some((cc) => categoriasValidas.includes(cc.idCategoria)))
-      .filter((c) => resolverPlanComercio(c).aparece_en_cercanos);
+      .map((c) => ({ ...c, rangoCercanos: rango(c), sinVerificar: c.activo !== true }));
 
-    const comerciosConCoords = comerciosFiltrados.filter(c =>
-      typeof c.latitud === 'number' &&
-      typeof c.longitud === 'number' &&
-      !isNaN(c.latitud) &&
-      !isNaN(c.longitud)
-    );
+    // Solo se calcula la ruta en carro de los más cercanos en línea recta (más rápido y no gasta)
+    const comerciosConCoords = comerciosFiltrados
+      .filter((c) => typeof c.latitud === 'number' && typeof c.longitud === 'number' && !isNaN(c.latitud) && !isNaN(c.longitud))
+      .map((c) => ({ ...c, _km: calcularDistancia(origenCoords.lat, origenCoords.lon, c.latitud, c.longitud) }))
+      .sort((a, b) => a.rangoCercanos - b.rangoCercanos || a._km - b._km)
+      .filter((c) => c._km <= 12)
+      .slice(0, 40);
 
     // 🔹 Calcular distancia y tiempo en vehículo
     const listaConTiempos = await Promise.all(
@@ -195,17 +206,17 @@ export async function mostrarCercanosComida(comercioOrigen) {
 
       comercio.portada = imgPortada
         ? getPublicBase(`galeriacomercios/${imgPortada.imagen}`)
-        : 'https://placehold.co/200x120?text=Sin+Portada';
+        : (comercio.portada || 'https://zgjaxanqfkweslkxtayt.supabase.co/storage/v1/object/public/imagenesapp/enpr/lugarnodisponible.jpg');
 
       comercio.logo = imgLogo
         ? getPublicBase(`galeriacomercios/${imgLogo.imagen}`)
-        : 'https://placehold.co/40x40?text=Logo';
+        : (comercio.logo || 'https://zgjaxanqfkweslkxtayt.supabase.co/storage/v1/object/public/findixi/logoNoActivo.png');
     });
 
     // 🔹 Filtrar los más cercanos (máximo 10 minutos)
     const cercanos = listaConTiempos
       .filter((c) => c.minutosCrudos !== null && c.minutosCrudos <= 10)
-      .sort((a, b) => a.minutosCrudos - b.minutosCrudos)
+      .sort((a, b) => a.rangoCercanos - b.rangoCercanos || a.minutosCrudos - b.minutosCrudos)
       // Si un sitio tiene varios locales cerca (ej. Jalapeños), solo sale el más cercano.
       .filter((c, i, arr) => arr.findIndex((o) => nombreClave(o.nombre) === nombreClave(c.nombre)) === i)
       .slice(0, 12);

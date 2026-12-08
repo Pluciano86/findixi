@@ -79,6 +79,9 @@ export function cardComercioSlide(comercio) {
     <div class="w-full h-24 relative bg-gray-200">
       <img src="${escSlide(fotoPequena(portada, 480) || "https://placehold.co/200x120?text=Portada")}" alt="Portada"
            class="w-full h-full object-cover" loading="lazy" />
+      ${comercio.sinVerificar || comercio.activo === false
+        ? `<span class="absolute top-1.5 left-1.5 z-10 rounded-full bg-white/95 px-2 py-0.5 text-[10px] font-semibold text-gray-600 border border-gray-200">Sin verificar</span>`
+        : ""}
       <div class="absolute -bottom-7 left-1/2 -translate-x-1/2 w-16 h-16 bg-white rounded-full border-[3px] border-white shadow-[0px_-12px_9px_-5px_rgba(0,_0,_0,_0.35)] overflow-hidden z-10">
         <img src="${escSlide(fotoPequena(logo, 120) || "https://placehold.co/40x40?text=Logo")}" alt="Logo" class="w-full h-full object-contain bg-white" loading="lazy" />
       </div>
