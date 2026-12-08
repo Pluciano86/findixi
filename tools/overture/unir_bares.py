@@ -88,8 +88,8 @@ def main():
         rest("DELETE", f"ComercioCategorias?idCategoria=eq.{BARES}")
         rest("PATCH", "Comercios?categoria=eq.Bares", json={"categoria": "Jangueo"}, headers={"Prefer": "return=minimal"})
         # 4) Desactivar Bares si la tabla tiene esa columna
-        if cats and any("activo" in c for c in cats):
-            rest("PATCH", f"Categorias?id=eq.{BARES}", json={"activo": False})
+        if cats and any("activa" in c for c in cats):
+            rest("PATCH", f"Categorias?id=eq.{BARES}", json={"activa": False})
         rep.update(jangueo_anadido=len(poner), subcategorias_movidas=movidas, subcategorias_fusionadas=fusionadas)
     (OUT / "unir_bares.json").write_text(json.dumps(rep, ensure_ascii=False, indent=1))
     print(json.dumps(rep, ensure_ascii=False, indent=1)[:4000])
