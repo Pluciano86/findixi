@@ -40,7 +40,39 @@ def km(a, b, c, d):
     return 12742 * math.asin(math.sqrt(x))
 
 
+def repetidos():
+    """Solo lectura: busca parecidos entre lo importado (IDS_DESDE..IDS_HASTA) y todo lo demás del pueblo."""
+    from difflib import SequenceMatcher
+    muni = rest("GET", f"Municipios?select=id&nombre=eq.{PUEBLO}")[0]
+    desde, hasta = int(os.environ.get("IDS_DESDE", 7500)), int(os.environ.get("IDS_HASTA", 8082))
+    todos = rest("GET", f"Comercios?select=id,nombre,telefono,latitud,longitud,activo,categoria,subCategorias&idMunicipio=eq.{muni['id']}&limit=5000")
+    cc = rest("GET", "ComercioCategorias?select=idComercio,idCategoria&limit=20000")
+    cats = {}
+    for r in cc: cats.setdefault(r["idComercio"], []).append(r["idCategoria"])
+    nuevos = [c for c in todos if desde <= c["id"] <= hasta]
+    viejos = [c for c in todos if not (desde <= c["id"] <= hasta)]
+    tel = lambda t: re.sub(r"\D", "", str(t or ""))[-7:]
+    pares = []
+    for a in nuevos:
+        for b in viejos + [x for x in nuevos if x["id"] > a["id"]]:
+            na, nb = norm(a["nombre"]), norm(b["nombre"])
+            sim = SequenceMatcher(None, na, nb).ratio()
+            contiene = len(min(na, nb, key=len)) >= 5 and (na in nb or nb in na)
+            mismo_tel = tel(a["telefono"]) and tel(a["telefono"]) == tel(b["telefono"])
+            d = km(float(a["latitud"]), float(a["longitud"]), float(b["latitud"]), float(b["longitud"])) \
+                if a.get("latitud") and b.get("latitud") else 99
+            if mismo_tel or ((sim >= 0.8 or contiene) and d <= 2.0):
+                pares.append({"nuevo": [a["id"], a["nombre"], cats.get(a["id"])], "otro": [b["id"], b["nombre"], cats.get(b["id"]), b["activo"]],
+                              "sim": round(sim, 2), "km": round(d, 2), "mismo_tel": bool(mismo_tel)})
+    multi = [{"id": c["id"], "nombre": c["nombre"], "cats": cats.get(c["id"])} for c in viejos if len(cats.get(c["id"], [])) > 1]
+    rep = {"pares": pares, "viejos_con_varias_categorias": multi}
+    (OUT / f"repetidos_{norm(PUEBLO).replace(' ', '_')}.json").write_text(json.dumps(rep, ensure_ascii=False, indent=1))
+    print(len(pares), "pares;", len(multi), "con varias categorías")
+
+
 def main():
+    if MODO == "repetidos":
+        return repetidos()
     archivo = AQUI / "data" / f"piloto_{norm(PUEBLO).replace(' ', '_')}.json"
     lista = json.loads(archivo.read_text())
     rep = {"modo": MODO, "pueblo": PUEBLO, "total_lista": len(lista)}
