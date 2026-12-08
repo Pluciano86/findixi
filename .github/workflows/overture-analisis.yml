@@ -4,11 +4,11 @@ on:
   workflow_dispatch:
     inputs:
       script:
-        description: "analizar_pr, piloto_ponce o importar_piloto"
+        description: "analizar_pr, piloto_ponce, importar_piloto o unir_bares"
         required: true
         default: analizar_pr
       modo:
-        description: "importar_piloto: preview o aplicar"
+        description: "importar_piloto / unir_bares: preview, aplicar o repetidos"
         required: false
         default: preview
       pueblo:
