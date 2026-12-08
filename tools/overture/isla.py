@@ -26,7 +26,7 @@ MODO = (os.environ.get("MODO") or "preview").strip().lower()
 SALTAR = {P.norm(x) for x in (os.environ.get("SALTAR") or "Ponce").split(",") if x.strip()}
 H = {"apikey": P.KEY, "Authorization": f"Bearer {P.KEY}", "Content-Type": "application/json"}
 
-EXCLUIR_MAS = r"\bnutri|club de nutricion|herbalife|\bdr\b|\bdra\b|doctor|liquor|licorer|farmacia|pharmacy|funeral|seguros|insurance"
+EXCLUIR_MAS = r"repair|reparacion|\bsupply\b|supplies|distribuidor|wholesale|mayorista|healing|colmado|supermercado|\bnutri|club de nutricion|herbalife|\bdr\b|\bdra\b|doctor|liquor|licorer|farmacia|pharmacy|funeral|seguros|insurance"
 FAST_FOOD = re.compile(r"burger king|chick-fil-a|domino|kfc|little caesars|marco's pizza|mcdonald|papa john|pizza hut|pollo tropical|popeyes|"
                        r"panda express|subway|taco bell|taco maker|wendy's|firehouse subs|hot potato|mes[oó]n s[aá]ndwich|church's|checkers|"
                        r"jersey mike|five guys|sbarro|arby's|dairy queen|krystal|smoothie king|el mes[oó]n", re.I)
@@ -107,7 +107,8 @@ def main():
         if (r.get("confidence") or 0) < P.CONF_MIN: descartes["confianza baja"] += 1; continue
         cid = P.categoria_findixi(r)
         if not cid: continue
-        if re.search(EXCLUIR_MAS, P.norm(r["nombre"])): descartes["no es para Findixi"] += 1; continue
+        if re.search(EXCLUIR_MAS, P.norm(r["nombre"])) or re.search(r"supplier|distributor|wholesale|grocery|convenience|repair", str(r.get("basic_category") or "")):
+            descartes["no es para Findixi"] += 1; continue
         m = municipio_de(r)
         if P.norm(m["nombre"]) in SALTAR: descartes["pueblo ya hecho"] += 1; continue
         if P.metros(r["lat"], r["lon"], m["latitud"], m["longitud"]) > 30000: descartes["lejos de su pueblo"] += 1; continue
