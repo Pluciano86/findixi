@@ -67,7 +67,7 @@ async function cargar() {
 
   const [c, cats, subs, munis, rc, rs, hs, ams, ra, esp, planes] = await Promise.all([
     supabase.from('Comercios').select('*').eq('id', id).maybeSingle(),
-    supabase.from('Categorias').select('id, nombre').order('nombre'),
+    supabase.from('Categorias').select('id, nombre, activa').order('nombre'),
     supabase.from('subCategoria').select('id, nombre, idCategoria').eq('activo', true).order('nombre'),
     supabase.from('Municipios').select('id, nombre').order('nombre'),
     supabase.from('ComercioCategorias').select('idCategoria').eq('idComercio', id),
@@ -79,7 +79,7 @@ async function cargar() {
     supabase.from('planes').select('id, nombre, nivel, precio, activo, orden, descripcion_corta').order('orden'),
   ]);
   if (c.error || !c.data) { $('cargando').textContent = 'No se pudo cargar el comercio.'; return; }
-  catalogo = { categorias: cats.data || [], subcategorias: subs.data || [], municipios: munis.data || [], amenidades: ams.data || [], planes: planes.data || [] };
+  catalogo = { categorias: (cats.data || []).filter((k) => k.activa !== false || (rc.data || []).some((r) => Number(r.idCategoria) === k.id)), subcategorias: subs.data || [], municipios: munis.data || [], amenidades: ams.data || [], planes: planes.data || [] };
   info = c.data;
   nivel = Number(info.plan_nivel) || 0;
   if (DUENO) {

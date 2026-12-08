@@ -31,6 +31,7 @@ export async function cargarCategorias() {
     const { data, error } = await supabase
       .from('Categorias')
       .select('id, nombre')
+      .or('activa.is.null,activa.eq.true')
       .order('nombre');
 
     if (error) {

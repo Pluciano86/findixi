@@ -957,6 +957,7 @@ async function cargarCategoriasDropdown() {
     const { data, error } = await supabase
       .from('Categorias')
       .select('id, nombre, nombre_es, nombre_en, nombre_zh, nombre_fr, nombre_pt, nombre_de, nombre_it, nombre_ko, nombre_ja')
+      .or('activa.is.null,activa.eq.true')
       .order('nombre');
     if (error) throw error;
     const lang = (getLang() || 'es').toLowerCase().split('-')[0];

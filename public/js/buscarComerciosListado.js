@@ -33,6 +33,8 @@ const EMOJIS_CATEGORIA = {
   "Panadería": "🥖",
   "Bares": "🍸",
   "Playgrounds": "🛝",
+  "Pa' Divertirse": "🎢",
+  "Shopping": "🛍️",
 };
 
 

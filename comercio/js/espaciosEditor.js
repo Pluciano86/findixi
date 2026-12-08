@@ -131,7 +131,7 @@ function elegirArchivo() {
 async function cargar() {
   const [c, cats, subs, rc, pc, es, hx] = await Promise.all([
     supabase.from('Comercios').select('id, nombre, portada, logo, plan_nivel').eq('id', id).maybeSingle(),
-    supabase.from('Categorias').select('id, nombre').order('nombre'),
+    supabase.from('Categorias').select('id, nombre, activa').order('nombre'),
     supabase.from('subCategoria').select('id, nombre, idCategoria').eq('activo', true).order('nombre'),
     supabase.from('ComercioCategorias').select('idCategoria').eq('idComercio', id),
     supabase.from('comercio_portada_categoria').select('idCategoria, imagen').eq('idComercio', id),
@@ -140,7 +140,7 @@ async function cargar() {
   ]);
   if (es.error && /comercio_espacios/.test(es.error.message || '')) return false; // la base de datos todavía no tiene las tablas
   info = c.data || {};
-  categorias = (cats.data || []).filter((x) => !/^bares$/i.test(x.nombre));
+  categorias = (cats.data || []).filter((x) => x.activa !== false);
   subcategorias = subs.data || [];
   misCategorias = (rc.data || []).map((r) => Number(r.idCategoria));
   portadasCat = Object.fromEntries((pc.data || []).map((r) => [Number(r.idCategoria), r.imagen]));
