@@ -22,7 +22,7 @@ TIPOS = [
     (r"surf_shop|surf shop|surfboard|swimwear|beach_store|dive_shop|\bsurf\b", "Playa y surf"),
     (r"jewelry|jewel|joyer|watch_store|accessories_store|sunglasses", "Joyería y accesorios"),
 ]
-NO_ES = r"repair|reparacion|wholesale|distribu|mayorista|school|escuela|academ|church|iglesia|clinic|medical|optic|pharma|farmacia|auto|tire|gomera|funeral|seguros"
+NO_ES = r"rental|alquiler|\bfix\b|enmarcad|framing|empeno|pawn|complejo|polideportivo|poli deportivo|estadio|parque|recreacion|\bsalon\b|hostel|villa|cabana|house|repair|reparacion|wholesale|distribu|mayorista|school|escuela|academ|church|iglesia|clinic|medical|optic|pharma|farmacia|auto|tire|gomera|funeral|seguros"
 
 
 def rest(method, path, **kw):
@@ -73,6 +73,10 @@ def main():
         tipo = next((t for patron, t in TIPOS if re.search(patron, texto)), None)
         if not tipo: continue
         nn = P.norm(r["nombre"])
+        bc = str(r.get("basic_category") or "")
+        if not re.search(r"store|shop|shopping|specialty|fashion|apparel|gift|craft|jewel|souvenir|art_gallery|market|nan", bc) or \
+           re.search(r"lodging|beach|resort|bed_and_breakfast|sport_or_fitness|stadium|park|public_utility|travel", bc):
+            descartes["no es shopping"] += 1; continue
         if re.search(NO_ES, P.norm(r["nombre"])) : descartes["no es shopping"] += 1; continue
         if re.search(r"health|medicine|clinic|automotive|vehicle|gas_station|eatery|restaurant|real_estate|grocery|convenience",
                      str(r.get("basic_category") or "")):
