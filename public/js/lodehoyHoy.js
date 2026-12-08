@@ -43,6 +43,91 @@ function urlSegura(u) {
   } catch { return null; }
 }
 
+/* ---------- Filtro de lugar (municipio o área) ---------- */
+const norm = (v) => String(v || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+const geo = { municipios: [], areas: [] };
+let lugar = (() => { try { return JSON.parse(localStorage.getItem('lodehoyLugar') || 'null'); } catch { return null; } })();
+
+async function cargarGeo() {
+  const [m, a] = await Promise.all([
+    supabase.from('Municipios').select('*').order('nombre'),
+    supabase.from('Area').select('*'),
+  ]);
+  geo.municipios = (m.data || []).map((x) => ({ ...x, n: norm(x.nombre) }));
+  geo.areas = (a.data || []).map((x) => ({ id: x.idArea ?? x.id, nombre: x.nombre_es || x.nombre }))
+    .filter((x) => x.id != null && x.nombre).sort((x, y) => x.nombre.localeCompare(y.nombre));
+}
+
+// Nombres (normalizados) de los municipios que entran en el filtro; null = toda la isla
+function municipiosFiltro() {
+  if (!lugar) return null;
+  if (lugar.tipo === 'municipio') return new Set([norm(lugar.nombre)]);
+  return new Set(geo.municipios.filter((m) => String(m.idArea) === String(lugar.id)).map((m) => m.n));
+}
+const entra = (municipio) => { const f = municipiosFiltro(); return !f || f.has(norm(municipio)); };
+function nombreLugar() { return lugar?.nombre || ''; }
+
+function centroMunicipio(nombre) {
+  const m = geo.municipios.find((x) => x.n === norm(nombre));
+  const lat = Number(m?.latitud ?? m?.lat), lon = Number(m?.longitud ?? m?.lng ?? m?.lon);
+  return Number.isFinite(lat) && Number.isFinite(lon) && lat ? { lat, lon } : null;
+}
+
+function pintarSelectorLugar(alCambiar) {
+  const sel = $('hoyLugar');
+  if (!sel) return;
+  sel.replaceChildren();
+  const op = (value, text) => { const o = el('option', null, text); o.value = value; return o; };
+  sel.append(op('', t('hoy.todaLaIsla')));
+  const ga = el('optgroup'); ga.label = t('hoy.areas');
+  geo.areas.forEach((a) => ga.append(op(`area:${a.id}`, a.nombre)));
+  const gm = el('optgroup'); gm.label = t('hoy.municipios');
+  geo.municipios.forEach((m) => gm.append(op(`municipio:${m.id}`, m.nombre)));
+  if (geo.areas.length) sel.append(ga);
+  sel.append(gm);
+  sel.value = lugar ? `${lugar.tipo}:${lugar.id}` : '';
+  if (sel.value === '' && lugar) lugar = null;
+  sel.onchange = () => {
+    const [tipo, id] = sel.value.split(':');
+    const fuente = tipo === 'area' ? geo.areas : geo.municipios;
+    const x = fuente.find((f) => String(f.id) === id);
+    lugar = x ? { tipo, id: x.id, nombre: x.nombre } : null;
+    try { localStorage.setItem('lodehoyLugar', JSON.stringify(lugar)); } catch { /* sin almacenamiento */ }
+    alCambiar();
+  };
+}
+
+/* ---------- Tarjeta grande que se desliza; las filas de abajo siguen a la que se ve ---------- */
+function carruselConFilas(cont, items, grande, fila, maxGrandes = 8) {
+  const grandes = items.slice(0, maxGrandes);
+  const pista = el('div', 'hoy-scroller flex gap-3 overflow-x-auto');
+  pista.style.scrollSnapType = 'x mandatory';
+  grandes.forEach((it) => {
+    const g = grande(it);
+    g.classList.add('flex-shrink-0');
+    g.style.width = '100%';
+    g.style.scrollSnapAlign = 'start';
+    pista.append(g);
+  });
+  cont.append(pista);
+  const puntos = el('div', 'flex justify-center gap-[5px] mt-2');
+  if (grandes.length > 1) {
+    grandes.forEach(() => puntos.append(el('span', 'h-[6px] rounded-full transition-all')));
+    cont.append(puntos);
+  }
+  const filas = el('div', 'flex flex-col gap-[10px] mt-[10px]');
+  cont.append(filas);
+  let actual = -1;
+  const pintar = (k) => {
+    if (k === actual) return;
+    actual = k;
+    [...puntos.children].forEach((p, i) => { p.className = `h-[6px] rounded-full transition-all ${i === k ? 'w-4 bg-[#023047]' : 'w-[6px] bg-[#c5d3dc]'}`; });
+    filas.replaceChildren(...items.slice(k + 1, k + 4).map(fila));
+  };
+  pista.addEventListener('scroll', () => pintar(Math.round(pista.scrollLeft / Math.max(1, pista.clientWidth + 12))), { passive: true });
+  pintar(0);
+}
+
 /* ---------- Encabezado ---------- */
 function pintarEncabezado() {
   const fecha = new Date().toLocaleDateString(locale(), { timeZone: ZONA, weekday: 'long', day: 'numeric', month: 'long' });
@@ -81,6 +166,7 @@ async function cargarEventos() {
       boletos: urlSegura(f.eventos_municipios.enlaceboletos),
       fecha: f.fecha,
       hora: f.horainicio && !String(f.horainicio).startsWith('00:00') ? formatearHora(f.horainicio) : '',
+      hora24: f.horainicio && !String(f.horainicio).startsWith('00:00') ? String(f.horainicio) : '',
     }))
     // Un mismo evento sale una sola vez (el día más cercano)
     .filter((e) => (vistos.has(e.id) ? false : (vistos.add(e.id), true)));
@@ -152,29 +238,45 @@ function tarjetaEventoGrande(e) {
   return art;
 }
 
-function pintarEventos(lista) {
+function minutosDe(hora24) {
+  const m = /^(\d{1,2}):(\d{2})/.exec(String(hora24 || ''));
+  return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+}
+
+// Hoy: primero lo que empieza más pronto; a la misma hora, lo más cerca. Lo que empezó hace más de 2 horas va al final.
+function ordenarEventosHoy(lista, ref) {
+  const { hora } = ahoraPR();
+  const ahora = minutosDe(hora);
+  return lista
+    .map((e) => {
+      const ini = minutosDe(e.hora24);
+      const c = ref ? centroMunicipio(e.municipio) : null;
+      const km = c ? calcularDistanciaHaversineKm(ref.lat, ref.lon, c.lat, c.lon) : null;
+      return { e, ini, km, paso: ini != null && ini < ahora - 120 };
+    })
+    .sort((a, b) => (a.paso - b.paso)
+      || (Math.floor((a.ini ?? 1439) / 60) - Math.floor((b.ini ?? 1439) / 60))
+      || ((a.km ?? 1e9) - (b.km ?? 1e9))
+      || ((a.ini ?? 1439) - (b.ini ?? 1439)))
+    .map((x) => x.e);
+}
+
+function pintarEventos(todos, ref) {
   const sec = $('hoyEventos');
   const cont = $('hoyEventosContenido');
   if (!sec || !cont) return;
   cont.replaceChildren();
-  if (!lista.length) { sec.classList.add('hidden'); return; }
+  const lista = todos.filter((e) => entra(e.municipio));
   sec.classList.remove('hidden');
-  const hoy = lista.filter((e) => e.fecha === fechaISO(0));
+  const hoy = ordenarEventosHoy(lista.filter((e) => e.fecha === fechaISO(0)), ref);
   const luego = lista.filter((e) => e.fecha !== fechaISO(0));
   if (hoy.length) {
-    cont.append(tarjetaEventoGrande(hoy[0]));
-    const masHoy = hoy.slice(1, 4);
-    if (masHoy.length) {
-      const filas = el('div', 'flex flex-col gap-[10px] mt-[10px]');
-      masHoy.forEach((e) => filas.append(filaEvento(e)));
-      cont.append(filas);
-    }
+    carruselConFilas(cont, hoy, tarjetaEventoGrande, filaEvento);
   } else {
-    cont.append(el('p', 'mt-2 text-[14px] text-[#52677a]', t('hoy.sinEventosHoy')));
+    cont.append(el('p', 'mt-2 text-[14px] text-[#52677a]', lugar ? t('hoy.sinEventosHoyEn', { lugar: nombreLugar() }) : t('hoy.sinEventosHoy')));
   }
   // Si hoy hay pocos, se enseñan los que vienen
-  const faltan = Math.max(0, 4 - Math.min(hoy.length, 4)) + (hoy.length ? 0 : 1);
-  const proximos = luego.slice(0, Math.max(2, faltan));
+  const proximos = luego.slice(0, hoy.length >= 4 ? 2 : 4);
   if (proximos.length) {
     const titulo = proximos.every((e) => e.fecha === fechaISO(1)) ? t('hoy.yManana') : t('hoy.proximos');
     cont.append(el('p', 'mt-5 mb-2 text-[13px] tracking-[1.2px] uppercase text-[#52677a] font-medium', titulo));
@@ -185,12 +287,18 @@ function pintarEventos(lista) {
 }
 
 /* ---------- Playas ---------- */
-async function cargarPlayas(ref) {
-  const { data, error } = await supabase.from('playas').select('*').or('activo.is.null,activo.eq.true');
-  if (error) throw error;
+let playasCache = null;
+async function cargarPlayas() {
+  if (!playasCache) {
+    const { data, error } = await supabase.from('playas').select('*').or('activo.is.null,activo.eq.true');
+    if (error) throw error;
+    playasCache = data || [];
+  }
   // Solo playas con foto de verdad (Lo de Hoy entra por los ojos)
   const conFoto = (p) => /^https?:\/\//.test(String(p.imagen || '')) && !/NoDispon/i.test(String(p.imagen));
-  const lista = (data || []).filter((p) => !p.bote && conFoto(p) && Number.isFinite(Number(p.latitud)) && Number.isFinite(Number(p.longitud)));
+  const todas = playasCache.filter((p) => !p.bote && conFoto(p) && Number.isFinite(Number(p.latitud)) && Number.isFinite(Number(p.longitud)));
+  const enLugar = todas.filter((p) => entra(p.municipio));
+  const lista = enLugar.length ? enLugar : todas;
   // Candidatas: con foto primero, mezcladas, hasta 12 por costa
   const porCosta = new Map();
   lista.sort(() => Math.random() - 0.5).sort((a, b) => (b.imagen ? 1 : 0) - (a.imagen ? 1 : 0));
@@ -208,8 +316,8 @@ async function cargarPlayas(ref) {
       if (!e?.mar || e.tiempo?.lluviaAhora || (e.avisos || []).some((a) => a.agua || a.nivel >= 3)) return null;
       const nadar = evaluarActividad(p, 'nadar', e);
       if (nadar.estado !== 'buena') return null;
-      const km = ref ? calcularDistanciaHaversineKm(ref.lat, ref.lon, Number(p.latitud), Number(p.longitud)) : null;
-      return { p, e, km, puntos: (p.imagen ? 2 : 0) - (e.mar.pies || 0) + (km != null ? 3 / (1 + km / 25) : 0) };
+      // Por recomendación (mar y tiempo), no por cercanía
+      return { p, e, puntos: (p.imagen ? 2 : 0) - (e.mar.pies || 0) - ((e.tiempo?.probLluvia ?? 0) / 50) };
     })
     .filter(Boolean)
     .sort((a, b) => b.puntos - a.puntos);
@@ -223,7 +331,16 @@ async function cargarPlayas(ref) {
       .from('imagenesPlayas').select('imagen, idPlaya').eq('portada', true).in('idPlaya', elegidas.map((b) => b.p.id));
     for (const b of elegidas) b.p.portada = portadas?.find((i) => i.idPlaya === b.p.id)?.imagen || null;
   }
+  elegidas.fueraDelLugar = Boolean(lugar) && !enLugar.length;
+  if (lugar && enLugar.length && !elegidas.length) return cargarPlayasIsla();
   return elegidas;
+}
+
+// Si en el lugar escogido no hay playas buenas ahora, se enseñan las mejores de la isla
+async function cargarPlayasIsla() {
+  const guardado = lugar;
+  lugar = null;
+  try { const r = await cargarPlayas(); r.fueraDelLugar = true; return r; } finally { lugar = guardado; }
 }
 
 function pintarPlayas(elegidas) {
@@ -235,7 +352,7 @@ function pintarPlayas(elegidas) {
   sec.classList.remove('hidden');
   const hora = new Date().toLocaleTimeString(locale(), { timeZone: ZONA, hour: 'numeric', minute: '2-digit' });
   const sub = $('hoyPlayasSub');
-  if (sub) sub.textContent = t('hoy.playasSub', { hora });
+  if (sub) sub.textContent = elegidas.fueraDelLugar ? t('hoy.playasFuera', { lugar: nombreLugar() }) : t('hoy.playasSub', { hora });
   for (const { p, e } of elegidas) {
     const card = crearTarjetaPlaya(p);
     card.classList.add('flex-shrink-0');
@@ -259,14 +376,24 @@ function pintarPlayas(elegidas) {
 }
 
 /* ---------- Comercios abiertos ---------- */
-async function cargarAbiertos(ref) {
+let abiertosCache = null;
+async function cargarAbiertos() {
   const { dia, hora } = ahoraPR();
-  const { data: hs, error } = await supabase
-    .from('Horarios')
-    .select('idComercio, diaSemana, apertura, cierre, cerrado')
-    .in('diaSemana', [dia, (dia + 6) % 7])
-    .eq('cerrado', false)
-    .limit(5000);
+  // Solo los comercios activos (verificados): de los otros no sabemos el horario real
+  const { data: cs, error: e1 } = await supabase
+    .from('Comercios')
+    .select('id, nombre, nombreSucursal, municipio, portada, logo, latitud, longitud, activo')
+    .eq('activo', true)
+    .limit(1000);
+  if (e1) throw e1;
+  if (!cs?.length) return [];
+  const ids = cs.map((c) => c.id);
+  const [{ data: hs, error }, { data: rel }, { data: cats }] = await Promise.all([
+    supabase.from('Horarios').select('idComercio, diaSemana, apertura, cierre, cerrado')
+      .in('idComercio', ids).in('diaSemana', [dia, (dia + 6) % 7]).eq('cerrado', false).limit(5000),
+    supabase.from('ComercioCategorias').select('idComercio, idCategoria').in('idComercio', ids),
+    supabase.from('Categorias').select('*'),
+  ]);
   if (error) throw error;
   const porComercio = new Map();
   for (const h of hs || []) {
@@ -274,77 +401,99 @@ async function cargarAbiertos(ref) {
     arr.push(h);
     porComercio.set(h.idComercio, arr);
   }
-  const abiertos = [];
+  const cierre = new Map();
   for (const [id, hor] of porComercio) {
     const estado = evaluarHorarioActual(hor, dia, hora);
-    if (estado.abierto) abiertos.push({ id, cierre: estado.cierreHoy || estado.horarioAyer?.cierre || null });
+    if (estado.abierto) cierre.set(id, estado.cierreHoy || estado.horarioAyer?.cierre || null);
   }
-  if (!abiertos.length) return [];
-  const ids = abiertos.map((a) => a.id).slice(0, 400);
-  const { data: cs, error: e2 } = await supabase
-    .from('Comercios')
-    .select('id, nombre, nombreSucursal, municipio, portada, logo, latitud, longitud, activo')
-    .in('id', ids)
-    .eq('activo', true);
-  if (e2) throw e2;
-  const cierre = new Map(abiertos.map((a) => [a.id, a.cierre]));
-  return (cs || [])
-    .map((c) => {
-      const km = ref && Number.isFinite(Number(c.latitud)) ? calcularDistanciaHaversineKm(ref.lat, ref.lon, Number(c.latitud), Number(c.longitud)) : null;
-      return { ...c, cierre: cierre.get(c.id), km };
-    })
-    .sort(() => Math.random() - 0.5)
-    .sort((a, b) => (ref ? (a.km ?? 1e9) - (b.km ?? 1e9) : 0) || (b.portada ? 1 : 0) - (a.portada ? 1 : 0));
+  const catActiva = new Map((cats || []).filter((c) => c.activa !== false).map((c) => [c.id, c]));
+  const catsDe = new Map();
+  for (const r of rel || []) {
+    if (!catActiva.has(r.idCategoria)) continue;
+    const arr = catsDe.get(r.idComercio) || [];
+    arr.push(r.idCategoria);
+    catsDe.set(r.idComercio, arr);
+  }
+  abiertosCache = { categorias: catActiva };
+  return cs.filter((c) => cierre.has(c.id)).map((c) => ({ ...c, cierre: cierre.get(c.id), cats: catsDe.get(c.id) || [] }));
 }
 
-function pintarAbiertos(lista) {
+let categoriaAbierto = null;
+function pintarAbiertos(todos, ref) {
   const sec = $('hoyAbierto');
   const cont = $('hoyAbiertoContenido');
   if (!sec || !cont) return;
   cont.replaceChildren();
-  if (!lista.length) { sec.classList.add('hidden'); return; }
+  const enLugar = todos.filter((c) => entra(c.municipio));
+  if (!todos.length) { sec.classList.add('hidden'); return; }
   sec.classList.remove('hidden');
-  const principal = lista.find((c) => c.portada) || lista[0];
+  if (!enLugar.length) {
+    cont.append(el('p', 'mt-2 text-[14px] text-[#52677a]', t('hoy.nadaAbiertoEn', { lugar: nombreLugar() })));
+    return;
+  }
+  // Chips: solo las categorías que tienen algo abierto, la que más tiene primero
+  const conteo = new Map();
+  enLugar.forEach((c) => c.cats.forEach((id) => conteo.set(id, (conteo.get(id) || 0) + 1)));
+  const catIds = [...conteo.keys()].sort((a, b) => conteo.get(b) - conteo.get(a));
+  if (categoriaAbierto != null && !conteo.has(categoriaAbierto)) categoriaAbierto = null;
+  const lang = getLang();
+  const nombreCat = (id) => { const c = abiertosCache?.categorias.get(id); return c?.[`nombre_${lang}`] || c?.nombre_es || c?.nombre || ''; };
+  const chips = el('div', 'hoy-scroller flex gap-2 overflow-x-auto pb-1 mb-3');
+  const chip = (id, texto) => {
+    const b = el('button', `flex-shrink-0 rounded-full px-[14px] py-[7px] text-[14px] font-medium border ${categoriaAbierto === id ? 'bg-[#023047] text-white border-[#023047]' : 'bg-white text-[#023047] border-[#dde6ec]'}`, texto);
+    b.type = 'button';
+    b.onclick = () => { categoriaAbierto = id; pintarAbiertos(todos, ref); };
+    return b;
+  };
+  chips.append(chip(null, t('hoy.todas')));
+  catIds.forEach((id) => chips.append(chip(id, nombreCat(id))));
+  if (catIds.length > 1) cont.append(chips);
+
+  const km = (c) => (ref && Number.isFinite(Number(c.latitud)) ? calcularDistanciaHaversineKm(ref.lat, ref.lon, Number(c.latitud), Number(c.longitud)) : null);
+  const lista = enLugar
+    .filter((c) => categoriaAbierto == null || c.cats.includes(categoriaAbierto))
+    .map((c) => ({ ...c, km: km(c), azar: Math.random() }))
+    .sort((a, b) => (ref ? (a.km ?? 1e9) - (b.km ?? 1e9) : 0) || (b.portada ? 1 : 0) - (a.portada ? 1 : 0) || a.azar - b.azar);
+  // Las de foto van como tarjeta grande; las demás solo en filas
+  const ordenada = [...lista.filter((c) => c.portada), ...lista.filter((c) => !c.portada)];
+
   const nombre = (c) => [c.nombre, c.nombreSucursal].filter(Boolean).join(' · ');
   const perfil = (c) => `perfilComercio.html?id=${encodeURIComponent(c.id)}`;
-
-  const art = el('a', 'block relative rounded-[18px] overflow-hidden h-[230px] shadow-[0_10px_24px_-18px_rgba(2,48,71,0.55)] bg-[#023047]');
-  art.href = perfil(principal);
-  if (principal.portada) {
-    const img = el('img', 'absolute inset-0 w-full h-full object-cover');
-    img.src = fotoPequena(principal.portada, 800, 70); img.alt = nombre(principal);
-    img.onerror = () => img.remove();
-    art.append(img);
-  }
-  art.append(el('div', 'absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-[#023047]/90'));
-  const estado = el('span', 'absolute left-3 top-3 inline-flex items-center gap-[6px] bg-white text-[#0b6b46] rounded-full px-[11px] py-[5px] text-[13px] font-semibold');
-  estado.append(el('span', 'w-2 h-2 rounded-full bg-[#16a34a]'));
-  estado.append(document.createTextNode(principal.cierre ? t('hoy.abiertoCierra', { hora: formato12Horas(principal.cierre) }) : t('hoy.abiertoAhora')));
-  art.append(estado);
-  const pie = el('div', 'absolute left-4 right-4 bottom-[14px] text-white flex items-end justify-between gap-[10px]');
-  const txt = el('div', 'min-w-0');
-  txt.append(el('h3', 'text-[22px] font-semibold leading-tight truncate', nombre(principal)));
-  txt.append(el('p', 'text-[14px] text-[#d7e6ee]', principal.municipio || ''));
-  pie.append(txt);
-  pie.append(el('span', 'bg-[#fb8500] text-white rounded-full px-4 py-[10px] text-[14px] font-semibold whitespace-nowrap', t('pv.verPerfil')));
-  art.append(pie);
-  cont.append(art);
-
-  const resto = lista.filter((c) => c !== principal).slice(0, 4);
-  if (resto.length) {
-    const filas = el('div', 'flex flex-col gap-[10px] mt-[10px]');
-    for (const c of resto) {
-      const a = el('a', 'flex items-center justify-between gap-3 bg-white rounded-2xl px-[14px] py-3 border border-[#e3eaef]');
-      a.href = perfil(c);
-      const izq = el('span', 'flex flex-col min-w-0');
-      izq.append(el('strong', 'text-[16px] font-semibold truncate text-[#0f2a3a]', nombre(c)));
-      izq.append(el('span', 'text-[13px] text-[#52677a]', c.municipio || ''));
-      a.append(izq);
-      a.append(el('span', 'text-[13px] text-[#0b6b46] font-semibold whitespace-nowrap', c.cierre ? t('hoy.hasta', { hora: formato12Horas(c.cierre) }) : t('hoy.abiertoAhora')));
-      filas.append(a);
+  const grande = (c) => {
+    const art = el('a', 'block relative rounded-[18px] overflow-hidden h-[230px] shadow-[0_10px_24px_-18px_rgba(2,48,71,0.55)] bg-[#023047]');
+    art.href = perfil(c);
+    if (c.portada) {
+      const img = el('img', 'absolute inset-0 w-full h-full object-cover');
+      img.src = fotoPequena(c.portada, 800, 70); img.alt = nombre(c); img.loading = 'lazy';
+      img.onerror = () => img.remove();
+      art.append(img);
     }
-    cont.append(filas);
-  }
+    art.append(el('div', 'absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-[#023047]/90'));
+    const estado = el('span', 'absolute left-3 top-3 inline-flex items-center gap-[6px] bg-white text-[#0b6b46] rounded-full px-[11px] py-[5px] text-[13px] font-semibold');
+    estado.append(el('span', 'w-2 h-2 rounded-full bg-[#16a34a]'));
+    estado.append(document.createTextNode(c.cierre ? t('hoy.abiertoCierra', { hora: formato12Horas(c.cierre) }) : t('hoy.abiertoAhora')));
+    art.append(estado);
+    const pie = el('div', 'absolute left-4 right-4 bottom-[14px] text-white flex items-end justify-between gap-[10px]');
+    const txt = el('div', 'min-w-0');
+    txt.append(el('h3', 'text-[22px] font-semibold leading-tight truncate', nombre(c)));
+    txt.append(el('p', 'text-[14px] text-[#d7e6ee]', c.municipio || ''));
+    pie.append(txt);
+    pie.append(el('span', 'bg-[#fb8500] text-white rounded-full px-4 py-[10px] text-[14px] font-semibold whitespace-nowrap', t('pv.verPerfil')));
+    art.append(pie);
+    return art;
+  };
+  const fila = (c) => {
+    const a = el('a', 'flex items-center justify-between gap-3 bg-white rounded-2xl px-[14px] py-3 border border-[#e3eaef]');
+    a.href = perfil(c);
+    const izq = el('span', 'flex flex-col min-w-0');
+    izq.append(el('strong', 'text-[16px] font-semibold truncate text-[#0f2a3a]', nombre(c)));
+    izq.append(el('span', 'text-[13px] text-[#52677a]', c.municipio || ''));
+    a.append(izq);
+    a.append(el('span', 'text-[13px] text-[#0b6b46] font-semibold whitespace-nowrap', c.cierre ? t('hoy.hasta', { hora: formato12Horas(c.cierre) }) : t('hoy.abiertoAhora')));
+    return a;
+  };
+  const conFoto = ordenada.filter((c) => c.portada).length;
+  carruselConFilas(cont, ordenada, grande, fila, Math.max(1, Math.min(8, conFoto)));
 }
 
 /* ---------- Publicaciones de comercios: solo si hay ---------- */
@@ -360,32 +509,42 @@ function vigilarPublicaciones() {
 
 /* ---------- Arranque ---------- */
 let datos = { eventos: null, playas: null, abiertos: null };
+let refUsuario = null;
 
 function repintar() {
   pintarEncabezado();
-  if (datos.eventos) pintarEventos(datos.eventos);
+  if (datos.eventos) pintarEventos(datos.eventos, refUsuario);
   if (datos.playas) pintarPlayas(datos.playas);
-  if (datos.abiertos) pintarAbiertos(datos.abiertos);
+  if (datos.abiertos) pintarAbiertos(datos.abiertos, refUsuario);
+}
+
+function fallo(i, err) {
+  console.error('Lo de Hoy:', ['eventos', 'playas', 'abiertos'][i], err);
+  $(['hoyEventos', 'hoyPlayas', 'hoyAbierto'][i])?.classList.add('hidden');
+}
+
+// Cambió el municipio/área: eventos y abiertos se filtran al momento; las playas se vuelven a evaluar
+function cambiarLugar() {
+  repintar();
+  $('hoyPlayasLista')?.replaceChildren();
+  cargarPlayas().then((r) => { datos.playas = r; pintarPlayas(r); }).catch((e) => fallo(1, e));
 }
 
 async function iniciar() {
   pintarEncabezado();
   vigilarPublicaciones();
-  const ref = await ubicacionSinPreguntar().catch(() => null);
+  await cargarGeo().catch((e) => console.warn('Lo de Hoy: municipios', e));
+  pintarSelectorLugar(cambiarLugar);
+  refUsuario = await ubicacionSinPreguntar().catch(() => null);
   const tareas = [
-    cargarEventos().then((r) => { datos.eventos = r; pintarEventos(r); }),
-    cargarPlayas(ref).then((r) => { datos.playas = r; pintarPlayas(r); }),
-    cargarAbiertos(ref).then((r) => { datos.abiertos = r; pintarAbiertos(r); }),
+    cargarEventos().then((r) => { datos.eventos = r; pintarEventos(r, refUsuario); }),
+    cargarPlayas().then((r) => { datos.playas = r; pintarPlayas(r); }),
+    cargarAbiertos().then((r) => { datos.abiertos = r; pintarAbiertos(r, refUsuario); }),
   ];
   const res = await Promise.allSettled(tareas);
-  res.forEach((r, i) => {
-    if (r.status === 'rejected') {
-      console.error('Lo de Hoy:', ['eventos', 'playas', 'abiertos'][i], r.reason);
-      $(['hoyEventos', 'hoyPlayas', 'hoyAbierto'][i])?.classList.add('hidden');
-    }
-  });
+  res.forEach((r, i) => { if (r.status === 'rejected') fallo(i, r.reason); });
   $('hoyCargando')?.classList.add('hidden');
 }
 
-window.addEventListener('lang:changed', repintar);
+window.addEventListener('lang:changed', () => { pintarSelectorLugar(cambiarLugar); repintar(); });
 iniciar();
