@@ -1,7 +1,16 @@
 name: overture-analisis
 # Solo lectura: compara los lugares de Overture Maps en PR con lo que tiene Findixi.
 on:
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      script:
+        description: "analizar_pr o piloto_ponce"
+        required: true
+        default: analizar_pr
+      pueblo:
+        description: "Pueblo para el piloto"
+        required: false
+        default: Ponce
 permissions:
   contents: write
 jobs:
@@ -17,7 +26,9 @@ jobs:
         with:
           python-version: "3.11"
       - run: pip install overturemaps duckdb pandas requests
-      - run: python3 tools/overture/analizar_pr.py
+      - run: python3 tools/overture/${{ inputs.script }}.py
+        env:
+          PUEBLO: ${{ inputs.pueblo }}
       - name: Dejar el reporte en la rama overture-analisis
         if: ${{ always() }}
         run: |
