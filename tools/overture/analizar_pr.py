@@ -73,13 +73,13 @@ def main():
     # Solo los que la dirección dice PR (la caja toca un poco de mar/otras islas)
     def region(r):
         try:
-            a = json.loads(r.get("addresses") or "null") or []
+            a = json.loads(r["addresses"]) if isinstance(r.get("addresses"), str) else []
             return (a[0].get("region") or "", a[0].get("country") or "", a[0].get("locality") or "") if a else ("", "", "")
         except Exception: return ("", "", "")
     for r in rows:
         r["region"], r["pais"], r["pueblo_ov"] = region(r)
         try:
-            s = json.loads(r.get("sources") or "[]") or []
+            s = json.loads(r["sources"]) if isinstance(r.get("sources"), str) else []
             r["fuentes"] = sorted({x.get("dataset") for x in s if x.get("dataset")})
             r["licencias"] = sorted({x.get("license") for x in s if x.get("license")})
         except Exception: r["fuentes"], r["licencias"] = [], []
@@ -132,9 +132,9 @@ def main():
         "operating_status": dict(Counter(r.get("operating_status") or "?" for r in rows)),
         "fuentes": dict(Counter(f for r in rows for f in r["fuentes"]).most_common()),
         "licencias": dict(Counter(l for r in rows for l in r["licencias"]).most_common()),
-        "con_telefono": sum(1 for r in rows if r.get("phones") and r["phones"] != "null"),
-        "con_web": sum(1 for r in rows if r.get("websites") and r["websites"] != "null"),
-        "con_redes": sum(1 for r in rows if r.get("socials") and r["socials"] != "null"),
+        "con_telefono": sum(1 for r in rows if isinstance(r.get("phones"), str) and r["phones"] not in ("null", "[]")),
+        "con_web": sum(1 for r in rows if isinstance(r.get("websites"), str) and r["websites"] not in ("null", "[]")),
+        "con_redes": sum(1 for r in rows if isinstance(r.get("socials"), str) and r["socials"] not in ("null", "[]")),
         "top_categorias_total": Counter(cat(r) for r in rows).most_common(45),
         "top_categorias_nuevos_conf_alta": Counter(cat(r) for r in nuevos if (r.get("confidence") or 0) >= 0.8).most_common(45),
         "nuevos_por_pueblo_conf_alta": Counter(r["pueblo"] for r in nuevos if (r.get("confidence") or 0) >= 0.8).most_common(78),
@@ -146,9 +146,11 @@ def main():
     # muestras para revisar calidad
     import csv, random
     random.seed(7)
+    def j(x):
+        return json.loads(x) if isinstance(x, str) and x else None
     def fila(r):
-        ph = json.loads(r.get("phones") or "null") or []; ws = json.loads(r.get("websites") or "null") or []
-        so = json.loads(r.get("socials") or "null") or []
+        ph = j(r.get("phones")) or []; ws = j(r.get("websites")) or []
+        so = j(r.get("socials")) or []
         return [r["id"], r["nombre"], cat(r), round(r.get("confidence") or 0, 2), r.get("operating_status"), r["pueblo"], r.get("pueblo_ov"),
                 ph[0] if ph else "", ws[0] if ws else "", so[0] if so else "", "|".join(r["fuentes"]), r["lat"], r["lon"],
                 json.dumps(r.get("findixi"), ensure_ascii=False) if r.get("findixi") else ""]
