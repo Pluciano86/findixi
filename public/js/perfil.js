@@ -31,6 +31,7 @@ const ROPA_ACCESORIOS_NOMBRES = new Set([
   'ropa y accesorios',
   'ropa & accesorios',
   'tienda de ropa y accesorios',
+  'shopping', // nombre nuevo de Ropa y Accesorios
 ]);
 const USER_AGENT = String(window.navigator?.userAgent || '').toLowerCase();
 const IS_IOS_DEVICE = /iphone|ipad|ipod/.test(USER_AGENT)

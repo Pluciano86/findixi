@@ -215,7 +215,7 @@ function normalizeText(value) {
 function isStoreCategoryByName(name) {
   const normalized = normalizeText(name);
   if (!normalized) return false;
-  if (normalized.includes('ropa y accesorios')) return true;
+  if (normalized.includes('ropa y accesorios') || normalized === 'shopping') return true;
   if (normalized.includes('ropa') && normalized.includes('accesor')) return true;
   return false;
 }
@@ -1568,7 +1568,7 @@ function renderHeader() {
   const modeTxt = `Modo tienda: ${state.storeMode.tiendaFisica ? 'Física' : ''}${state.storeMode.tiendaFisica && state.storeMode.tiendaOnline ? ' + ' : ''}${state.storeMode.tiendaOnline ? 'Online' : ''}`;
 
   if (!state.isStoreCategory) {
-    showBanner(`${modeTxt}. Aviso: este comercio no está en categoría de tienda; activa "Ropa y Accesorios" (tipo perfil tienda).`, 'warning');
+    showBanner(`${modeTxt}. Aviso: este comercio no está en categoría de tienda; activa "Shopping" (tipo perfil tienda).`, 'warning');
     return;
   }
 

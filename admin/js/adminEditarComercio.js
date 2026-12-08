@@ -55,7 +55,7 @@ function normalizeText(value) {
 function isStoreCategoryByName(name) {
   const normalized = normalizeText(name);
   if (!normalized) return false;
-  if (normalized.includes('ropa y accesorios')) return true;
+  if (normalized.includes('ropa y accesorios') || normalized === 'shopping') return true;
   if (normalized.includes('ropa') && normalized.includes('accesor')) return true;
   return false;
 }

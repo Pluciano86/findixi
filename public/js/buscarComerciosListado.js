@@ -117,6 +117,7 @@ const ROPA_ACCESORIOS_NOMBRES = new Set([
   'ropa y accesorios',
   'ropa & accesorios',
   'tienda de ropa y accesorios',
+  'shopping', // nombre nuevo de Ropa y Accesorios
   'clothing and accessories',
   'clothing & accessories',
 ]);
@@ -160,7 +161,7 @@ function isRopaAccesoriosCategory(slug = '', nombreCategoria = '') {
   const normalizedSlug = normalizarTexto(String(slug || '').replace(/[_-]+/g, ' '));
   const normalizedName = normalizarTexto(nombreCategoria || '');
   const slugMatch =
-    normalizedSlug.includes('ropa') && normalizedSlug.includes('accesor');
+    (normalizedSlug.includes('ropa') && normalizedSlug.includes('accesor')) || normalizedSlug === 'shopping';
   const nameMatch =
     ROPA_ACCESORIOS_NOMBRES.has(normalizedName) ||
     (normalizedName.includes('ropa') && normalizedName.includes('accesor')) ||
