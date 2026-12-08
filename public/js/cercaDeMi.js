@@ -603,6 +603,7 @@ const CATEGORY_ID_TO_KEY = {
   4: 'food-trucks',
   5: 'bares',
   6: 'dispensarios',
+  11: 'bares', // Bares quedó unido dentro de Jangueo
 };
 
 // 🔧 Utilidades para normalizar y obtener categorías de los comercios
@@ -783,7 +784,7 @@ function filtrarPorCategoria(comercio) {
     case 'panaderias':
       return nombreCategoria.includes('panader');
     case 'bares':
-      return nombreCategoria.includes('bar');
+      return nombreCategoria.includes('bar') || nombreCategoria.includes('jangueo');
     case 'dispensarios':
       return nombreCategoria.includes('dispens');
     default:
@@ -1014,10 +1015,10 @@ const CATEGORY_FILTERS = [
   },
   {
     key: 'bares',
-    label: 'Bares',
+    label: 'Jangueo',
     image:
-      'https://zgjaxanqfkweslkxtayt.supabase.co/storage/v1/object/public/imagenesapp/categorias/Bares.jpg',
-    matchers: ['bar', 'bares'],
+      'https://zgjaxanqfkweslkxtayt.supabase.co/storage/v1/object/public/imagenesapp/categorias/Jangueo.jpg',
+    matchers: ['bar', 'bares', 'jangueo'],
   },
   {
     key: 'dispensarios',
