@@ -511,3 +511,44 @@ function activarTab(nombre) {
 $('tabs').addEventListener('click', (ev) => { const b = ev.target.closest('[data-tab]'); if (b) { activarTab(b.dataset.tab); window.scrollTo({ top: 0, behavior: 'smooth' }); } });
 
 cargar().catch((e) => { console.error(e); $('cargando').textContent = 'Ocurrió un error cargando el lugar.'; });
+
+// ---------- verificar en un toque ----------
+// Para que FE lo pueda decir: fuente_aprobada + verification_status "verificado_*" + certeza "publicado_operador"/"municipal".
+function abrirVerificar() {
+  if (hayCambios()) { toast('Guarda los cambios primero y después verifica.', false); return; }
+  $('vFuente').value = original?.lugar?.fuente_principal || '';
+  $('vHorario').checked = false; $('vPrecio').checked = false;
+  $('mVerificar').classList.remove('hidden');
+}
+async function confirmarVerificar() {
+  const metodo = $('vMetodo').value;
+  const fuente = $('vFuente').value.trim();
+  const cerrado = document.querySelector('input[name="vEstado"]:checked')?.value === 'cerrado';
+  const certeza = metodo === 'municipio' ? 'municipal' : 'publicado_operador';
+  const texto = { llamada: 'llamada al lugar', visita: 'visita en persona', web: 'su web o redes oficiales', municipio: 'confirmación del municipio' }[metodo];
+  const hoy = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Puerto_Rico' });
+  const payload = {
+    verification_status: metodo === 'municipio' ? 'verificado_mencion_municipal' : 'verificado_fuente_aprobada',
+    fuente_aprobada: true,
+    fecha_consulta: hoy,
+    certeza_estado: 'fuente_revisada',
+    estado_operativo: cerrado ? 'temporarily_closed' : 'operational',
+    cerradoTemporalmente: cerrado,
+    fe_mensaje_estado: cerrado ? 'Cerrado temporalmente' : 'Abierto, verificado por Findixi',
+    ultimaActualizacion: new Date().toISOString(),
+    notas_editoriales: [original?.lugar?.notas_editoriales, `Verificado ${hoy} por ${texto}${fuente ? ': ' + fuente : ''}`].filter(Boolean).join('\n'),
+  };
+  if (fuente) payload.fuente_principal = fuente;
+  if ($('vHorario').checked) payload.certeza_horario = certeza;
+  if ($('vPrecio').checked) payload.certeza_admision = certeza;
+  const b = $('vGuardar'); b.disabled = true; b.textContent = 'Guardando…';
+  const { error } = await supabase.from('LugaresTuristicos').update(payload).eq('id', id);
+  b.disabled = false; b.textContent = 'Verificar';
+  if (error) { toast(`No se pudo verificar: ${error.message}`, false); return; }
+  $('mVerificar').classList.add('hidden');
+  toast('Lugar verificado');
+  setTimeout(() => location.reload(), 900);
+}
+$('hVerificar')?.addEventListener('click', abrirVerificar);
+$('vCancelar')?.addEventListener('click', () => $('mVerificar').classList.add('hidden'));
+$('vGuardar')?.addEventListener('click', confirmarVerificar);

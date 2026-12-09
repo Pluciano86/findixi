@@ -49,6 +49,7 @@
           <p id="hSub" class="text-[12px] text-slate-500"></p>
           <div id="hEstados" class="mt-1.5 flex flex-wrap gap-1.5 text-[11px] font-medium"></div>
         </div>
+        <button id="hVerificar" type="button" class="shrink-0 rounded-full bg-sky-600 text-white px-3 py-1.5 text-[12px] font-medium"><i class="fas fa-check mr-1"></i>Verificar</button>
         <a id="hVer" target="_blank" rel="noopener" class="shrink-0 rounded-full border border-[#3ea6c4] text-[#1e6f86] px-3 py-1.5 text-[12px] font-medium"><i class="fas fa-eye mr-1"></i>Ver</a>
       </div>
     </div>
@@ -182,5 +183,32 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script type="module" src="./js/lugarEditor.js"></script>
   <script type="module" src="./js/asistenteAdmin.js"></script>
+
+  <!-- Verificar en un toque -->
+  <div id="mVerificar" class="hidden fixed inset-0 z-50 bg-black/40 flex items-end sm:items-center justify-center p-3">
+    <div class="w-full max-w-md rounded-2xl bg-white p-4 space-y-3 text-[14px]">
+      <h3 class="text-[16px] font-semibold text-[#023047]">Marcar como verificado</h3>
+      <p class="text-[12px] text-slate-500">Confirma lo que comprobaste hoy. Queda guardado con la fecha y cómo lo verificaste.</p>
+      <label class="block"><span class="etiqueta">¿Cómo lo verificaste?</span>
+        <div class="campo mt-1"><select id="vMetodo">
+          <option value="llamada">Llamé al lugar</option>
+          <option value="visita">Lo visité</option>
+          <option value="web">Su página web o redes oficiales</option>
+          <option value="municipio">El municipio lo confirmó</option>
+        </select></div></label>
+      <label class="block"><span class="etiqueta">Enlace o teléfono de la fuente (opcional)</span><div class="campo mt-1"><input id="vFuente" type="text" placeholder="https://… o 787-…"></div></label>
+      <div class="space-y-1.5">
+        <span class="etiqueta">¿Cómo está?</span>
+        <label class="flex items-center gap-2"><input type="radio" name="vEstado" value="abierto" checked class="accent-sky-600"> Abierto, funcionando</label>
+        <label class="flex items-center gap-2"><input type="radio" name="vEstado" value="cerrado" class="accent-sky-600"> Cerrado temporalmente</label>
+      </div>
+      <label class="flex items-center gap-2"><input id="vHorario" type="checkbox" class="w-4 h-4 accent-sky-600"> El horario que está en la ficha es el correcto</label>
+      <label class="flex items-center gap-2"><input id="vPrecio" type="checkbox" class="w-4 h-4 accent-sky-600"> La entrada o precio que está en la ficha es el correcto</label>
+      <div class="flex gap-2 pt-1">
+        <button id="vCancelar" type="button" class="flex-1 rounded-xl border border-slate-300 py-2.5">Cancelar</button>
+        <button id="vGuardar" type="button" class="flex-1 rounded-xl bg-sky-600 text-white py-2.5 font-medium">Verificar</button>
+      </div>
+    </div>
+  </div>
 </body>
 </html>
