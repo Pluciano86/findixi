@@ -582,6 +582,8 @@ def sync() -> int:
             if lookup_by_link:
                 existing_event_id = to_int(lookup_by_link[0].get("id"))
         if existing_event_id:
+            # No pisar el resumen que escribió Findixi (función eventos-resumir).
+            payload.pop("descripcion", None)
             categoria_manual = obtener_categoria_existente(existing_event_id)
             if categoria_manual:
                 if categoria_manual != categoria_csv:
