@@ -2,7 +2,7 @@
 // con palabras propias de Findixi, a partir del texto original que se guarda en privado
 // (tabla eventos_texto_fuente). El texto de la ticketera nunca se publica tal cual.
 //
-// Corre cada 10 minutos. Si no hay eventos nuevos o cambiados, solo hace una consulta.
+// Corre una vez por hora (minuto 25). Si no hay eventos nuevos o cambiados, solo hace una consulta.
 import { createClient } from '@supabase/supabase-js';
 import { DEFAULT_FE_MODEL, modelRequestOptions } from './_shared/experience-model.js';
 
@@ -124,4 +124,4 @@ export default async function handler() {
   return new Response(JSON.stringify(resumen), { headers: { 'Content-Type': 'application/json' } });
 }
 
-export const config = { schedule: '*/10 * * * *' };
+export const config = { schedule: '25 * * * *' };
