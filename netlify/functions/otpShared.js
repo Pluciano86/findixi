@@ -261,6 +261,7 @@ async function fetchComercioForOtp(supabaseAdmin, idComercio) {
     'estado_verificacion',
     'estado_propiedad',
     'telefono_referencia_google',
+    'google_place_id',
     'telefono_publico',
     'telefono',
   ];
@@ -286,6 +287,24 @@ async function fetchComercioForOtp(supabaseAdmin, idComercio) {
   }
 
   return null;
+}
+
+// Teléfono que el negocio tiene en Google, buscado en vivo con el place_id.
+// Las reglas de Google solo dejan guardar el place_id, así que el teléfono no se guarda.
+async function telefonoGoogleEnVivo(placeId) {
+  const clave = process.env.GOOGLE_PLACES_KEY || process.env.GOOGLE_MAPS_API_KEY || process.env.GOOGLE_PLACES_SERVER_KEY;
+  if (!clave || !placeId) return '';
+  try {
+    const r = await fetch(`https://places.googleapis.com/v1/places/${encodeURIComponent(placeId)}?languageCode=es`, {
+      headers: { 'X-Goog-Api-Key': clave, 'X-Goog-FieldMask': 'id,nationalPhoneNumber,internationalPhoneNumber' },
+    });
+    if (!r.ok) { console.warn('[otp] google details', r.status); return ''; }
+    const p = await r.json();
+    return normalizePhone(p.internationalPhoneNumber || p.nationalPhoneNumber) || '';
+  } catch (e) {
+    console.warn('[otp] google', e?.message);
+    return '';
+  }
 }
 
 export function resolveDestinationPhone({ comercio, purpose, explicitPhone }) {
@@ -397,6 +416,11 @@ export async function issueOtpChallenge({
     if (comercio.owner_user_id && comercio.owner_user_id !== requesterUserId) {
       return { ok: false, statusCode: 403, error: 'Este comercio pertenece a otro usuario.' };
     }
+  }
+
+  if (purpose === 'owner_verification' && comercio.google_place_id) {
+    const vivo = await telefonoGoogleEnVivo(comercio.google_place_id);
+    if (vivo) comercio.telefono_referencia_google = vivo;
   }
 
   const destinationPhone = resolveDestinationPhone({ comercio, purpose, explicitPhone });

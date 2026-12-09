@@ -359,6 +359,14 @@ def build_in_filter(values: List[int]) -> str:
     return f"({','.join(cleaned)})"
 
 
+def resumen_propio(lugar: str) -> str:
+    """Descripción corta escrita por Findixi. El texto de la ticketera no se publica:
+    se guarda aparte (descripcion_fuente) solo para clasificar el evento."""
+    lugar = (lugar or "").strip()
+    base = f"Evento en {lugar}." if lugar else "Evento en Puerto Rico."
+    return f"{base} Fecha, hora, precios y boletos en Ticketera."
+
+
 def sync() -> int:
     repo_root = Path(__file__).resolve().parents[3]
     env = {}
@@ -504,7 +512,7 @@ def sync() -> int:
         payload = {
             "source_event_id": source_event_id or None,
             "nombre": clean(row.get("nombre")),
-            "descripcion": clean(row.get("descripcion")),
+            "descripcion": resumen_propio(clean(row.get("lugar"))),
             "costo": clean(row.get("costo")),
             "gratis": to_bool(row.get("gratis")),
             "lugar": clean(row.get("lugar")),
@@ -595,6 +603,19 @@ def sync() -> int:
         if not real_event_id:
             raise RuntimeError(f"Evento sin id retornado para url={url_evento}")
         temp_to_real_event_id[temp_event_id] = real_event_id
+        # Texto original de la ticketera: tabla privada (sin acceso público), solo para clasificar.
+        texto_fuente = clean(row.get("descripcion"))
+        if texto_fuente:
+            try:
+                sb.insert(
+                    "eventos_texto_fuente",
+                    [{"evento_id": real_event_id, "descripcion": texto_fuente, "fuente": SOURCE_NAME}],
+                    on_conflict="evento_id",
+                    merge_duplicates=True,
+                    returning=False,
+                )
+            except Exception as _exc:  # no detiene la sincronización
+                print(f"[sync_{SOURCE_NAME}] WARNING texto fuente evento={real_event_id}: {_exc}")
         existing_categoria_by_event_id[real_event_id] = payload.get("categoria")
         existing_activo_by_event_id[real_event_id] = None if payload.get("activo") is None else bool(payload.get("activo"))
         existing_by_url[url_key] = real_event_id

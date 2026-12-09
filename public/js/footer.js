@@ -302,7 +302,7 @@ function renderFooter() {
         <span class="opacity-60">•</span>
         <a href="${termsPath}" data-i18n="footer.termsOfService" class="hover:text-white underline-offset-2 hover:underline">Terms of Service</a>
         <span class="opacity-60">•</span>
-        <a href="mailto:info@findixi.com" class="hover:text-white underline-offset-2 hover:underline">info@findixi.com</a>
+        <a href="mailto:support@findixi.com" class="hover:text-white underline-offset-2 hover:underline">support@findixi.com</a>
       </div>
     </footer>
   `;

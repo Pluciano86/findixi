@@ -1548,23 +1548,22 @@ function buildGoogleReferencePayload(stepPayload, selectedMatch, options = {}) {
   const protectionMode = Boolean(options.protectionMode);
   const manualReview = Boolean(options.manualReview);
 
+  // Reglas de Google: solo se guarda el place_id. Nombre, teléfono y ubicación son los que
+  // escribió el dueño; el teléfono de Google para el código se busca en vivo al enviarlo.
+  const nombrePropio = stepPayload.nombre || selectedMatch?.nombre_google || null;
   return {
-    nombre: selectedMatch?.nombre_google || stepPayload.nombre || null,
-    nombre_normalizado: normalizeText(selectedMatch?.nombre_google || stepPayload.nombre || ''),
+    nombre: nombrePropio,
+    nombre_normalizado: normalizeText(nombrePropio || ''),
     idMunicipio: stepPayload.idMunicipio || null,
     municipio: stepPayload.municipio || null,
     latitud: stepPayload.latitud ?? null,
     longitud: stepPayload.longitud ?? null,
-    telefono: selectedMatch?.telefono_google || null,
-    telefono_publico: options.telefonoPublico || selectedMatch?.telefono_google || null,
+    telefono: options.telefonoPublico || null,
+    telefono_publico: options.telefonoPublico || null,
     owner_user_id: stepPayload.user_id || null,
     plan_nivel: stepPayload.plan_nivel ?? null,
     plan_nombre: stepPayload.plan_nombre ?? null,
     google_place_id: selectedMatch?.place_id || null,
-    telefono_referencia_google: selectedMatch?.telefono_google || null,
-    direccion_google: selectedMatch?.direccion_google || null,
-    latitud_google: selectedMatch?.latitud_google ?? null,
-    longitud_google: selectedMatch?.longitud_google ?? null,
     google_match_score: selectedMatch?.match_score ?? null,
     google_matched_at: new Date().toISOString(),
     estado_propiedad: 'reclamacion_pendiente',

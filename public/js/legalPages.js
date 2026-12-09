@@ -1,6 +1,6 @@
 import { getLang } from './i18n.js';
 
-const EMAIL = 'info@findixi.com';
+const EMAIL = 'support@findixi.com';
 
 const LEGAL_CONTENT = {
   es: {
@@ -398,6 +398,104 @@ function resolveLang() {
   return LEGAL_CONTENT[current] ? current : 'es';
 }
 
+// Secciones añadidas en diciembre 2026 (fuentes de datos, Google, info que cambia).
+// Van antes de la sección de contacto. Los idiomas sin traducción usan la versión en inglés.
+const UPDATED_2026_12 = { es: 'Última actualización: 9 de diciembre de 2026', en: 'Last updated: December 9, 2026' };
+const GOOGLE_TERMS = 'https://maps.google.com/help/terms_maps.html';
+const GOOGLE_PRIVACY = 'https://policies.google.com/privacy';
+const EXTRA_SECTIONS = {
+  es: {
+    terms: [
+      {
+        title: 'Información de lugares, playas y eventos',
+        paragraphs: [
+          'Los horarios, precios, accesos y condiciones de lugares, playas y eventos pueden cambiar sin aviso. Findixi recopila esa información de fuentes oficiales, de los propios comercios y de reportes de usuarios, y te avisa cuando no está verificada.',
+          'Confirma antes de ir. Findixi no es responsable por cambios, cierres, cancelaciones ni por las condiciones de un lugar o evento.',
+        ],
+      },
+      {
+        title: 'Eventos y boletos',
+        paragraphs: ['Algunos eventos vienen de promotores y ticketeras. La compra de boletos se hace en la página de cada ticketera y se rige por sus propios términos.'],
+      },
+      {
+        title: 'Mapas y servicios de terceros',
+        paragraphs: ['Algunas funciones de Findixi usan servicios de terceros, como Google Maps. Al usar esas funciones aceptas los Términos de Servicio adicionales de Google Maps/Google Earth y la Política de Privacidad de Google.'],
+        links: [
+          { label: 'Términos de Google Maps/Google Earth', href: GOOGLE_TERMS },
+          { label: 'Política de Privacidad de Google', href: GOOGLE_PRIVACY },
+        ],
+      },
+      {
+        title: 'Fuentes de datos y fotos',
+        paragraphs: [
+          'Parte de la información de lugares y comercios viene de datos abiertos: © Overture Maps Foundation (licencia CDLA Permissive 2.0) y fuentes oficiales.',
+          'Las fotos de terceros muestran su autor y su licencia en cada perfil (por ejemplo, Wikimedia Commons o Discover Puerto Rico). Sus derechos pertenecen a sus autores.',
+          'Si eres dueño de un contenido y quieres que lo corrijamos o lo quitemos, escríbenos.',
+        ],
+        emailLine: 'Correo:',
+      },
+    ],
+    privacy: [
+      {
+        title: 'Google',
+        paragraphs: ['Algunas funciones de Findixi usan servicios de Google, como Google Maps. Cuando las usas, Google puede recibir información según su propia Política de Privacidad.'],
+        links: [{ label: 'Política de Privacidad de Google', href: GOOGLE_PRIVACY }],
+      },
+    ],
+  },
+  en: {
+    terms: [
+      {
+        title: 'Places, beaches and events information',
+        paragraphs: [
+          'Hours, prices, access and conditions of places, beaches and events can change without notice. Findixi gathers this information from official sources, from businesses themselves and from user reports, and tells you when it is not verified.',
+          'Confirm before you go. Findixi is not responsible for changes, closures, cancellations or the conditions of any place or event.',
+        ],
+      },
+      {
+        title: 'Events and tickets',
+        paragraphs: ['Some events come from promoters and ticketing sites. Tickets are bought on each ticketing site and are governed by its own terms.'],
+      },
+      {
+        title: 'Maps and third-party services',
+        paragraphs: ['Some Findixi features use third-party services such as Google Maps. By using those features you agree to the Google Maps/Google Earth Additional Terms of Service and the Google Privacy Policy.'],
+        links: [
+          { label: 'Google Maps/Google Earth Additional Terms', href: GOOGLE_TERMS },
+          { label: 'Google Privacy Policy', href: GOOGLE_PRIVACY },
+        ],
+      },
+      {
+        title: 'Data and photo sources',
+        paragraphs: [
+          'Part of the places and business information comes from open data: © Overture Maps Foundation (CDLA Permissive 2.0 license) and official sources.',
+          'Third-party photos show their author and license on each profile (for example, Wikimedia Commons or Discover Puerto Rico). Their rights belong to their authors.',
+          'If you own any content and want us to correct or remove it, write to us.',
+        ],
+        emailLine: 'Email:',
+      },
+    ],
+    privacy: [
+      {
+        title: 'Google',
+        paragraphs: ['Some Findixi features use Google services such as Google Maps. When you use them, Google may receive information under its own Privacy Policy.'],
+        links: [{ label: 'Google Privacy Policy', href: GOOGLE_PRIVACY }],
+      },
+    ],
+  },
+};
+
+function withExtraSections(copy, lang, page) {
+  const extra = (EXTRA_SECTIONS[lang] || EXTRA_SECTIONS.en)[page] || [];
+  if (!extra.length) return copy;
+  const sections = [...copy.sections];
+  const last = sections.pop(); // la última siempre es "Contacto"
+  return {
+    ...copy,
+    updated: UPDATED_2026_12[lang] || copy.updated,
+    sections: [...sections, ...extra, last],
+  };
+}
+
 function escapeHtml(value = '') {
   return String(value)
     .replace(/&/g, '&amp;')
@@ -422,11 +520,18 @@ function renderSection(section) {
     ? `<p class="text-sm leading-6">${escapeHtml(section.emailLine)} <a href="mailto:${EMAIL}" class="text-blue-600 hover:underline">${EMAIL}</a></p>`
     : '';
 
+  const links = section.links?.length
+    ? `<ul class="space-y-1">${section.links
+        .map((link) => `<li class="text-sm leading-6"><a href="${escapeHtml(link.href)}" target="_blank" rel="noopener" class="text-blue-600 hover:underline">${escapeHtml(link.label)}</a></li>`)
+        .join('')}</ul>`
+    : '';
+
   return `
     <div class="space-y-2">
       <h2 class="text-lg font-semibold">${escapeHtml(section.title)}</h2>
       ${paragraphs}
       ${bullets}
+      ${links}
       ${emailLine}
     </div>
   `;
@@ -437,7 +542,7 @@ function renderLegalPage() {
 
   const page = document.body.dataset.legalPage === 'terms' ? 'terms' : 'privacy';
   const lang = resolveLang();
-  const copy = LEGAL_CONTENT[lang][page] || LEGAL_CONTENT.es[page];
+  const copy = withExtraSections(LEGAL_CONTENT[lang]?.[page] || LEGAL_CONTENT.es[page], lang, page);
 
   const titleEl = document.getElementById('legalTitle');
   const updatedEl = document.getElementById('legalUpdated');

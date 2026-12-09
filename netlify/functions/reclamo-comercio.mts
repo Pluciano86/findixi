@@ -60,10 +60,12 @@ function nombresParecidos(a: string, b: string) {
   return comunes(y).some((w) => A.has(w));
 }
 
-// Busca el teléfono que el negocio tiene en Google (guarda el place_id para la próxima)
+// Busca en vivo el teléfono que el negocio tiene en Google. Las reglas de Google solo dejan guardar
+// el place_id: el teléfono se usa en el momento y no se guarda. Si Google no responde, el dueño
+// verifica con su Registro de Comerciante.
 async function telefonoDeGoogle(db: any, c: any) {
   const clave = env('GOOGLE_PLACES_KEY') || env('GOOGLE_MAPS_API_KEY') || env('GOOGLE_PLACES_SERVER_KEY');
-  if (!clave) return { tel: normalizarTel(c.telefono_referencia_google), fuente: 'guardado' };
+  if (!clave) return { tel: '', fuente: 'sin_google' };
 
   let placeId = String(c.google_place_id || '');
   let tel = '';
@@ -106,15 +108,13 @@ async function telefonoDeGoogle(db: any, c: any) {
     console.warn('[reclamo] google', (e as Error).message);
   }
 
-  if (placeId && (placeId !== c.google_place_id || (tel && tel !== normalizarTel(c.telefono_referencia_google)))) {
+  if (placeId && placeId !== c.google_place_id) {
     await servidor(db, c.id, { cambios: {
       google_place_id: placeId,
-      ...(tel ? { telefono_referencia_google: tel } : {}),
       google_matched_at: new Date().toISOString(),
     } }).catch(() => null);
   }
-  if (!tel) tel = normalizarTel(c.telefono_referencia_google);
-  return { tel, fuente: placeId ? 'google' : 'guardado' };
+  return { tel, fuente: tel ? 'google' : 'sin_google' };
 }
 
 // ---------- Telnyx Verify ----------
@@ -147,7 +147,7 @@ async function servidor(db: any, idComercio: number, o: {
 }
 async function cargarComercio(db: any, id: number) {
   const { data } = await db.from('Comercios')
-    .select('id,nombre,municipio,latitud,longitud,activo,logo,portada,telefono,owner_user_id,estado_propiedad,estado_verificacion,google_place_id,telefono_referencia_google')
+    .select('id,nombre,municipio,latitud,longitud,activo,logo,portada,telefono,owner_user_id,estado_propiedad,estado_verificacion,google_place_id')
     .eq('id', id).maybeSingle();
   return data;
 }

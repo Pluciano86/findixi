@@ -51,7 +51,7 @@ export default async function handler() {
     if (vapidListo) return true;
     const k = await llavesVapid(db).catch(() => null);
     if (!k) return false;
-    webpush.setVapidDetails('mailto:info@findixi.com', k.publicKey, k.privateKey);
+    webpush.setVapidDetails('mailto:support@findixi.com', k.publicKey, k.privateKey);
     return (vapidListo = true);
   };
 

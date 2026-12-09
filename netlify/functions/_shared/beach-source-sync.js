@@ -28,7 +28,7 @@ export function normalizeBuoy(data,point,now){
  source_ref:{source_uri:BUOY_URL,dataset_id:'CARICOOSRincon_wave_rt',geographic_precision_meters:precision,point_latitude:get('latitude'),point_longitude:get('longitude')}};
 }
 async function getJson(url,fetchImpl){
- const response=await fetchImpl(url,{redirect:'error',headers:{'User-Agent':'Findixi/test.findixi.com (info@findixi.com)','Accept':'application/json'},signal:AbortSignal.timeout(6500)});
+ const response=await fetchImpl(url,{redirect:'error',headers:{'User-Agent':'Findixi/test.findixi.com (support@findixi.com)','Accept':'application/json'},signal:AbortSignal.timeout(6500)});
  if(!response.ok)throw Error('provider_unavailable');return response.json();
 }
 export async function collectSnapshot(beach,{now=Date.now(),fetchImpl=fetch}={}){
