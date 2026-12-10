@@ -151,7 +151,7 @@ async function cargarEventos() {
     .order('fecha', { ascending: true })
     .order('horainicio', { ascending: true })
     .limit(150);
-  let { data, error } = await consulta('id, nombre, imagen, activo, source, source_event_id, image_crop_mode, image_focus_x, image_focus_y, image_zoom');
+  let { data, error } = await consulta('id, nombre, imagen, activo, source_event_id, image_crop_mode, image_focus_x, image_focus_y, image_zoom');
   if (error) ({ data, error } = await consulta('id, nombre, imagen, activo'));
   if (error) throw error;
   const ids = [...new Set((data || []).map((f) => f.eventos_municipios?.municipio_id).filter(Boolean))];
