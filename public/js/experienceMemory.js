@@ -1,4 +1,5 @@
 import { supabase } from '../shared/supabaseClient.js';
+import { perfilUsuario } from '../shared/perfilUsuario.js';
 export function createExperienceMemory(container, {client = supabase} = {}) {
  let user=null, consent=null, messages=[], preferences='', busy=false, loaded=false;
  const el=(tag,text)=>{const n=document.createElement(tag);if(text)n.textContent=text;return n;};
@@ -54,7 +55,7 @@ export function createExperienceMemory(container, {client = supabase} = {}) {
  api.ready=(async()=>{
   const {data:{session}}=await client.auth.getSession();user=session?.user;if(!user)return;
   const initialUserId=user.id;
-  const [profile,memory]=await Promise.all([client.from('usuarios').select('nombre').eq('id',user.id).maybeSingle(),client.from('fe_user_memory').select('consent,messages,preferences').eq('user_id',user.id).maybeSingle()]);
+  const [profile,memory]=await Promise.all([perfilUsuario(user.id),client.from('fe_user_memory').select('consent,messages,preferences').eq('user_id',user.id).maybeSingle()]);
   if(user?.id!==initialUserId)return;
   api.name=String(profile.data?.nombre||'').trim().split(/\s+/)[0];
   if(memory.error)return;

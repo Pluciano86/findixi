@@ -1,4 +1,5 @@
 import { supabase } from '../shared/supabaseClient.js';
+import { perfilUsuario } from '../shared/perfilUsuario.js';
 import { translateDom, t } from './i18n.js';
 import { attachFooterViewportFix } from './footerViewportFix.js';
 
@@ -345,11 +346,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       const user = session.user;
       enlaceMiCuenta.href = cuentaPath;
 
-      const { data: perfil, error: perfilError } = await supabase
-        .from('usuarios')
-        .select('nombre, imagen')
-        .eq('id', user.id)
-        .maybeSingle();
+      const { data: perfil, error: perfilError } = await perfilUsuario(user.id);
 
       if (!perfilError && perfil) {
         if (perfil.imagen) {

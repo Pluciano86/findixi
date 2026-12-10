@@ -1,0 +1,23 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "cleanUrls": true,
+  "images": {
+    "sizes": [320, 480, 600, 800, 1200],
+    "formats": ["image/webp"],
+    "minimumCacheTTL": 2592000,
+    "remotePatterns": [
+      { "protocol": "https", "hostname": "zgjaxanqfkweslkxtayt.supabase.co", "pathname": "/storage/v1/object/public/**" },
+      { "protocol": "https", "hostname": "upload.wikimedia.org" },
+      { "protocol": "https", "hostname": "commons.wikimedia.org" },
+      { "protocol": "https", "hostname": "visitponce.com" },
+      { "protocol": "https", "hostname": "www.visitponce.com" }
+    ]
+  },
+  "headers": [
+    { "source": "/img/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=2592000, immutable" }] },
+    { "source": "/images/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=604800" }] },
+    { "source": "/js/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=3600, stale-while-revalidate=86400" }] },
+    { "source": "/css/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=3600, stale-while-revalidate=86400" }] },
+    { "source": "/shared/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=3600, stale-while-revalidate=86400" }] }
+  ]
+}

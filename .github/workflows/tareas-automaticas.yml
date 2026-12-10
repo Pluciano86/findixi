@@ -1,0 +1,67 @@
+name: tareas-automaticas
+# Tareas automáticas de Findixi corriendo en GitHub Actions (gratis: el repositorio es público)
+# en vez de en Netlify. Sirve igual cuando la app se mude a Vercel.
+#
+# HOY: solo se corren a mano (Run workflow) para probar. Las horas de abajo están apagadas
+# porque Netlify todavía las corre. Al mudarse a Vercel:
+#   1) Añadir los secretos que faltan en GitHub → Settings → Secrets and variables → Actions.
+#   2) Quitar `export const config = { schedule }` de cada función en netlify/functions.
+#   3) Quitar el # de las líneas de `schedule:` aquí abajo.
+on:
+  workflow_dispatch:
+    inputs:
+      tarea:
+        description: "Nombre de la tarea (ej. eventos-resumir)"
+        required: true
+  # schedule:
+  #   - cron: "25 * * * *"    # eventos-resumir (cada hora)
+  #   - cron: "35 * * * *"    # eventos-ubicar-lugares (cada hora)
+  #   - cron: "23 * * * *"    # menu-web-sync (cada hora)
+  #   - cron: "7 * * * *"     # recordatorios-eventos (cada hora)
+  #   - cron: "0 * * * *"     # experience-source-refresh (cada hora)
+  #   - cron: "20 */3 * * *"  # eventos-instagram-revisar (cada 3 horas)
+  #   - cron: "5 9 * * *"     # especiales-archivar (diario)
+  #   - cron: "15 6 * * *"    # reclamo-vencer (diario)
+  #   - cron: "0 8 * * *"     # shopify-sync-gorras-7492 (diario)
+
+concurrency:
+  group: tareas-${{ github.event.inputs.tarea || github.event.schedule }}
+  cancel-in-progress: false
+
+jobs:
+  correr:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      META_IG_TOKEN: ${{ secrets.META_IG_TOKEN }}
+      META_IG_USER_ID: ${{ secrets.META_IG_USER_ID }}
+      RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+      AVISOS_FROM: ${{ secrets.AVISOS_FROM }}
+      SHOPIFY_SYNC_STORE_URL: ${{ secrets.SHOPIFY_SYNC_STORE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci --omit=dev --ignore-scripts
+      - name: Escoger la tarea
+        id: t
+        run: |
+          T="${{ github.event.inputs.tarea }}"
+          case "${{ github.event.schedule }}" in
+            "25 * * * *") T=eventos-resumir ;;
+            "35 * * * *") T=eventos-ubicar-lugares ;;
+            "23 * * * *") T=menu-web-sync ;;
+            "7 * * * *") T=recordatorios-eventos ;;
+            "0 * * * *") T=experience-source-refresh ;;
+            "20 */3 * * *") T=eventos-instagram-revisar ;;
+            "5 9 * * *") T=especiales-archivar ;;
+            "15 6 * * *") T=reclamo-vencer ;;
+            "0 8 * * *") T=shopify-sync-gorras-7492 ;;
+          esac
+          echo "tarea=$T" >> "$GITHUB_OUTPUT"
+      - run: npx -y tsx@4 tools/cron/correr.mjs "${{ steps.t.outputs.tarea }}"

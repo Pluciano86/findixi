@@ -11,4 +11,31 @@
 
 # Netlify achica las fotos de Supabase (en vez de gastar las transformaciones de Supabase)
 [images]
-  remote_images = ["https://zgjaxanqfkweslkxtayt\\.supabase\\.co/storage/v1/object/public/.*"]
+  remote_images = [
+    "https://zgjaxanqfkweslkxtayt\\.supabase\\.co/storage/v1/object/public/.*",
+    "https://(upload|commons)\\.wikimedia\\.org/.*",
+    "https://(www\\.)?visitponce\\.com/.*",
+  ]
+
+# Caché en el navegador: menos descargas y menos pedidos al servidor en cada visita.
+# Las fotos casi nunca cambian (30 días). JS/CSS/HTML: 1 hora y luego se revisan en segundo plano.
+[[headers]]
+  for = "/img/*"
+  [headers.values]
+    Cache-Control = "public, max-age=2592000, immutable"
+[[headers]]
+  for = "/images/*"
+  [headers.values]
+    Cache-Control = "public, max-age=604800"
+[[headers]]
+  for = "/js/*"
+  [headers.values]
+    Cache-Control = "public, max-age=3600, stale-while-revalidate=86400"
+[[headers]]
+  for = "/css/*"
+  [headers.values]
+    Cache-Control = "public, max-age=3600, stale-while-revalidate=86400"
+[[headers]]
+  for = "/shared/*"
+  [headers.values]
+    Cache-Control = "public, max-age=3600, stale-while-revalidate=86400"

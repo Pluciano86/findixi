@@ -1,4 +1,5 @@
 import './fotoGoogle.js';
+import { fotoPequena } from './carruselUtil.js';
 import { experienceListing, filterExperienceRows, filterExperienceDates } from '../shared/experienceListingFilter.js';
 import { supabase } from '../shared/supabaseClient.js';
 import { mostrarMensajeVacio, mostrarError, mostrarCargando } from './mensajesUI.js';
@@ -376,7 +377,7 @@ function crearCardLugar(lugar) {
   img.loading = 'lazy';
   img.dataset.lugarImage = '';
   if (usaPlaceholder) img.dataset.gfoto = `l:${lugar.id}`;
-  img.src = portadaUrl;
+  img.src = usaPlaceholder ? portadaUrl : fotoPequena(portadaUrl, 600);
   foto.appendChild(img);
 
   const sombra = nodo('div', 'absolute inset-x-0 bottom-0 h-10 pointer-events-none');

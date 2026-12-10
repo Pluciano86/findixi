@@ -6,6 +6,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { DEFAULT_FE_MODEL, modelRequestOptions } from './_shared/experience-model.js';
 
+import { esSitioPrincipal, saltado } from './_shared/sitio-principal.js';
 const env = (k: string) => (globalThis as any).Netlify?.env?.get(k)?.trim() || process.env[k]?.trim() || '';
 const PRESUPUESTO_MS = 22000;
 const EN_PARALELO = 5;
@@ -78,7 +79,8 @@ async function resumir(apiKey: string, model: string, ev: any) {
   return resumen.slice(0, 400);
 }
 
-export default async function handler() {
+export default async function handler(_req?: Request, context?: any) {
+  if (!esSitioPrincipal(context)) return saltado();
   const inicio = Date.now();
   const apiKey = env('OPENAI_KEY') || env('OPENAI_API_KEY');
   const url = env('SUPABASE_URL'), key = env('SUPABASE_SERVICE_ROLE_KEY');

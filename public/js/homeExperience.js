@@ -1,4 +1,5 @@
 import { supabase } from '../shared/supabaseClient.js';
+import { perfilUsuario } from '../shared/perfilUsuario.js';
 import { frequentSearches } from './experienceSearchTags.js';
 import { rotarEjemplos } from './ejemplosRotativos.js';
 import { t, translateDom } from './i18n.js';
@@ -44,7 +45,7 @@ async function personalize(user){
   if(!user)return;
   try{
     const [profile,memory]=await Promise.all([
-      supabase.from('usuarios').select('nombre').eq('id',user.id).maybeSingle(),
+      perfilUsuario(user.id),
       supabase.from('fe_user_memory').select('consent,messages').eq('user_id',user.id).maybeSingle()
     ]);
     if(current!==revision)return;

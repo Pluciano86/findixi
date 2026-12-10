@@ -1,4 +1,5 @@
 import { supabase } from '../shared/supabaseClient.js';
+import { perfilUsuario } from '../shared/perfilUsuario.js';
 
 const CAROUSEL_ATTR = 'data-banner-carousel';
 const CAROUSEL_TIMER_ATTR = 'data-carousel-timer-id';
@@ -138,7 +139,7 @@ function buscarContexto() {
     try {
       const { data: { session } } = await supabase.auth.getSession();
       if (session?.user?.id) {
-        const { data: u } = await supabase.from('usuarios').select('municipio').eq('id', session.user.id).maybeSingle();
+        const { data: u } = await perfilUsuario(session.user.id);
         if (u?.municipio && porId(u.municipio)) return conArea(porId(u.municipio));
       }
     } catch { /* sin perfil */ }

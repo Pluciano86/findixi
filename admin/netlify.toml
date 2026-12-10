@@ -1,6 +1,9 @@
 [build]
-  # No publicar (ni gastar créditos de Netlify) cuando solo cambian robots, migraciones o documentos
-  ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- . ../netlify ../shared"
+  # Este sitio solo se vuelve a publicar cuando cambia algo suyo: su carpeta, shared/ o las
+  # funciones que sus páginas usan. Antes se publicaba con cualquier cambio de la app (3 deploys
+  # por cada cambio = 45 créditos en vez de 15). Si una página de aquí empieza a usar otra
+  # función de netlify/functions, añádela a esta lista.
+  ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- . ../shared ../netlify/functions/_shared/admin-asistente ../netlify/functions/_shared/eventos-instagram.js ../netlify/functions/_shared/experience-model.js ../netlify/functions/_shared/fe/openai.js ../netlify/functions/_shared/menu-web-readers.js ../netlify/functions/_shared/menu-web-sync-core.js ../netlify/functions/admin-asistente.mts ../netlify/functions/appConfig.js ../netlify/functions/comercio-select-plan.js ../netlify/functions/eventos-instagram.mts ../netlify/functions/eventos-sync.js ../netlify/functions/image-validate-process.js ../netlify/functions/imageUpgradeProvider.js ../netlify/functions/imagen-revisar.mts ../netlify/functions/menu-web-copiar.js ../netlify/functions/otpProvider.js ../netlify/functions/otpShared.js ../netlify/functions/playa-traduccion.mts ../netlify/functions/projections.js ../netlify/functions/reclamo-comercio.mts ../netlify/functions/shopify-sync-store.js ../netlify/functions/supabase-browser-config.js"
   publish = "."
   functions = "functions"
 

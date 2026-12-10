@@ -6,6 +6,7 @@ import { createClient } from '@supabase/supabase-js';
 import webpush from 'web-push';
 import { llavesVapid } from './_shared/vapid.mts';
 
+import { esSitioPrincipal, saltado } from './_shared/sitio-principal.js';
 const env = (k: string) => (globalThis as any).Netlify?.env?.get(k)?.trim() || process.env[k]?.trim() || '';
 const ZONA = 'America/Puerto_Rico';
 const SITIO = 'https://test.findixi.com';
@@ -17,7 +18,8 @@ const masDias = (fecha: string, n: number) => fechaPR(new Date(instantePR(fecha,
 const hora12 = (h: string) => { const [a, b] = h.split(':').map(Number); return `${a % 12 || 12}:${String(b).padStart(2, '0')} ${a < 12 ? 'am' : 'pm'}`; };
 const esc = (s: string) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' } as any)[c]);
 
-export default async function handler() {
+export default async function handler(_req?: Request, context?: any) {
+  if (!esSitioPrincipal(context)) return saltado();
   const url = env('SUPABASE_URL'), key = env('SUPABASE_SERVICE_ROLE_KEY');
   if (!url || !key) return new Response('sin configuración', { status: 503 });
   const db = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });

@@ -1,3 +1,4 @@
+import { esSitioPrincipal, saltado } from './_shared/sitio-principal.js';
 const DEFAULTS = {
   comercioId: 7492,
   menuTitle: 'Gorras',
@@ -283,7 +284,8 @@ async function syncProducts(config, menuId, sourceProducts) {
   };
 }
 
-export default async function handler(_req) {
+export default async function handler(_req, context) {
+  if (!esSitioPrincipal(context)) return saltado();
   const cfg = buildRuntimeConfig();
 
   if (!cfg.supabaseUrl || !cfg.supabaseServiceRoleKey) {

@@ -1,8 +1,10 @@
 import { createClient } from '@supabase/supabase-js';
 import { approvedBeaches, collectSnapshot, PILOT_IDS } from './_shared/beach-source-sync.js';
+import { esSitioPrincipal, saltado } from './_shared/sitio-principal.js';
 // Netlify invokes scheduled functions internally; there is no public refresh endpoint.
 export const config = { schedule: '*/5 * * * *' };
 export default async (_request, context) => {
+  if (!esSitioPrincipal(context)) return saltado();
  const env=(name:string)=>Netlify.env.get(name)||'';
  if(context.site.id!=='f935bb3d-8904-43cc-b67d-448fde9f7b5b')return;
  const db=createClient(env('SUPABASE_URL'),env('SUPABASE_SERVICE_ROLE_KEY'),{auth:{persistSession:false,autoRefreshToken:false}});

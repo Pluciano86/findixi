@@ -2,6 +2,7 @@ import { obtenerClima } from './obtenerClima.js';
 import { calcularTiempoEnVehiculo } from '../shared/utils.js';
 import { t } from './i18n.js';
 import { aplicarFotoPlaya, fotoPlaya, PLAYA_PLACEHOLDER } from './playaSinImagen.js';
+import { fotoPequena } from './carruselUtil.js';
 
 const PLACEHOLDER_IMG = PLAYA_PLACEHOLDER;
 
@@ -55,7 +56,7 @@ export function buildPlayaCard(playa) {
   const tiempoTexto = formatearTiempo(playa);
 
   card.innerHTML = `
-    <div class="relative w-full h-40 overflow-hidden"><img class="imagen w-full h-40 object-cover" src="${imagen || PLACEHOLDER_IMG}" alt="Imagen de ${playa?.nombre || 'playa'}" loading="lazy" /></div>
+    <div class="relative w-full h-40 overflow-hidden"><img class="imagen w-full h-40 object-cover" src="${imagen ? fotoPequena(imagen, 600) : PLACEHOLDER_IMG}" alt="Imagen de ${playa?.nombre || 'playa'}" loading="lazy" /></div>
     <div class="p-4">
       <h2 class="nombre text-lg font-medium text-[#424242] leading-[0.9] h-12 overflow-hidden text-ellipsis text-center px-2 mb-0">
         ${playa?.nombre || 'Playa'}

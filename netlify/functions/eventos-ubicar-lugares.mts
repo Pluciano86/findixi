@@ -4,15 +4,30 @@
 //
 // Orden de búsqueda para cada lugar:
 //   1) Un comercio o lugar turístico de Findixi con ese nombre en el mismo pueblo (gratis).
-//   2) Google Places (Text Search), solo dentro de Puerto Rico y cerca del pueblo del evento.
+//   2) OpenStreetMap (Nominatim, gratis), solo dentro de Puerto Rico y cerca del pueblo del evento.
 // Si nada sirve, se marca confianza = 0 para no volver a gastar búsquedas en ese lugar.
 //
 // Corre cada hora; cuando no hay pendientes solo hace una consulta a la base de datos.
 import { createClient } from '@supabase/supabase-js';
 
+import { esSitioPrincipal, saltado } from './_shared/sitio-principal.js';
 const env = (k: string) => (globalThis as any).Netlify?.env?.get(k)?.trim() || process.env[k]?.trim() || '';
-const API = 'https://places.googleapis.com/v1';
-const PRESUPUESTO_MS = 24000;
+const OSM = 'https://nominatim.openstreetmap.org/search';
+
+// Nominatim pide un máximo de 1 búsqueda por segundo: todas pasan en fila por aquí.
+let turno: Promise<unknown> = Promise.resolve();
+let ultimo = 0;
+function enTurno<T>(fn: () => Promise<T>): Promise<T> {
+  const p = turno.then(async () => {
+    const espera = 1100 - (Date.now() - ultimo);
+    if (espera > 0) await new Promise((r) => setTimeout(r, espera));
+    ultimo = Date.now();
+    return fn();
+  });
+  turno = p.catch(() => undefined);
+  return p as Promise<T>;
+}
+const PRESUPUESTO_MS = 20000;
 const MAX_KM_DEL_PUEBLO = 30;
 const EN_PARALELO = 4;
 
@@ -39,9 +54,9 @@ function esGenerico(nombre = '') {
   return !n || n.length < 4 || /^(multiple|varios|various|online|virtual|por anunciar|tba|tbd)\b/.test(n);
 }
 
-export default async function handler() {
+export default async function handler(_req?: Request, context?: any) {
+  if (!esSitioPrincipal(context)) return saltado();
   const url = env('SUPABASE_URL'), key = env('SUPABASE_SERVICE_ROLE_KEY');
-  const google = env('GOOGLE_PLACES_KEY') || env('GOOGLE_MAPS_API_KEY') || env('GOOGLE_PLACES_SERVER_KEY');
   if (!url || !key) return new Response('sin configuración', { status: 200 });
   const db = createClient(url, key, { auth: { persistSession: false } });
   const inicio = Date.now();
@@ -64,7 +79,7 @@ export default async function handler() {
   ]);
   const muni = new Map((municipios || []).map((m: any) => [m.id, m]));
 
-  const resumen = { pendientes: pendientes.length, por_findixi: 0, por_google: 0, sin_resultado: 0, genericos: 0, errores: 0, sin_tiempo: 0 };
+  const resumen = { pendientes: pendientes.length, por_findixi: 0, por_osm: 0, sin_resultado: 0, genericos: 0, errores: 0, sin_tiempo: 0 };
 
   async function guardar(id: number, cambios: Record<string, unknown>) {
     const { error: e } = await db.from('evento_localidades').update({ ...cambios, updated_at: new Date().toISOString() }).eq('id', id);
@@ -91,34 +106,30 @@ export default async function handler() {
       return;
     }
 
-    // 2) Google Places, cerca del pueblo del evento.
-    if (!google) return;
-    const cuerpo: any = { textQuery: `${p.nombre.replace(/&quot;/g, '"')}, ${m?.nombre || ''}, Puerto Rico`, pageSize: 3, languageCode: 'es', regionCode: 'PR' };
-    if (centro) cuerpo.locationBias = { circle: { center: { latitude: centro.lat, longitude: centro.lon }, radius: 20000 } };
-    const r = await fetch(`${API}/places:searchText`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Goog-Api-Key': google, 'X-Goog-FieldMask': 'places.id,places.location,places.formattedAddress' },
-      body: JSON.stringify(cuerpo),
-    });
-    if (!r.ok) { resumen.errores++; console.error('[ubicar-lugares] google', r.status, (await r.text()).slice(0, 200)); return; }
-    const res: any[] = (await r.json()).places || [];
-    const bueno = res
-      .map((x) => ({ x, c: enPR(x.location?.latitude, x.location?.longitude) }))
+    // 2) OpenStreetMap (Nominatim), cerca del pueblo del evento. Gratis; máximo 1 pedido por segundo.
+    //    (Antes era Google Places, que se cobra por cada búsqueda: apagado hasta saldar Google.)
+    const q = `${p.nombre.replace(/&quot;/g, '"')}, ${m?.nombre || ''}, Puerto Rico`;
+    const r = await enTurno(() => fetch(`${OSM}?${new URLSearchParams({ q, format: 'jsonv2', limit: '3', countrycodes: 'pr', 'accept-language': 'es' })}`, {
+      headers: { 'User-Agent': 'Findixi/1.0 (support@findixi.com)' },
+    }));
+    if (!r.ok) { resumen.errores++; console.error('[ubicar-lugares] osm', r.status, (await r.text()).slice(0, 200)); return; }
+    const res: any[] = await r.json();
+    const bueno = (Array.isArray(res) ? res : [])
+      .map((x) => ({ x, c: enPR(Number(x.lat), Number(x.lon)) }))
       .find(({ c }) => c && (!centro || km(centro, c) <= MAX_KM_DEL_PUEBLO));
     if (!bueno?.c) {
       resumen.sin_resultado++;
       await guardar(p.id, { confianza: 0, estado_geocoding: 'fallido' });
       return;
     }
-    resumen.por_google++;
+    resumen.por_osm++;
     await guardar(p.id, {
       latitud: bueno.c.lat,
       longitud: bueno.c.lon,
-      place_id: bueno.x.id || null,
-      direccion_formateada: p.direccion_formateada || bueno.x.formattedAddress || null,
+      direccion_formateada: p.direccion_formateada || bueno.x.display_name || null,
       estado_geocoding: 'resuelto',
-      fuente_geocoding: 'google_places',
-      confianza: 80,
+      fuente_geocoding: 'openstreetmap',
+      confianza: 60,
     });
   }
 

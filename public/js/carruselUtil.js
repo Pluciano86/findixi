@@ -4,18 +4,37 @@
 const OBJ = '/storage/v1/object/public/';
 
 // Pide la foto ya reducida (ej. 600 px de ancho) en vez del original grande.
-// La achica Netlify (Image CDN, incluido en el plan) y no Supabase, que solo
-// incluye 100 fotos transformadas al mes.
+// La achica el servidor (Netlify o Vercel) y no Supabase, que solo incluye
+// 100 fotos transformadas al mes.
 // Fotos de fuera que Netlify también puede achicar (deben estar en netlify.toml [images]).
 const HOSTS_EXTERNOS = /^https:\/\/((upload|commons)\.wikimedia\.org|(www\.)?visitponce\.com)\//i;
 
+// Fotos propias (Discover) ya guardadas en dos tamaños: la grande y una chiquita de 480 px en /t/.
+// Usar la chiquita no cuesta nada en ningún servidor (no hay que transformar).
+const PROPIA = /^(?:https:\/\/(?:test\.|www\.)?findixi\.com)?(\/img\/(?:playas|lugares)\/discover\/)(?!t\/)([^/?#]+\.webp)$/i;
+
+// ¿En qué servidor está corriendo la página? Netlify hoy; Vercel cuando se publique findixi.com.
+function servidor() {
+  const h = location.hostname;
+  if (h === 'localhost' || h === '127.0.0.1') return 'local';
+  if (/(^|\.)netlify\.app$/i.test(h) || /^(test|comercio|administ)\.findixi\.com$/i.test(h)) return 'netlify';
+  return 'vercel';
+}
+const ANCHOS_VERCEL = [320, 480, 600, 800, 1200]; // deben ser los mismos de vercel.json → images.sizes
+
 export function fotoPequena(url, ancho = 600, calidad = 70) {
   const u = String(url || '');
-  if (u.startsWith('/.netlify/images')) return u;
+  if (!u) return u;
+  if (u.startsWith('/.netlify/images') || u.startsWith('/_vercel/image')) return u;
+  const propia = u.match(PROPIA);
+  if (propia) return ancho <= 600 ? `${propia[1]}t/${propia[2]}` : `${propia[1]}${propia[2]}`;
   if (!u.includes(OBJ) && !HOSTS_EXTERNOS.test(u)) return u;
-  // En la computadora local (sin Netlify) se usa la foto original.
-  const h = location.hostname;
-  if (h === 'localhost' || h === '127.0.0.1') return u;
+  const donde = servidor();
+  if (donde === 'local') return u;
+  if (donde === 'vercel') {
+    const w = ANCHOS_VERCEL.find((x) => x >= ancho) || ANCHOS_VERCEL[ANCHOS_VERCEL.length - 1];
+    return `/_vercel/image?url=${encodeURIComponent(u)}&w=${w}&q=${calidad}`;
+  }
   // fit=contain mantiene la proporción (no recorta la foto).
   return `/.netlify/images?url=${encodeURIComponent(u)}&w=${ancho}&q=${calidad}&fit=contain`;
 }

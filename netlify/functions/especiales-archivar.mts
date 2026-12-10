@@ -2,9 +2,11 @@
 // No se borra nada: quedan en "Tus especiales" del dueño para volver a usarlos.
 import { createClient } from '@supabase/supabase-js';
 
+import { esSitioPrincipal, saltado } from './_shared/sitio-principal.js';
 const env = (k: string) => (globalThis as any).Netlify?.env?.get(k)?.trim() || process.env[k]?.trim() || '';
 
-export default async function handler() {
+export default async function handler(_req?: Request, context?: any) {
+  if (!esSitioPrincipal(context)) return saltado();
   const url = env('SUPABASE_URL'), key = env('SUPABASE_SERVICE_ROLE_KEY');
   if (!url || !key) return new Response('sin configuración', { status: 500 });
   const db = createClient(url, key, { auth: { persistSession: false } });

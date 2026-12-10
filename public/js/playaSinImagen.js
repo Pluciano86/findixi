@@ -2,6 +2,10 @@
 // Una sola fuente para todas las páginas: listado, perfil, sliders, "cerca de mí" y FE.
 import { t } from './i18n.js';
 import { usarFotoGoogle } from './fotoGoogle.js';
+import { fotoPequena } from './carruselUtil.js';
+
+// Ancho de foto según el tamaño de la tarjeta (las chiquitas bajan mucho menos).
+const ANCHO = { sm: 480, md: 600, lg: 1280 };
 
 export const PLAYA_PLACEHOLDER =
   'https://zgjaxanqfkweslkxtayt.supabase.co/storage/v1/object/public/findixi/imgPlayaNoDisponible.jpg';
@@ -53,7 +57,7 @@ export function aplicarFotoPlaya(img, src, size = 'md', idPlaya = null) {
     img.src = PLAYA_PLACEHOLDER;
     textoSinImagen(contenedor, true, size);
   };
-  img.src = foto || PLAYA_PLACEHOLDER;
+  img.src = foto ? fotoPequena(foto, ANCHO[size] || 600) : PLAYA_PLACEHOLDER;
   textoSinImagen(contenedor, !foto, size);
   if (!foto && idPlaya) usarFotoGoogle(img, 'p', idPlaya, size === 'lg' ? 1000 : 480);
 }

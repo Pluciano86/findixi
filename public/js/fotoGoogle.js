@@ -8,6 +8,10 @@
 //
 // Solo se pide la foto cuando la tarjeta se va a ver (así se paga menos).
 
+// APAGADO: no se usan fotos de Google hasta saldar la cuenta de Google (decisión de Peter).
+// Cada foto mostrada era una consulta pagada a Google. Para prenderlo otra vez: ACTIVO = true.
+const ACTIVO = false;
+
 const FUNCION = '/.netlify/functions/foto-google';
 const cache = new Map(); // "l:123:480" → Promise<{ok,url,autor,autorUrl}>
 
@@ -41,6 +45,7 @@ function ponerCredito(img, autor, autorUrl) {
 }
 
 async function cargar(img) {
+  if (!ACTIVO) return;
   if (img.dataset.gfotoEstado) return;
   img.dataset.gfotoEstado = 'cargando';
   const ancho = Number(img.dataset.gw) || 480;
@@ -85,7 +90,7 @@ function revisar(raiz = document) {
 
 // Marca una <img> para que use la foto de Google (para código que crea la imagen él mismo).
 export function usarFotoGoogle(img, tipo, id, ancho) {
-  if (!img || !id) return;
+  if (!ACTIVO || !img || !id) return;
   img.dataset.gfoto = `${tipo}:${id}`;
   if (ancho) img.dataset.gw = String(ancho);
   delete img.dataset.gfotoVisto;
@@ -93,7 +98,7 @@ export function usarFotoGoogle(img, tipo, id, ancho) {
   if (img.isConnected) observar(img);
 }
 
-if (typeof window !== 'undefined' && !window.__fotoGoogle) {
+if (ACTIVO && typeof window !== 'undefined' && !window.__fotoGoogle) {
   window.__fotoGoogle = true;
   const iniciar = () => {
     revisar(document);
