@@ -8,6 +8,7 @@ import { getPlayaI18n } from "../shared/playaI18n.js";
 import { renderFichaPlaya } from "./fichaPlaya.js";
 import { renderEstadoPlaya } from "./estadoPlaya.js";
 import { usarFotoGoogle } from "./fotoGoogle.js";
+import { montarCarruselPortada } from "./carruselPortada.js";
 
 let usuarioId = null;
 let playaFavorita = false;
@@ -229,6 +230,8 @@ document.addEventListener("DOMContentLoaded", async () => {
         ensureNoImageText(imagenPlayaEl.parentElement, true);
       };
       mostrarCreditoFoto(imagenPlayaEl.parentElement, tieneImagen ? data : null);
+      // Más de una foto (Discover): la portada pasa a ser un carrusel. No se espera por esto.
+      if (tieneImagen) montarFotosPlaya(imagenPlayaEl, data);
       if (!tieneImagen) {
         // Sin foto propia: se intenta la de Google (con el crédito de su autor).
         imagenPlayaEl.dataset.gcreditoAbajo = "40";
@@ -350,6 +353,35 @@ window.addEventListener("lang:changed", () => {
 
   renderDescripcionAcceso();
 });
+
+// Fotos de la playa en carrusel: la portada primero y luego las de Discover en su orden.
+// Solo se usan las fotos con fuente conocida (no las viejas de origen dudoso).
+async function montarFotosPlaya(imagenPlayaEl, playa) {
+  try {
+    const { data: filas, error } = await supabase
+      .from("imagenesPlayas")
+      .select("imagen, fuente")
+      .eq("idPlaya", playa.id)
+      .not("fuente", "is", null)
+      .order("id", { ascending: true });
+    if (error) throw error;
+    const portada = playa.imagen.trim();
+    const esCommons = /^https:\/\/(commons\.wikimedia\.org|www\.flickr\.com)\//.test(playa.imagen_fuente || "");
+    const fotos = [{ url: portada, credito: playa.imagen_credito || "", enlace: esCommons ? playa.imagen_fuente : "" }];
+    for (const f of filas || []) {
+      if (!f?.imagen || f.imagen === portada) continue;
+      fotos.push({ url: f.imagen, credito: f.fuente === "Discover Puerto Rico" ? "Foto: Discover Puerto Rico" : "" });
+    }
+    if (fotos.length < 2) return;
+    const seccion = imagenPlayaEl.parentElement;
+    const montado = montarCarruselPortada(seccion, fotos, { titulo: playa.nombre || "", alt: `Imagen de ${playa.nombre || "la playa"}`, abajo: 42 });
+    if (!montado) return;
+    seccion.querySelector(".foto-credito")?.remove();
+    imagenPlayaEl.style.visibility = "hidden";
+  } catch (e) {
+    console.warn("Carrusel de fotos de la playa:", e?.message || e);
+  }
+}
 
 // Crédito de la foto (licencias Creative Commons piden mencionar al autor)
 function mostrarCreditoFoto(container, playa) {

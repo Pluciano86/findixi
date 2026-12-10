@@ -623,8 +623,17 @@ async function cargarPerfilLugar() {
     const descripcionTraducida = await traducirTextoAlEspanol(lugar.descripcion);
     actualizarDescripcion(lugar.nombre || 'Lugar', descripcionTraducida);
 
-    await cargarGaleriaLugar(lugar.id, lugar.imagen);
-    mostrarCreditoFotoLugar(lugar);
+    {
+      const fuente = String(lugar.imagen_fuente || '').trim();
+      const credito = String(lugar.imagen_credito || '').trim();
+      await cargarGaleriaLugar(lugar.id, lugar.imagen, {
+        titulo: lugar.nombre || '',
+        credito: credito ? (/^foto:/i.test(credito) ? credito : `Foto: ${credito}`) : '',
+        enlace: /^https?:\/\//i.test(fuente) ? fuente : '',
+      });
+    }
+    // El carrusel ya pone el crédito de cada foto; el chip viejo solo si no hay carrusel.
+    if (!document.querySelector('[data-carrusel]')) mostrarCreditoFotoLugar(lugar);
     await renderHorariosLugar(lugar.id, lugar.nombre || 'Lugar', lugar);
     // Reportes de la gente (cerrado / horario o precio distinto); no se espera.
     renderReportesLugar(lugar.id, {

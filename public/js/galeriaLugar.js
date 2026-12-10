@@ -1,6 +1,7 @@
 import { supabase } from '../shared/supabaseClient.js';
 import { usarFotoGoogle } from './fotoGoogle.js';
 import { getPublicBase } from '../shared/utils.js';
+import { montarCarruselPortada } from './carruselPortada.js';
 
 const galeriaContenedor = document.getElementById('galeriaImagenes');
 const modal = document.getElementById('modalGaleria');
@@ -147,7 +148,7 @@ function abrirModal(index) {
   document.getElementById('bodyLugar')?.classList.add('overflow-hidden');
 }
 
-export async function cargarGaleriaLugar(idLugar, imagenPrincipal = null) {
+export async function cargarGaleriaLugar(idLugar, imagenPrincipal = null, opciones = {}) {
   if (!galeriaContenedor) return;
 
   limpiarGaleria();
@@ -155,7 +156,7 @@ export async function cargarGaleriaLugar(idLugar, imagenPrincipal = null) {
 
   const { data, error } = await supabase
     .from('imagenesLugares')
-    .select('imagen')
+    .select('imagen, fuente')
     .eq('idLugar', idLugar)
     .order('id', { ascending: true });
 
@@ -164,14 +165,20 @@ export async function cargarGaleriaLugar(idLugar, imagenPrincipal = null) {
     return;
   }
 
-  const imagenes = (data || [])
-    .map((item) => buildPublicUrl(item.imagen))
-    .filter(Boolean);
-
   const principalUrl = buildPublicUrl(imagenPrincipal);
-  const imagenesUnicas = Array.from(new Set([principalUrl, ...imagenes].filter(Boolean)));
+  const fotos = [];
+  const vistas = new Set();
+  const agregar = (url, credito = '', enlace = '') => {
+    if (!url || vistas.has(url)) return;
+    vistas.add(url);
+    fotos.push({ url, credito, enlace });
+  };
+  agregar(principalUrl, opciones.credito || '', opciones.enlace || '');
+  for (const item of data || []) {
+    agregar(buildPublicUrl(item.imagen), item.fuente === 'Discover Puerto Rico' ? 'Foto: Discover Puerto Rico' : '');
+  }
 
-  if (imagenesUnicas.length === 0) {
+  if (fotos.length === 0) {
     // Sin foto propia: imagen por defecto y, si Google tiene foto del lugar, se pone con su crédito.
     const placeholder = document.createElement('img');
     placeholder.src = 'https://zgjaxanqfkweslkxtayt.supabase.co/storage/v1/object/public/findixi/imgagenLugarNoDisponible.jpg';
@@ -183,21 +190,13 @@ export async function cargarGaleriaLugar(idLugar, imagenPrincipal = null) {
     return;
   }
 
-  imagenesGaleria = imagenesUnicas;
-
-  imagenesGaleria.forEach((url, index) => {
-    const img = document.createElement('img');
-    img.src = url;
-    img.alt = 'Imagen del lugar';
-    img.className = 'h-72 object-cover w-full shrink-0 cursor-pointer snap-center transition-transform duration-500 ease-in-out';
-    img.loading = 'lazy';
-    img.addEventListener('click', () => abrirModal(index));
-    galeriaContenedor.appendChild(img);
+  imagenesGaleria = fotos.map((f) => f.url);
+  // Mismo carrusel que playas y comercios (no se mueve solo; visor a pantalla completa).
+  const seccion = galeriaContenedor.parentElement;
+  galeriaContenedor.style.display = 'none';
+  montarCarruselPortada(seccion, fotos, {
+    titulo: opciones.titulo || '',
+    alt: opciones.titulo ? `Imagen de ${opciones.titulo}` : 'Imagen del lugar',
+    abajo: 42,
   });
-
-  if (imagenesGaleria.length > 1) {
-    const clone = galeriaContenedor.children[0].cloneNode(true);
-    galeriaContenedor.appendChild(clone);
-    iniciarAutoSlide();
-  }
 }

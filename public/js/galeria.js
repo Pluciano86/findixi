@@ -1,6 +1,7 @@
 import { supabase } from '../shared/supabaseClient.js';
 
 import { espacioActual } from './espacioActual.js';
+import { montarCarruselPortada } from './carruselPortada.js';
 const idComercio = new URLSearchParams(window.location.search).get('id');
 const galeriaContenedor = document.getElementById('galeriaImagenes');
 const galeriaSection = document.getElementById('galeriaSection');
@@ -71,20 +72,16 @@ async function cargarGaleria() {
 
   galeriaSection?.classList.remove('hidden');
 
-  imagenesGaleria.forEach((url, index) => {
-    const img = document.createElement('img');
-    img.src = url;
-    img.alt = 'Imagen del comercio';
-    img.className = 'h-64 object-cover w-full cursor-pointer snap-center transition-transform duration-500 ease-in-out';
-    img.onclick = () => abrirModal(index);
-    galeriaContenedor.appendChild(img);
+  // Mismo carrusel que playas y lugares: no se mueve solo, contador arriba y visor a pantalla
+  // completa. Sin puntitos: el logo del comercio tapa la parte de abajo de la foto.
+  galeriaContenedor.className = 'fx-sk-img relative w-full h-64 overflow-hidden bg-gray-200';
+  const nombre = document.getElementById('nombreComercio')?.textContent?.trim() || '';
+  montarCarruselPortada(galeriaContenedor, imagenesGaleria.map((url) => ({ url })), {
+    titulo: nombre,
+    alt: 'Imagen del comercio',
+    puntos: false,
+    abajo: 12,
   });
-
-  if (imagenesGaleria.length > 1) {
-    const clone = galeriaContenedor.children[0].cloneNode(true);
-    galeriaContenedor.appendChild(clone);
-    iniciarAutoSlide();
-  }
 }
 
 function iniciarAutoSlide() {
