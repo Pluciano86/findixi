@@ -1,0 +1,141 @@
+-- Playas que tienen galería en Discover Puerto Rico y no estaban en Findixi.
+-- Solo se añaden filas nuevas; no se toca ninguna playa existente.
+-- Las que no tienen ubicación confirmada entran con activo = false hasta verificar el pin.
+-- Las fotos se enlazan en un paso aparte (imagen_fuente = 'Discover Puerto Rico').
+
+with nuevas (nombre, costa, municipio, "idMunicipio", direccion, latitud, longitud,
+             descripcion, acceso, estacionamiento, nadar, surfear, snorkeling, bote, activo,
+             ideal_para, tipo_agua, servicios, costo, mejor_momento, consejo_local,
+             advertencias, fuentes, actividades) as (
+  values
+  ('Playa Águila (Moja Casabe)', 'Oeste', 'Cabo Rojo', 12, 'Sector El Combate, Boquerón, Cabo Rojo',
+   17.97941, -67.21435,
+   'Playa de agua clarita y bajita en la comunidad de El Combate, con un muelle de pescadores y casitas frente al mar. Es la opción más tranquila del área cuando la playa principal de Combate está llena.',
+   'Por la PR-3301 hacia El Combate; queda a pasos del Parque Recreativo El Combate.', 'En la calle, dentro de la comunidad',
+   true, false, false, false, true,
+   'Familias, tranquilidad, atardeceres', 'Calmada', 'Restaurantes y kioskos en El Combate', 'Gratis', 'Tarde y atardecer',
+   'Combina la visita con el atardecer en El Combate y los kioskos del área.',
+   null, 'USGS GNIS (Playa Aguila, Cabo Rojo); OpenStreetMap; Discover Puerto Rico (fotos)',
+   array['nadar','tranquila','atardecer']),
+
+  ('Playa Carramar', 'Oeste', 'Cabo Rojo', 12, 'Boquerón, Cabo Rojo (cerca de Los Pozos)',
+   17.99919, -67.20558,
+   'Rincón costero de mangle y aguas bajas en el área de Boquerón, rodeado de bosque seco y palmas. Es más para caminar, ver el paisaje y relajarte que para un día de playa con servicios.',
+   null, null,
+   false, false, false, false, true,
+   'Naturaleza, fotos, caminar', 'Calmada y bajita', 'Sin servicios', 'Gratis', 'Mañana',
+   'Lleva agua y bloqueador: es un área natural sin facilidades.',
+   'Ubicación aproximada. No hay salvavidas ni servicios.', 'Plus Code XQXV+MQF (Cabo Rojo); Discover Puerto Rico (fotos)',
+   array['naturaleza','fotos','tranquila']),
+
+  ('Hallows', 'Norte', 'Arecibo', 7, 'PR-681, sector Islote, Arecibo',
+   18.49090, -66.61090,
+   'Spot de surf de la costa norte famoso por una derecha que hace tubos cuando entra marejada del norte o del noreste. La playa es de arena, silvestre y sin facilidades; desde la carretera no se ve la ola.',
+   'Por la PR-681 a lo largo de la costa entre Barceloneta y Arecibo. Pregunta a los locales por la entrada.', 'Frente a las casas del área, informal',
+   false, true, false, false, true,
+   'Surfistas con experiencia', 'Olas fuertes', 'Sin servicios', 'Gratis', 'Temprano en la mañana con marejada del norte',
+   'Llega temprano cuando el viento está calmado: es cuando mejor rompe.',
+   'Ola para surfistas con experiencia. No dejes nada a la vista en el carro ni en la arena.',
+   'Wannasurf (Hallows); Surfline; Discover Puerto Rico (fotos)',
+   array['surf','silvestre']),
+
+  ('Puerto de las Vacas', 'Norte', 'Barceloneta', 9, 'Punta Palmas, Garrochales, Barceloneta',
+   18.46500, -66.56380,
+   'Playa larga de arena con palmas junto a un puertito pesquero en Punta Palmas. Suele tener olas constantes, así que la buscan los surfers y bodyboarders del norte.',
+   'Por las carreteras costeras de Barceloneta hacia Punta Palmas.', null,
+   false, true, false, false, true,
+   'Surf, bodyboard, fotos', 'Con oleaje', 'Sin servicios', 'Gratis', 'Mañana',
+   'Revisa el pronóstico de olas antes de ir si vas a surfear.',
+   'Corrientes fuertes en días de marejada. Ubicación aproximada.',
+   'Puerto Rico Beach Finder; Sandee; Discover Puerto Rico (fotos)',
+   array['surf','bodyboard','fotos']),
+
+  ('Playa San Miguel (Corredor Ecológico)', 'Este', 'Luquillo', 46, 'Reserva Natural Corredor Ecológico del Noreste, Luquillo',
+   18.38300, -65.69300,
+   'Tramo largo de playa virgen dentro de la Reserva Natural del Corredor Ecológico del Noreste, con humedales detrás y vista al Yunque. Es zona de anidaje de tinglares, así que se visita con respeto.',
+   'Por la entrada de San Miguel del Corredor Ecológico, en Luquillo.', null,
+   true, false, false, false, true,
+   'Naturaleza, caminatas, tranquilidad', 'Variable', 'Sin servicios', 'Gratis', 'Mañana',
+   'Camina por la orilla y lleva todo lo que necesites: no hay kioskos.',
+   'Área protegida: en temporada de anidaje respeta los nidos y la rotulación. Ubicación aproximada.',
+   'Primera Hora (Reserva Natural Corredor Ecológico del Noreste); Discover Puerto Rico (fotos)',
+   array['naturaleza','caminar','tranquila']),
+
+  ('Bridges', 'Oeste', 'Aguadilla', 3, 'Paseo Real Marina, Aguadilla Pueblo',
+   18.43000, -67.15800,
+   'Spot de surf en el pueblo de Aguadilla, frente al paseo tablado y la escollera. Rompe una derecha de point break que despierta con marejadas del noroeste; en verano casi siempre está flat.',
+   'Desde el Paseo Real Marina, en el pueblo de Aguadilla.', 'En la calle, gratis',
+   false, true, false, false, true,
+   'Surfistas con experiencia, paseo por el malecón', 'Variable', 'Restaurantes y kioskos en el paseo', 'Gratis', 'Invierno, con marejada del noroeste',
+   'Aunque no haya olas, el paseo es buen plan para caminar y comer.',
+   'No es ola para principiantes. Evita el agua después de lluvias fuertes.',
+   'Surf-forecast (Bridges); Wannasurf; Discover Puerto Rico (fotos)',
+   array['surf','paseo']),
+
+  ('Playuela', 'Oeste', 'Aguadilla', 3, 'Sector Playuela, Borinquen, Aguadilla',
+   18.46971, -67.16554,
+   'Costa natural de más de 4,000 pies en Aguadilla con varios ecosistemas y especies protegidas. Agua azul intensa, acantilados y mucha vegetación; ideal para quien quiere naturaleza sin multitud.',
+   'Por la PR-107 hacia el sector Borinquen.', null,
+   false, false, false, false, true,
+   'Naturaleza, fotos, caminatas', 'Con oleaje', 'Sin servicios', 'Gratis', 'Mañana',
+   'Lleva zapatos cómodos para caminar por la costa.',
+   'Área natural sin salvavidas.',
+   'Discover Puerto Rico (perfil Playuela y fotos); OpenStreetMap',
+   array['naturaleza','fotos','caminar']),
+
+  ('Playa Negra (Black Sand Beach)', 'Islas Municipio', 'Vieques', 75, 'PR-201, al oeste de Esperanza, Vieques',
+   18.09600, -65.49097,
+   'La playa de arena negra de Vieques: vetas oscuras de origen volcánico mezcladas con arena dorada, con acantilados detrás. Se llega por una caminata corta entre árboles.',
+   'Desde la PR-201 al oeste de Esperanza; busca el rótulo de Playa Negra y camina unos 15 minutos.', 'Junto a la carretera, cerca del inicio del sendero',
+   false, false, false, false, true,
+   'Fotos, caminatas, parejas', 'Con oleaje', 'Sin servicios', 'Gratis', 'Mañana',
+   'Ve en marea baja para ver mejor la arena negra.',
+   'No se recomienda para nadar ni snorkel: las olas revuelcan el agua.',
+   'Vieques.com; Discover Puerto Rico (artículo y fotos)',
+   array['fotos','caminar','naturaleza']),
+
+  ('Playa de las Tres Palmitas', 'Este', 'Loíza', 45, 'PR-187, Piñones, Loíza',
+   18.44717, -65.93989,
+   'Playa de Piñones donde termina el Paseo Tablado, rodeada de palmas y bosque costero. Buen punto para descansar después de pedalear o caminar el paseo y pasar por los kioskos de frituras.',
+   'Por la PR-187 en Piñones, al final del Paseo Tablado.', 'Junto a la carretera',
+   true, false, false, false, true,
+   'Familias, bici, frituras', 'Variable', 'Kioskos de comida en Piñones', 'Gratis', 'Mañana o tarde',
+   'Combínala con un recorrido en bici por el Paseo Tablado.',
+   null,
+   'USGS / MyTopo (Playa de las Tres Palmitas); Moon Travel Guides; OpenStreetMap; Discover Puerto Rico (fotos)',
+   array['nadar','bici','comida']),
+
+  -- Sin pin confirmado: entra apagada hasta verificar.
+  ('Playita Inés', 'Norte', 'Arecibo', 7, 'Cerca de la Cueva del Indio, Islote, Arecibo',
+   null, null,
+   'Calita de arena entre rocas cerca de la Cueva del Indio, con palmas y agua azul intensa. Es de las favoritas de la costa de Arecibo para fotos.',
+   null, null,
+   false, false, false, false, false,
+   'Fotos, paisaje', 'Con oleaje', 'Sin servicios', 'Gratis', 'Mañana',
+   null, 'Costa rocosa con oleaje fuerte. Falta confirmar ubicación exacta.',
+   'Playea; Discover Puerto Rico (fotos)',
+   array['fotos','paisaje']),
+
+  ('Playa Chatarra (Scrap Iron)', 'Este', 'Loíza', 45, 'PR-187, Piñones, Loíza',
+   18.45293, -65.96593,
+   'Playa de Piñones conocida en el mundo del surf por una izquierda potente sobre arrecife. En días sin olas es una playa de arena con palmas y kioskos cerca.',
+   'Por la PR-187 en Piñones.', 'Frente a la playa, gratis',
+   false, true, false, false, true,
+   'Surfistas expertos', 'Con oleaje', 'Kioskos de comida en Piñones', 'Gratis', 'Con marejada del noroeste',
+   null, 'Arrecife llano y erizos: ola solo para expertos.',
+   'Surfline (Chatarra); Boricua Online; ubicación confirmada por Findixi; Discover Puerto Rico (fotos)',
+   array['surf'])
+)
+insert into public.playas (nombre, costa, municipio, "idMunicipio", direccion, latitud, longitud,
+  descripcion, acceso, estacionamiento, nadar, surfear, snorkeling, bote, activo,
+  ideal_para, tipo_agua, servicios, costo, mejor_momento, consejo_local,
+  advertencias, fuentes, verificado_en, actividades)
+select n.nombre, n.costa, n.municipio, n."idMunicipio", n.direccion, n.latitud, n.longitud,
+  n.descripcion, n.acceso, n.estacionamiento, n.nadar, n.surfear, n.snorkeling, n.bote, n.activo,
+  n.ideal_para, n.tipo_agua, n.servicios, n.costo, n.mejor_momento, n.consejo_local,
+  n.advertencias, n.fuentes, date '2026-12-10', n.actividades
+from nuevas n
+where not exists (
+  select 1 from public.playas p
+  where lower(p.nombre) = lower(n.nombre) and p.municipio = n.municipio
+);
