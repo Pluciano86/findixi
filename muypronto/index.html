@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Findixi — Muy pronto</title>
+<meta name="description" content="Findixi: todo Puerto Rico en un solo lugar. Restaurantes, jangueo, playas, lugares y eventos. Muy pronto en la web, App Store y Google Play.">
+<meta property="og:title" content="Findixi — Muy pronto">
+<meta property="og:description" content="Todo Puerto Rico en un solo lugar. Muy pronto en la web, App Store y Google Play.">
+<meta property="og:image" content="/poster.jpg">
+<meta name="theme-color" content="#023047">
+<link rel="icon" href="/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#023047;color:#fff;font-family:Kanit,system-ui,sans-serif;-webkit-text-size-adjust:100%;touch-action:pan-y}
+body{min-height:100vh;background:radial-gradient(ellipse at 0 0,#16778a55,transparent 60%),radial-gradient(ellipse at 100% 100%,#ef812533,transparent 55%),#023047}
+main{max-width:480px;margin:0 auto;padding:22px 18px 40px;text-align:center}
+.logo{width:190px;margin:6px auto 16px;display:block}
+.vwrap{position:relative;border-radius:26px;overflow:hidden;box-shadow:0 24px 60px #0008;background:#011c2b;aspect-ratio:9/16}
+video{width:100%;height:100%;display:block;object-fit:cover}
+.snd{position:absolute;right:12px;bottom:12px;border:0;border-radius:30px;background:#000a;color:#fff;font:600 14px Kanit,sans-serif;padding:9px 14px;cursor:pointer}
+h1{font-size:30px;line-height:1.1;font-weight:700;margin:26px 0 6px}
+h1 span{color:#ef8125}
+p.lead{color:#bdebf2;font-weight:300;font-size:17px}
+.soon{margin:24px 0 12px;color:#69d8e9;font-weight:600;letter-spacing:3px;font-size:14px}
+.pills{display:flex;flex-direction:column;gap:10px;align-items:center}
+.pill{width:250px;padding:11px 0;border-radius:40px;background:#fff;color:#023047;font-weight:600;font-size:18px}
+.pill.web{background:#ef8125;color:#fff}
+.social{margin-top:28px;display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
+.social a{color:#fff;text-decoration:none;border:1px solid #ffffff40;border-radius:30px;padding:8px 16px;font-size:15px}
+footer{margin-top:26px;font-size:13px;color:#8fb3bd}
+footer a{color:#8fb3bd}
+</style>
+</head>
+<body>
+<main>
+  <img class="logo" src="/logo.png" alt="Findixi">
+  <div class="vwrap">
+    <video id="v" src="/findixi-muy-pronto.mp4" poster="/poster.jpg" autoplay muted loop playsinline preload="auto"></video>
+    <button class="snd" id="snd" type="button">🔇 Activar sonido</button>
+  </div>
+  <h1>Todo Puerto Rico.<br><span>En un solo lugar.</span></h1>
+  <p class="lead">Restaurantes, jangueo, playas, lugares y eventos. Lo que buscas, cerca de ti.</p>
+  <div class="soon">MUY PRONTO DISPONIBLE EN</div>
+  <div class="pills">
+    <div class="pill web">🌐 Web</div>
+    <div class="pill">📱 App Store</div>
+    <div class="pill">📱 Google Play</div>
+  </div>
+  <div class="social">
+    <a href="https://www.instagram.com/findixipr" target="_blank" rel="noopener">Instagram @findixiPR</a>
+    <a href="mailto:support@findixi.com">support@findixi.com</a>
+  </div>
+  <footer>© 2026 Findixi · Hecho en Puerto Rico 🇵🇷</footer>
+</main>
+<script>
+const v=document.getElementById('v'),b=document.getElementById('snd');
+b.onclick=()=>{v.muted=!v.muted;if(!v.muted)v.play();b.textContent=v.muted?'🔇 Activar sonido':'🔊 Sonido activado'};
+</script>
+</body>
+</html>
