@@ -12,7 +12,7 @@ está hecho para que el ahorro siga funcionando en los dos servidores.
   (`/.netlify/images` en Netlify, `/_vercel/image` en Vercel). La configuración está en
   `public/netlify.toml` y `public/vercel.json` (los anchos permitidos tienen que ser los mismos que
   `ANCHOS_VERCEL` en `carruselUtil.js`).
-- **Caché del navegador** para fotos (30 días), imágenes (7 días) y JS/CSS (1 hora): en
+- **Caché del navegador** para fotos (30 días), imágenes (7 días) y JS/CSS (revalida con ETag: si no cambió, el servidor contesta 304 casi sin bytes; así nadie se queda con código viejo después de publicar): en
   `public/netlify.toml` y `public/vercel.json`. El `netlify.toml` de la raíz no lo usa ningún sitio.
 - **Datos del usuario una sola vez por página** (`public/shared/perfilUsuario.js`).
 - **Fotos de Google apagadas** (`ACTIVO = false` en `public/js/fotoGoogle.js`) y la ubicación de
