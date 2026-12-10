@@ -10,3 +10,9 @@
     "https://(upload|commons)\\.wikimedia\\.org/.*",
     "https://(www\\.)?visitponce\\.com/.*",
   ]
+
+# Fotos de Discover Puerto Rico (servidas desde el sitio): guardar en caché 30 días
+[[headers]]
+  for = "/img/*"
+  [headers.values]
+    Cache-Control = "public, max-age=2592000"
