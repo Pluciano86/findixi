@@ -38,7 +38,7 @@ footer a{color:#8fb3bd}
 <main>
   <img class="logo" src="/logo.png" alt="Findixi">
   <div class="vwrap">
-    <video id="v" src="/findixi-muy-pronto.mp4" poster="/poster.jpg" autoplay muted loop playsinline preload="auto"></video>
+    <video id="v" src="/findixi-muy-pronto.mp4" poster="/poster.jpg" autoplay muted playsinline preload="auto"></video>
     <button class="snd" id="snd" type="button">🔇 Activar sonido</button>
   </div>
   <h1>Todo Puerto Rico.<br><span>En un solo lugar.</span></h1>
@@ -57,6 +57,7 @@ footer a{color:#8fb3bd}
 </main>
 <script>
 const v=document.getElementById('v'),b=document.getElementById('snd');
+v.addEventListener('ended',()=>{v.pause();v.currentTime=v.duration-0.05;b.style.display='none'});
 b.onclick=()=>{v.muted=!v.muted;if(!v.muted)v.play();b.textContent=v.muted?'🔇 Activar sonido':'🔊 Sonido activado'};
 </script>
 </body>
