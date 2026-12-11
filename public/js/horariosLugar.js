@@ -142,18 +142,66 @@ function actualizarResumenHorario({ estadoHorario, iconoEstado, textoEstado, tit
   }
 }
 
+// Horario de la semana como lista de tramos por día: {0:[["11:00","17:00"]], ...}
+// Primero horario_semanal (permite dos tramos, ej. 9–12:30 y 1:30–5); si no hay, las filas de horariosLugares.
+function semanaDesde(lugar, filas) {
+  const hs = lugar?.horario_semanal;
+  if (hs && typeof hs === 'object' && Object.keys(hs).length) {
+    const sem = {};
+    for (let d = 0; d < 7; d++) {
+      const tramos = Array.isArray(hs[d]) ? hs[d] : Array.isArray(hs[String(d)]) ? hs[String(d)] : [];
+      sem[d] = tramos.filter((t) => Array.isArray(t) && t[0] && t[1]).map((t) => [String(t[0]).slice(0, 5), String(t[1]).slice(0, 5)]);
+    }
+    return sem;
+  }
+  if (!filas?.length) return null;
+  const sem = {};
+  for (let d = 0; d < 7; d++) sem[d] = [];
+  for (const f of filas) {
+    if (f.diaSemana == null || f.cerrado || f.cerradoTemporalmente) continue;
+    if (f.abiertoSiempre) { sem[f.diaSemana] = [['00:00', '24:00']]; continue; }
+    if (f.apertura && f.cierre) sem[f.diaSemana].push([f.apertura.slice(0, 5), f.cierre.slice(0, 5)]);
+  }
+  return sem;
+}
+
+function estadoSemana(sem, ahora = new Date()) {
+  const dia = ahora.getDay();
+  const min = ahora.getHours() * 60 + ahora.getMinutes();
+  const m = (h) => minutosDesdeMedianoche(h === '24:00' ? '23:59' : h) + (h === '24:00' ? 1 : 0);
+  for (const [a, c] of sem[dia] || []) {
+    const ai = m(a), ci = m(c);
+    if (ai < ci ? (min >= ai && min < ci) : (min >= ai || min < ci)) return { abierto: true, cierre: c, dia };
+  }
+  // Tramo que empezó ayer y pasa de la medianoche
+  for (const [a, c] of sem[(dia + 6) % 7] || []) {
+    const ai = m(a), ci = m(c);
+    if (ai > ci && min < ci) return { abierto: true, cierre: c, dia };
+  }
+  const luego = (sem[dia] || []).find(([a]) => m(a) > min);
+  if (luego) return { abierto: false, abre: luego[0], cuando: 'hoy', dia };
+  for (let i = 1; i <= 7; i++) {
+    const d = (dia + i) % 7;
+    if ((sem[d] || []).length) return { abierto: false, abre: sem[d][0][0], cuando: i === 1 ? 'mañana' : diasSemana[d].toLowerCase(), dia };
+  }
+  return { abierto: false, dia };
+}
+
+const hora12 = (h) => (h === '24:00' ? '12:00 AM' : formato12Horas(h));
+const textoTramos = (tramos) => (tramos?.length
+  ? tramos.map(([a, c]) => (a === '00:00' && c === '24:00' ? 'Abierto 24 horas' : `${hora12(a)} – ${hora12(c)}`)).join(' y ')
+  : 'Cerrado');
+
 export async function renderHorariosLugar(idLugar, nombreLugar = '', lugar = {}) {
-  const tituloHorario = document.getElementById('tituloHorario');
   const estadoHorario = document.getElementById('estadoHorario');
   const tablaHorarios = document.getElementById('tablaHorarios');
   const iconoEstado = document.querySelector('#estadoHorarioContainer i');
   const textoEstado = document.querySelector('#estadoHorarioContainer p');
+  const bloqueSemana = document.getElementById('bloqueSemana');
+  const titulo = document.getElementById('tituloHorario');
+  if (titulo) titulo.textContent = 'Horario de la semana';
 
-  if (tituloHorario) {
-    tituloHorario.textContent = 'Horario de la semana';
-  }
-
-  const { data: horarios, error } = await supabase
+  const { data: filas } = await supabase
     .from('horariosLugares')
     .select('diaSemana, apertura, cierre, cerrado, abiertoSiempre, cerradoTemporalmente')
     .eq('idLugar', idLugar)
@@ -161,95 +209,57 @@ export async function renderHorariosLugar(idLugar, nombreLugar = '', lugar = {})
 
   const estadoOperativo = normalizarTexto(lugar?.estado_operativo || '');
   const temporalmenteCerrado = lugar?.cerradoTemporalmente || estadoOperativo === 'temporarily_closed';
-  const nivel = nivelCertezaHorario(lugar, horarios);
+  const certeza = normalizarTexto(lugar?.certeza_horario || '');
+  const sinConfirmar = /no_?confirmad|inferid|conflicto|no confirmado/.test(certeza + ' ' + normalizarTexto(lugar?.fe_mensaje_horario || ''));
+  const siempre = [true, 'true'].includes(lugar?.abiertoSiempre);
+  const sem = siempre ? Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map((d) => [d, [['00:00', '24:00']]])) : semanaDesde(lugar, filas);
+  const conHorario = sem && Object.values(sem).some((t) => t.length);
 
-  if (error || nivel === 'sin_datos') {
-    const mensaje = temporalmenteCerrado
-      ? (lugar.fe_mensaje_estado || 'Posiblemente cerrado temporalmente')
-      : (lugar.fe_mensaje_horario || 'Horario no confirmado · Confirma antes de ir');
-    actualizarResumenHorario({
-      estadoHorario,
-      iconoEstado,
-      textoEstado,
-      titulo: mensaje,
-      color: temporalmenteCerrado ? 'orange' : 'gray',
-    });
+  if (temporalmenteCerrado) {
+    actualizarResumenHorario({ estadoHorario, iconoEstado, textoEstado, titulo: 'Cerrado temporalmente', detalle: 'Confirma antes de ir', color: 'orange' });
+    bloqueSemana?.classList.add('hidden');
+    return;
+  }
+  if (!conHorario) {
+    actualizarResumenHorario({ estadoHorario, iconoEstado, textoEstado, titulo: 'Horario no confirmado', detalle: 'Confirma antes de ir', color: 'gray' });
     if (tablaHorarios) tablaHorarios.innerHTML = '';
-    document.getElementById('bloqueSemana')?.classList.add('hidden');
+    bloqueSemana?.classList.add('hidden');
     return;
   }
 
-  const { abierto, cierre, diaActual, horaActual } = prepararEstadoActual(horarios);
+  const est = estadoSemana(sem);
+  let detalle = '';
+  if (siempre) detalle = 'Abierto las 24 horas';
+  else if (est.abierto && est.cierre) detalle = `Cierra a las ${hora12(est.cierre)}`;
+  else if (est.abre) detalle = `Abre ${est.cuando} a las ${hora12(est.abre)}`;
+  if (sinConfirmar) detalle = [detalle, 'Horario sin confirmar'].filter(Boolean).join(' · ');
+  const c = est.abierto ? 'green' : 'red';
+  actualizarResumenHorario({ estadoHorario, iconoEstado, textoEstado, titulo: est.abierto ? 'Abierto ahora' : 'Cerrado ahora', detalle, color: c });
 
-  let mensajeEstado = '';
-  const hoyHorario = horarios.find(h => h.diaSemana === diaActual);
-
-  if (abierto && cierre) {
-    const minutosRestantes = minutosDesdeMedianoche(cierre) - minutosDesdeMedianoche(horaActual);
-    mensajeEstado = minutosRestantes > 0 && minutosRestantes <= 60
-      ? `Cierra pronto · a las ${formato12Horas(cierre)}`
-      : `Cierra a las ${formato12Horas(cierre)}`;
-  } else if (hoyHorario && !hoyHorario.cerrado && !hoyHorario.cerradoTemporalmente && hoyHorario.apertura) {
-    const aperturaMin = minutosDesdeMedianoche(hoyHorario.apertura.slice(0, 5));
-    if (aperturaMin !== null && minutosDesdeMedianoche(horaActual) < aperturaMin) {
-      mensajeEstado = `Abre hoy a las ${formato12Horas(hoyHorario.apertura.slice(0, 5))}`;
-    } else {
-      const proximo = obtenerProximoDiaAbierto(horarios, diaActual);
-      if (proximo) {
-        const cuando = proximo.esManana ? 'mañana' : proximo.dia;
-        mensajeEstado = `Abre ${cuando} a las ${proximo.apertura}`;
-      }
-    }
-  }
-
-  let tituloEstado = abierto ? 'Abierto ahora' : 'Cerrado ahora';
-  let colorEstado = abierto ? 'green' : 'red';
-  let detalleEstado = mensajeEstado;
-
-  if (temporalmenteCerrado) {
-    tituloEstado = lugar.fe_mensaje_estado || 'Posiblemente cerrado temporalmente';
-    colorEstado = 'orange';
-    detalleEstado = 'Confirma antes de ir';
-  } else if (nivel === 'tentativo') {
-    tituloEstado = abierto ? 'Quizás abierto' : 'Quizás cerrado';
-    colorEstado = 'amber';
-    detalleEstado = 'Horario no confirmado · Confirma antes de ir';
-  }
-
-  actualizarResumenHorario({
-    estadoHorario,
-    iconoEstado,
-    textoEstado,
-    titulo: tituloEstado,
-    detalle: detalleEstado,
-    color: colorEstado,
-  });
-
-  if (tablaHorarios) {
-    tablaHorarios.innerHTML = horarios
-      .filter((h) => h.diaSemana !== null && h.diaSemana !== undefined)
-      .map((h) => {
-        const esHoy = h.diaSemana === diaActual;
-        const cerrado = h.cerrado || h.cerradoTemporalmente;
-        const abiertoSiempre = h.abiertoSiempre && !h.cerradoTemporalmente;
-        const horarioTexto = abiertoSiempre
-          ? 'Abierto las 24 horas'
-          : formatearHorario(h.apertura, h.cierre, cerrado);
-
-        const colorHoy = temporalmenteCerrado || nivel === 'tentativo'
-          ? 'bg-amber-500'
-          : abierto ? 'bg-green-500' : 'bg-red-500';
-        const baseClases = esHoy
-          ? `text-white ${colorHoy}`
-          : 'text-gray-700';
-
-        return `
-          <div class="flex items-center justify-between gap-2 text-[14px] ${baseClases} ${esHoy ? 'font-semibold' : 'font-normal'} mb-1 rounded-lg px-2 py-1">
-            <span>${diasSemana[h.diaSemana]}</span>
-            <span class="text-right">${cerrado ? 'Cerrado' : horarioTexto}</span>
+  bloqueSemana?.classList.remove('hidden');
+  if (!tablaHorarios) return;
+  // Igual que en los restaurantes: hoy resaltado con su estado; los demás días en lista
+  const orden = [1, 2, 3, 4, 5, 6, 0];
+  tablaHorarios.innerHTML = orden.map((d) => {
+    const tramos = sem[d] || [];
+    const texto = textoTramos(tramos);
+    if (d === est.dia) {
+      return `
+        <div class="rounded-xl bg-${c}-50 border border-${c}-200 px-3 py-2.5 my-1">
+          <div class="flex items-center justify-between gap-2 text-[16px] font-semibold text-${c}-800">
+            <span class="inline-flex items-center gap-2">${diasSemana[d]}<span class="text-[11px] font-bold uppercase tracking-wide bg-${c}-600 text-white rounded-full px-2 py-0.5">Hoy</span></span>
+            <span class="text-right">${texto}</span>
           </div>
-        `;
-      })
-      .join('');
-  }
+          <div class="mt-1.5 flex justify-center items-center gap-1.5 text-[14px] font-semibold text-${c}-700 text-center">
+            <span class="w-2 h-2 rounded-full bg-${c}-500 shrink-0"></span>${est.abierto ? 'Abierto ahora' : 'Cerrado ahora'}${detalle ? ` · ${detalle}` : ''}
+          </div>
+        </div>`;
+    }
+    return `
+        <div class="flex items-center justify-between gap-2 px-3 py-2 text-[16px] border-b border-gray-100 last:border-0">
+          <span class="text-[#424242]">${diasSemana[d]}</span>
+          <span class="text-right ${tramos.length ? 'text-[#424242]' : 'text-gray-400'}">${texto}</span>
+        </div>`;
+  }).join('');
+  if (sinConfirmar) tablaHorarios.insertAdjacentHTML('beforeend', '<p class="text-xs text-gray-500 text-center mt-2">Horario sin confirmar · Confirma antes de ir</p>');
 }
