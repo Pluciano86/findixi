@@ -3,11 +3,11 @@ const GROWTH_BANNER_ENABLED = true;
 const GROWTH_MESSAGES = {
   es: {
     title: 'Findixi está creciendo',
-    body: 'Cada día sumamos más negocios, lugares y experiencias cerca de ti.',
+    body: 'Cada día sumamos más negocios, lugares y experiencias.',
   },
   en: {
     title: 'Findixi is growing',
-    body: 'Every day we add more businesses, places, and experiences near you.',
+    body: 'Every day we add more businesses, places, and experiences.',
   },
   zh: {
     title: 'Findixi 正在成长',
@@ -127,7 +127,7 @@ function injectStyles() {
     #findixi-beta-banner .growth-body {
       margin: 0;
       color: #e2e8f0;
-      font-size: clamp(10px, 2.9vw, 11.5px);
+      font-size: 11.5px;
       font-weight: 300;
       line-height: 1.25;
       white-space: nowrap;
