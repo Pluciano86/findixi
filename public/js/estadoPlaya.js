@@ -162,7 +162,7 @@ async function obtenerMar(lat, lon) {
   };
 }
 
-async function obtenerTiempo(lat, lon) {
+export async function obtenerTiempo(lat, lon) {
   const url =
     `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +
     `&current=temperature_2m,apparent_temperature,weather_code,is_day,precipitation,wind_speed_10m,wind_gusts_10m` +
