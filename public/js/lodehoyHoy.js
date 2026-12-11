@@ -12,6 +12,8 @@ import { ubicacionSinPreguntar } from './carruselComercios.js';
 import { calcularDistanciaHaversineKm } from '../shared/utils.js';
 import { fotoPequena } from './carruselUtil.js';
 import { corazonEvento } from './guardarEvento.js';
+import { aplicarEstiloImagenTarjeta } from './eventoImagenTarjeta.js';
+import { toHorizontalEventImage } from '../shared/eventoImage.js';
 
 const ZONA = 'America/Puerto_Rico';
 const $ = (id) => document.getElementById(id);
@@ -140,14 +142,17 @@ function pintarEncabezado() {
 let eventosCache = null;
 
 async function cargarEventos() {
-  const { data, error } = await supabase
+  // Los datos de la foto (fuente, enfoque) son para enseñarla igual que en el listado de eventos.
+  const consulta = (camposEvento) => supabase
     .from('eventoFechas')
-    .select('fecha, horainicio, eventos_municipios(lugar, municipio_id, enlaceboletos, eventos(id, nombre, imagen, activo))')
+    .select(`fecha, horainicio, eventos_municipios(lugar, municipio_id, enlaceboletos, eventos(${camposEvento}))`)
     .gte('fecha', fechaISO(0))
     .lte('fecha', fechaISO(6))
     .order('fecha', { ascending: true })
     .order('horainicio', { ascending: true })
     .limit(150);
+  let { data, error } = await consulta('id, nombre, imagen, activo, source_event_id, image_crop_mode, image_focus_x, image_focus_y, image_zoom');
+  if (error) ({ data, error } = await consulta('id, nombre, imagen, activo'));
   if (error) throw error;
   const ids = [...new Set((data || []).map((f) => f.eventos_municipios?.municipio_id).filter(Boolean))];
   const { data: muns } = ids.length
@@ -162,6 +167,7 @@ async function cargarEventos() {
       id: f.eventos_municipios.eventos.id,
       nombre: f.eventos_municipios.eventos.nombre,
       imagen: f.eventos_municipios.eventos.imagen,
+      foto: f.eventos_municipios.eventos,
       lugar: f.eventos_municipios.lugar,
       municipio: nombreMun.get(f.eventos_municipios.municipio_id) || '',
       boletos: urlSegura(f.eventos_municipios.enlaceboletos),
@@ -211,12 +217,26 @@ function tarjetaEventoGrande(e) {
   const foto = el('a', 'relative block');
   foto.href = `perfilEvento.html?id=${encodeURIComponent(e.id)}`;
   if (e.imagen) {
-    const img = el('img', 'w-full h-[200px] object-cover block');
-    img.src = e.imagen; img.alt = e.nombre;
-    img.onerror = () => img.remove();
-    foto.append(img);
+    // Igual que la tarjeta del listado de eventos: marco 7:4 con fondo borroso,
+    // y los flyers verticales o cuadrados (como los de Instagram) se ven completos.
+    const url = toHorizontalEventImage(e.imagen) || e.imagen;
+    const marco = el('div', 'w-full overflow-hidden bg-gray-200 relative');
+    marco.dataset.eventImageFrame = 'true';
+    marco.style.aspectRatio = '7 / 4';
+    const fondo = el('img', 'absolute inset-0 w-full h-full object-cover blur-xl scale-110');
+    fondo.dataset.eventBgImage = 'true';
+    fondo.src = url; fondo.alt = ''; fondo.setAttribute('aria-hidden', 'true');
+    const caja = el('div', 'relative z-10 w-full h-full flex items-center justify-center overflow-hidden');
+    const img = el('img', 'w-full h-full object-cover');
+    img.dataset.eventMainImage = 'true';
+    img.src = url; img.alt = e.nombre;
+    img.onerror = () => marco.remove();
+    caja.append(img);
+    marco.append(fondo, caja);
+    foto.append(marco);
+    aplicarEstiloImagenTarjeta(foto, url, { ...e.foto, nombre: e.nombre });
   }
-  const badge = el('span', 'absolute left-3 top-3 bg-[#023047] text-white rounded-[10px] px-[10px] py-[6px] text-[13px] font-semibold leading-tight text-center');
+  const badge = el('span', 'absolute z-20 left-3 top-3 bg-[#023047] text-white rounded-[10px] px-[10px] py-[6px] text-[13px] font-semibold leading-tight text-center');
   badge.append(el('span', 'block', t('hoy.hoyBadge')));
   if (e.hora) badge.append(el('span', 'block text-[18px]', e.hora));
   if (e.imagen) foto.append(badge);
