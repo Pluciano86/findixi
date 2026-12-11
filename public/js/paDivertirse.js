@@ -12,7 +12,7 @@ import { obtenerTiempo } from './estadoPlaya.js';
 
 const ID_CATEGORIA = 19;
 const BASE = 'https://zgjaxanqfkweslkxtayt.supabase.co/storage/v1/object/public/galeriacomercios/';
-const CACHE = 'fx_divertirse_v1';
+const CACHE = 'fx_divertirse_v2';
 const MAX = 12;
 
 // Tipo que ve la gente → subcategorías de la base
@@ -58,6 +58,23 @@ const arteDe = (sub) => ARTE[sub] || ['#023047', 'M12 3l2.5 5.5L20 9l-4 4 1 6-5-
 
 const esc = (v) => String(v ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const norm = (v) => String(v || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+// Muchos sitios llegaron sin subcategoría: se deduce por el nombre (solo para mostrar y filtrar).
+const PISTAS = [
+  [/trampol|altitude|formula fun|sky ?zone|jump/, 'Trampolines'],
+  [/bowl|bolera|bolos|skipline/, 'Boleras'],
+  [/escape/, 'Escape rooms'],
+  [/paintball|airsoft/, 'Paintball'],
+  [/kart|karting/, 'Go-karts'],
+  [/cinema|cine |cines|theater|theatre/, 'Cines'],
+  [/acuatic|water ?park|splash|cascadas|surf n fun/, 'Parques acuáticos'],
+  [/arcade|game ?room|gamezone|chuck e/, 'Arcades'],
+  [/mini ?golf|minigolf/, 'Mini golf'],
+  [/kid|nino|playground|play ?land|indoor play/, 'Para niños'],
+  [/zip|canopy|tirolesa|aventura|adventure|toro verde|kayak|atv|four ?track|cuatrimoto/, 'Aventura'],
+  [/hacienda|finca|farm/, 'Haciendas y fincas'],
+  [/tour/, 'Tours'],
+];
+const deducirSub = (nombre) => PISTAS.find(([re]) => re.test(norm(nombre) + ' '))?.[1] || '';
 const fotoDe = (c) => {
   const p = String(c.portada || '').trim();
   if (!p) return null;
@@ -78,7 +95,7 @@ async function cargarTodos() {
   if (error) throw error;
   const d = (data || [])
     .filter((c) => c.estado_listing !== 'archivado')
-    .map(({ id, nombre, municipio, activo, latitud, longitud, portada, subCategorias }) => ({ id, nombre, municipio, activo, latitud, longitud, portada, sub: subCategorias || '' }));
+    .map(({ id, nombre, municipio, activo, latitud, longitud, portada, subCategorias }) => ({ id, nombre, municipio, activo, latitud, longitud, portada, sub: subCategorias || deducirSub(nombre) }));
   try { localStorage.setItem(CACHE, JSON.stringify({ t: Date.now(), d })); } catch (_) { /* lleno */ }
   return d;
 }
