@@ -118,6 +118,8 @@
           <p class="px-4 mt-1 text-[11px] text-[#6b7f90]" data-i18n="hoy.playasNota">Datos del mar y del clima de esta hora; pueden cambiar. Sigue las banderas y al salvavidas.</p>
         </section>
 
+        <section id="hoyDivertirse" class="hidden px-4 pt-7 scroll-mt-20"></section>
+
         <section id="hoyAbierto" class="hidden px-4 pt-7 scroll-mt-20">
           <div class="flex items-baseline justify-between">
             <h2 class="text-[22px] font-semibold text-[#023047]" data-i18n="hoy.abiertoTitulo">Abierto ahora</h2>
@@ -172,6 +174,7 @@
 
   <script type="module" src="./js/lodehoy.js"></script>
   <script type="module" src="./js/lodehoyHoy.js"></script>
+  <script type="module" src="./js/paDivertirse.js"></script>
   <script type="module">
     import { translateDom } from './js/i18n.js';
     translateDom(document.querySelector('main')?.parentElement || document);
