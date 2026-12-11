@@ -270,28 +270,65 @@ function mensajeAdmisionLugar(lugar) {
   return raw;
 }
 
+// "$15 general, $12 residentes con ID, $5 niños, estudiantes y 65+" → [{monto:15, etiqueta:'General'}, …]
+function preciosDesdeTexto(texto = '') {
+  const limpio = String(texto || '').replace(/\s*\([^)]*\)\s*/g, ' ').trim();
+  if (!/\$\s?\d/.test(limpio)) return [];
+  const trozos = limpio.split(/[,;]\s*(?=[^,;]*\$\s?\d)/);
+  const out = [];
+  for (const t of trozos) {
+    const m = t.match(/\$\s?(\d+(?:\.\d+)?)/);
+    if (!m) continue;
+    let etiqueta = t.replace(m[0], ' ').replace(/\s+/g, ' ').replace(/^[\s,;:–-]+|[\s,;:–-]+$/g, '').trim();
+    etiqueta = etiqueta.charAt(0).toUpperCase() + etiqueta.slice(1);
+    out.push({ monto: Number(m[1]), etiqueta });
+  }
+  return out;
+}
+
+const dinero = (n) => `$${Number(n).toFixed(2)}`;
+
 function renderAdmisionLugar(lugar) {
   if (!precioEl) return;
-  const mensaje = mensajeAdmisionLugar(lugar);
-  const esGratisConfirmado = mensaje.toUpperCase() === 'GRATIS';
-  const esGratisInferido = mensaje.toUpperCase().startsWith('GRATIS');
-  const color = esGratisConfirmado ? 'text-green-600' : esGratisInferido ? 'text-amber-600' : 'text-gray-600';
-  // El dato grande arriba; la aclaración ("Verificado…", "Confirma antes de ir") en letra pequeña
-  let [principal, ...resto] = String(mensaje || '').split(' · ');
-  // Solo el precio, sin paréntesis: "$3 (incluye el museo)" → "$3.00"
-  principal = principal.replace(/\s*\([^)]*\)\s*/g, ' ').trim();
-  principal = principal.replace(/\$\s?(\d+(?:\.\d+)?)/g, (_, n) => `$${Number(n).toFixed(2)}`);
-  // La nota pequeña solo con datos útiles (ej. "Menores de 16 gratis"), sin la fuente
-  resto = resto
-    .map((p) => p.replace(/\s*\([^)]*\)\s*/g, ' ').trim().replace(/\$\s?(\d+(?:\.\d+)?)/g, (_, n) => `$${Number(n).toFixed(2)}`))
-    .filter((p) => p && !/^verificad/i.test(p));
-  const colorFuerte = esGratisConfirmado ? 'text-green-600' : esGratisInferido ? 'text-amber-600' : 'text-gray-800';
-  precioEl.className = `text-lg font-bold leading-tight ${colorFuerte}`;
-  precioEl.textContent = esGratisConfirmado ? 'Gratis' : principal;
   const nota = document.getElementById('precioNota');
-  if (nota) {
-    nota.textContent = resto.join(' · ');
-    nota.classList.toggle('hidden', !resto.length);
+  const bloque = document.getElementById('bloquePrecios');
+  const lista = document.getElementById('listaPrecios');
+  const fuente = String(lugar?.fe_mensaje_admision || lugar?.precioEntrada || '').trim();
+  const [principalTxt, ...restoTxt] = fuente.split(' · ');
+  const esGratis = [true, 'true', 1, '1'].includes(lugar?.gratis) || /^gratis/i.test(principalTxt);
+  const sinConfirmar = /no confirmad|inferid|no identificad/i.test(fuente) || /referencia|inferid/i.test(lugar?.certeza_admision || '');
+  const precios = esGratis ? [] : preciosDesdeTexto(principalTxt);
+
+  let grande = 'Por confirmar';
+  let color = 'text-gray-500';
+  if (esGratis) { grande = 'Gratis'; color = 'text-green-600'; }
+  else if (precios.length === 1) { grande = dinero(precios[0].monto); color = 'text-gray-800'; }
+  else if (precios.length > 1) { grande = `Desde ${dinero(Math.min(...precios.map((p) => p.monto)))}`; color = 'text-gray-800'; }
+  precioEl.className = `text-lg font-bold leading-tight ${color}`;
+  precioEl.textContent = grande;
+
+  // Nota pequeña: para un solo precio, a quién aplica; y si no está confirmado
+  const notas = [];
+  if (precios.length === 1 && precios[0].etiqueta && !/^general$/i.test(precios[0].etiqueta)) notas.push(precios[0].etiqueta);
+  if (precios.length > 1) notas.push('Ver precios abajo');
+  if (sinConfirmar && grande !== 'Por confirmar') notas.push('Sin confirmar');
+  if (!esGratis && !precios.length) notas.push('Confirma antes de ir');
+  restoTxt.map((x) => x.trim()).filter((x) => x && !/^verificad|no confirmad|inferid/i.test(x)).forEach((x) => notas.push(x));
+  if (nota) { nota.textContent = notas.join(' · '); nota.classList.toggle('hidden', !notas.length); }
+
+  // Lista de precios abajo cuando hay más de uno
+  if (bloque && lista) {
+    if (precios.length > 1) {
+      lista.innerHTML = precios.map((p) => `
+        <div class="flex items-center justify-between gap-3 px-3 py-2 text-[16px] border-b border-gray-100 last:border-0">
+          <span class="text-[#424242]">${(p.etiqueta || 'Entrada').replace(/[<>&]/g, '')}</span>
+          <span class="font-semibold text-gray-800">${dinero(p.monto)}</span>
+        </div>`).join('') + (sinConfirmar ? '<p class="text-xs text-gray-500 text-center mt-2">Precios sin confirmar · Confirma antes de ir</p>' : '');
+      bloque.classList.remove('hidden');
+    } else {
+      lista.innerHTML = '';
+      bloque.classList.add('hidden');
+    }
   }
 }
 
