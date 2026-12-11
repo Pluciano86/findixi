@@ -85,16 +85,16 @@ function injectStyles() {
     #findixi-beta-banner {
       width: 100%;
       max-width: 480px;
-      min-height: 54px;
+      min-height: 0;
       margin: 0 auto;
-      padding: 7px 16px 8px;
+      padding: 5px 34px 6px;
       box-sizing: border-box;
       color: #ffffff;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 2px;
+      gap: 0;
       text-align: center;
       font-family: 'Kanit', sans-serif;
       position: relative;
@@ -103,15 +103,15 @@ function injectStyles() {
     #findixi-beta-banner .growth-cerrar {
       position: absolute;
       top: 50%;
-      right: 6px;
+      right: 2px;
       transform: translateY(-50%);
-      width: 36px;
-      height: 36px;
+      width: 32px;
+      height: 32px;
       border: 0;
       border-radius: 999px;
       background: transparent;
       color: #cbd5e1;
-      font-size: 22px;
+      font-size: 20px;
       line-height: 1;
       cursor: pointer;
     }
@@ -119,18 +119,21 @@ function injectStyles() {
     #findixi-beta-banner .growth-title {
       margin: 0;
       color: #7dd3fc;
-      font-size: 15px;
+      font-size: 13px;
       font-weight: 600;
-      line-height: 1.15;
+      line-height: 1.2;
     }
 
     #findixi-beta-banner .growth-body {
       margin: 0;
       color: #e2e8f0;
-      font-size: 12px;
+      font-size: clamp(10px, 2.9vw, 11.5px);
       font-weight: 300;
       line-height: 1.25;
-      text-wrap: balance;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
     }
   `;
 
@@ -160,8 +163,6 @@ function createBanner() {
     document.getElementById('findixi-beta-banner-wrapper')?.remove();
   });
 
-  banner.style.paddingRight = '44px';
-  banner.style.paddingLeft = '44px';
   banner.append(title, body, cerrar);
   return banner;
 }
