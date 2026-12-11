@@ -39,6 +39,26 @@ const GROWTH_MESSAGES = {
   },
 };
 
+// Sale en las primeras visitas y se puede cerrar con la ✕; cerrado, no vuelve en ese teléfono.
+const LLAVE_CERRADO = 'fx_creciendo_cerrado';
+const LLAVE_VISITAS = 'fx_creciendo_visitas';
+const MAX_VISITAS = 3;
+
+function debeMostrarse() {
+  try {
+    if (localStorage.getItem(LLAVE_CERRADO) === '1') return false;
+    // Una "visita" = una sesión del navegador (no cada página)
+    if (!sessionStorage.getItem(LLAVE_VISITAS)) {
+      const n = Number(localStorage.getItem(LLAVE_VISITAS) || 0) + 1;
+      localStorage.setItem(LLAVE_VISITAS, String(n));
+      sessionStorage.setItem(LLAVE_VISITAS, '1');
+    }
+    return Number(localStorage.getItem(LLAVE_VISITAS) || 0) <= MAX_VISITAS;
+  } catch (_) {
+    return true;
+  }
+}
+
 function getLang() {
   try {
     const lang = (localStorage.getItem('lang') || 'es').toLowerCase().split('-')[0];
@@ -77,6 +97,23 @@ function injectStyles() {
       gap: 2px;
       text-align: center;
       font-family: 'Kanit', sans-serif;
+      position: relative;
+    }
+
+    #findixi-beta-banner .growth-cerrar {
+      position: absolute;
+      top: 50%;
+      right: 6px;
+      transform: translateY(-50%);
+      width: 36px;
+      height: 36px;
+      border: 0;
+      border-radius: 999px;
+      background: transparent;
+      color: #cbd5e1;
+      font-size: 22px;
+      line-height: 1;
+      cursor: pointer;
     }
 
     #findixi-beta-banner .growth-title {
@@ -113,7 +150,24 @@ function createBanner() {
   body.className = 'growth-body';
   body.textContent = text.body;
 
-  banner.append(title, body);
+  const cerrar = document.createElement('button');
+  cerrar.type = 'button';
+  cerrar.className = 'growth-cerrar';
+  cerrar.setAttribute('aria-label', 'Cerrar');
+  cerrar.textContent = '×';
+  cerrar.addEventListener('click', () => {
+    try { localStorage.setItem(LLAVE_CERRADO, '1'); } catch (_) { /* sin almacenamiento */ }
+    const wrapper = document.getElementById('findixi-beta-banner-wrapper');
+    // El anuncio de arriba del home queda en su sitio, justo debajo del header
+    const anuncio = document.getElementById('bannerHomeTop');
+    const headerContainer = document.getElementById('headerContainer');
+    if (anuncio && headerContainer && anuncio.previousElementSibling === wrapper) headerContainer.insertAdjacentElement('afterend', anuncio);
+    wrapper?.remove();
+  });
+
+  banner.style.paddingRight = '44px';
+  banner.style.paddingLeft = '44px';
+  banner.append(title, body, cerrar);
   return banner;
 }
 
@@ -177,6 +231,7 @@ function waitForHeader(callback) {
 
 function initGrowthBanner() {
   if (!GROWTH_BANNER_ENABLED || !document.body) return;
+  if (!debeMostrarse()) return;
   if (document.getElementById('findixi-beta-banner')) return;
 
   injectStyles();
