@@ -53,7 +53,6 @@ video::-webkit-media-controls-overlay-play-button {
 <script type="module" src="js/betaBanner.js"></script>
 
 
-<div id="bannerHomeTop"></div>
 
 <section id="exploraFindixiSection" class="px-4 mt-2 mb-4">
   <div class="fe-home">
@@ -72,6 +71,9 @@ video::-webkit-media-controls-overlay-play-button {
   </div>
 </section>
 <script type="module" src="js/homeExperience.js"></script>
+
+<!-- Anuncio del home: debajo de la caja de búsqueda (primero se ve Findixi) -->
+<div id="bannerHomeTop" class="mb-5"></div>
 
 <section id="paDivertirseHome" class="hidden mt-2 mb-6"></section>
 <script type="module" src="./js/paDivertirse.js"></script>
@@ -239,20 +241,10 @@ video::-webkit-media-controls-overlay-play-button {
 
   const ensureBannerTopOrder = () => {
     const container = document.getElementById("bannerHomeTop");
-    if (!container) return;
-
-    const betaWrapper = document.getElementById('findixi-beta-banner-wrapper');
-    if (betaWrapper) {
-      if (container.previousElementSibling === betaWrapper) return;
-      betaWrapper.insertAdjacentElement('afterend', container);
-      return;
-    }
-
-    const headerContainer = document.getElementById('headerContainer');
-    if (headerContainer) {
-      if (container.previousElementSibling === headerContainer) return;
-      headerContainer.insertAdjacentElement('afterend', container);
-    }
+    const busqueda = document.getElementById('exploraFindixiSection');
+    if (!container || !busqueda) return;
+    if (container.previousElementSibling === busqueda) return;
+    busqueda.insertAdjacentElement('afterend', container);
   };
 
   const mountBannerTop = async () => {

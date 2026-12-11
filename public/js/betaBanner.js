@@ -157,12 +157,7 @@ function createBanner() {
   cerrar.textContent = '×';
   cerrar.addEventListener('click', () => {
     try { localStorage.setItem(LLAVE_CERRADO, '1'); } catch (_) { /* sin almacenamiento */ }
-    const wrapper = document.getElementById('findixi-beta-banner-wrapper');
-    // El anuncio de arriba del home queda en su sitio, justo debajo del header
-    const anuncio = document.getElementById('bannerHomeTop');
-    const headerContainer = document.getElementById('headerContainer');
-    if (anuncio && headerContainer && anuncio.previousElementSibling === wrapper) headerContainer.insertAdjacentElement('afterend', anuncio);
-    wrapper?.remove();
+    document.getElementById('findixi-beta-banner-wrapper')?.remove();
   });
 
   banner.style.paddingRight = '44px';
