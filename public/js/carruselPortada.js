@@ -78,13 +78,21 @@ const irA = (pista, i, suave = true) => pista.scrollTo({ left: i * pista.clientW
 /**
  * Monta el carrusel dentro de `seccion` (un elemento con position relative y altura fija).
  * fotos: [{ url, credito?, enlace? }]
- * opciones: { titulo, alt, abajo (px desde abajo para puntitos y crédito), puntos (true/false) }
+ * opciones: { titulo, alt, abajo (px desde abajo para puntitos y crédito), puntos (true/false),
+ *             auto (true/false: pasa solo), cada (ms entre fotos) }
+ *
+ * Pasa solo, pero gastando lo menos posible:
+ * - solo corre mientras el carrusel se ve en pantalla y la pestaña está abierta;
+ * - se detiene si la persona lleva un rato sin tocar ni mover la página;
+ * - da una sola vuelta (vuelve a la primera foto) y para;
+ * - en cuanto la persona toca o desliza el carrusel, para para siempre;
+ * - no corre si el teléfono tiene activado "reducir movimiento".
  */
 export function montarCarruselPortada(seccion, fotos, opciones = {}) {
   const lista = (fotos || []).filter((f) => f && f.url);
   if (!seccion || !lista.length) return null;
   estilos();
-  const { titulo = '', alt = '', abajo = 42, puntos = true } = opciones;
+  const { titulo = '', alt = '', abajo = 42, puntos = true, auto = true, cada = 4500 } = opciones;
   const varias = lista.length > 1;
 
   seccion.querySelectorAll(':scope > .cp-capa').forEach((n) => n.remove());
@@ -160,7 +168,51 @@ export function montarCarruselPortada(seccion, fotos, opciones = {}) {
 
   seccion.appendChild(capa);
   mostrar(0);
-  return { destruir: () => { capa.remove(); delete seccion.dataset.carrusel; } };
+  const parar = varias && auto ? pasarSolo(seccion, capa, pista, lista.length, cada) : () => {};
+  return { destruir: () => { parar(); capa.remove(); delete seccion.dataset.carrusel; } };
+}
+
+const QUIETO_MS = 20000; // sin tocar ni mover la página por 20 s → se detiene
+
+function pasarSolo(seccion, capa, pista, total, cada) {
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return () => {};
+  let visible = false;
+  let ultimaActividad = Date.now();
+  let pasos = 0;
+  let timer = null;
+  let obs = null;
+
+  const actividad = () => { ultimaActividad = Date.now(); };
+  const eventosPagina = ['scroll', 'pointermove', 'keydown', 'touchstart'];
+  eventosPagina.forEach((ev) => window.addEventListener(ev, actividad, { passive: true }));
+
+  function parar() {
+    clearInterval(timer);
+    timer = null;
+    obs?.disconnect();
+    eventosPagina.forEach((ev) => window.removeEventListener(ev, actividad));
+    ['pointerdown', 'wheel', 'keydown'].forEach((ev) => capa.removeEventListener(ev, parar));
+  }
+  // La persona tocó el carrusel: desde ahí manda ella.
+  ['pointerdown', 'wheel', 'keydown'].forEach((ev) => capa.addEventListener(ev, parar, { passive: true }));
+
+  if ('IntersectionObserver' in window) {
+    obs = new IntersectionObserver(([e]) => { visible = e.isIntersecting; }, { threshold: 0.6 });
+    obs.observe(seccion);
+  } else {
+    visible = true;
+  }
+
+  timer = setInterval(() => {
+    if (!visible || document.hidden || visor) return;
+    if (Date.now() - ultimaActividad > QUIETO_MS) return;
+    pasos += 1;
+    const siguiente = pasos % total;
+    irA(pista, siguiente);
+    if (siguiente === 0) parar(); // dio la vuelta completa
+  }, cada);
+
+  return parar;
 }
 
 // ---------- Visor a pantalla completa ----------
