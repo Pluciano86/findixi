@@ -229,23 +229,57 @@ export async function montarHoy(seccion) {
   try { tiempo = await obtenerTiempo(punto.lat, punto.lon); } catch (_) { /* sin clima: se asume sol */ }
 
   const ahora = new Date();
+  const horaPR = Number(new Intl.DateTimeFormat('en-US', { hour: 'numeric', hourCycle: 'h23', timeZone: 'America/Puerto_Rico' }).format(ahora));
+  // Momento del día: de día se mira el cielo de ahora; de noche, algo bajo techo; de madrugada se planifica el día que empieza.
+  const deDia = tiempo ? tiempo.deDia : horaPR >= 6 && horaPR < 18;
+  const momento = deDia ? 'dia' : horaPR < 12 ? 'madrugada' : 'noche';
   const proximas = (tiempo?.horas || []).filter((h) => new Date(h.time) >= new Date(ahora.getTime() - 3600e3)).slice(0, 8);
   const horaLluvia = proximas.find((h) => h.prob >= 50 || h.code >= 61);
-  const lluvia = Boolean(tiempo?.lluviaAhora || horaLluvia);
+  const probHoy = Number.isFinite(tiempo?.probLluviaHoy) ? Math.round(tiempo.probLluviaHoy) : null;
   const hora12 = (iso) => new Date(iso).toLocaleTimeString('es-PR', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Puerto_Rico' });
+  const grados = Number.isFinite(tiempo?.temp) ? ` · ${Math.round(tiempo.temp)}°` : '';
 
-  const subs = lluvia ? ADENTRO : AFUERA;
+  const SOL = 'M12 7a5 5 0 1 0 0 10a5 5 0 1 0 0-10M12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4';
+  const NUBE = 'M7 15a4 4 0 0 1 0-8a5 5 0 0 1 9.6-1.5A4 4 0 1 1 17 15H7M8 18l-1 3M12 18l-1 3M16 18l-1 3';
+  const LUNA = 'M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z';
+  const ESTILO = {
+    sol: { fondo: '#fff4e0', tinta: '#a1520a', etiqueta: '#c2570c' },
+    lluvia: { fondo: '#e8eef8', tinta: '#284b8f', etiqueta: '#284b8f' },
+    noche: { fondo: '#ecebf7', tinta: '#3f3a8c', etiqueta: '#3f3a8c' },
+  };
+
+  let adentro, titulo, detalle, iconoClima, estilo, etiqueta;
+  if (momento === 'dia') {
+    adentro = Boolean(tiempo?.lluviaAhora || horaLluvia);
+    titulo = adentro ? (tiempo?.lluviaAhora ? 'Está lloviendo' : `Lluvia desde las ${hora12(horaLluvia.time)}`) : `Buen tiempo${grados}`;
+    detalle = adentro ? 'Mejor algo bajo techo.' : 'Día perfecto pa’ estar afuera.';
+    iconoClima = adentro ? NUBE : SOL;
+    estilo = adentro ? ESTILO.lluvia : ESTILO.sol;
+    etiqueta = adentro ? 'Plan B bajo techo' : 'Pa’ aprovechar el sol';
+  } else if (momento === 'noche') {
+    adentro = true;
+    titulo = tiempo?.lluviaAhora ? 'Está lloviendo' : `Ya es de noche${grados}`;
+    detalle = 'Pa’ esta noche, algo bajo techo.';
+    iconoClima = tiempo?.lluviaAhora ? NUBE : LUNA;
+    estilo = ESTILO.noche;
+    etiqueta = 'Pa’ esta noche';
+  } else {
+    // Madrugada: se planifica el día que empieza con el pronóstico de hoy
+    adentro = probHoy != null && probHoy >= 50;
+    const maxima = Number.isFinite(tiempo?.max) ? ` · máx ${Math.round(tiempo.max)}°` : '';
+    titulo = `Pa’ más tarde${maxima}`;
+    detalle = probHoy == null
+      ? 'Planifica el día de hoy.'
+      : adentro ? `${probHoy}% de lluvia hoy. Ten un Plan B bajo techo.` : `${probHoy}% de lluvia hoy. Pinta bueno pa’ salir.`;
+    iconoClima = LUNA;
+    estilo = ESTILO.noche;
+    etiqueta = adentro ? 'Plan B bajo techo' : 'Pa’ cuando salga el sol';
+  }
+
+  const subs = adentro ? ADENTRO : AFUERA;
   const elegidos = lista.filter((c) => subs.includes(c.sub)).slice(0, 4);
   if (!elegidos.length) return;
-
-  const titulo = lluvia
-    ? (tiempo?.lluviaAhora ? 'Está lloviendo' : `Lluvia desde las ${hora12(horaLluvia.time)}`)
-    : (Number.isFinite(tiempo?.temp) ? `Buen tiempo · ${Math.round(tiempo.temp)}°` : 'Buen día pa’ salir');
-  const detalle = lluvia ? 'Mejor algo bajo techo.' : 'Día perfecto pa’ estar afuera.';
-  const iconoClima = lluvia
-    ? 'M7 15a4 4 0 0 1 0-8a5 5 0 0 1 9.6-1.5A4 4 0 1 1 17 15H7M8 18l-1 3M12 18l-1 3M16 18l-1 3'
-    : 'M12 7a5 5 0 1 0 0 10a5 5 0 1 0 0-10M12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4';
-  const tinta = lluvia ? '#284b8f' : '#a1520a';
+  const tinta = estilo.tinta;
 
   seccion.innerHTML = `
     <div class="bg-white rounded-[20px] p-4 shadow-[0_10px_24px_-18px_rgba(2,48,71,0.55)] flex flex-col gap-3">
@@ -253,11 +287,11 @@ export async function montarHoy(seccion) {
         <h2 class="text-[22px] font-semibold text-[#023047]">¿Qué hacemos hoy?</h2>
         <a href="listadoComercios.html?idCategoria=${ID_CATEGORIA}" class="text-[14px] text-[#c2570c] font-medium">Ver más</a>
       </div>
-      <div class="flex gap-3 items-center px-[14px] py-3 rounded-[14px]" style="background:${lluvia ? '#e8eef8' : '#fff4e0'}">
+      <div class="flex gap-3 items-center px-[14px] py-3 rounded-[14px]" style="background:${estilo.fondo}">
         <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="${tinta}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${iconoClima}"/></svg>
         <span class="flex flex-col"><span class="text-[16px] font-semibold" style="color:${tinta}">${esc(titulo)}</span><span class="text-[13px] text-[#3b4f5e]">${esc(detalle)}</span></span>
       </div>
-      <p class="text-[12px] tracking-[1.3px] uppercase font-semibold" style="color:${lluvia ? '#284b8f' : '#c2570c'}">${lluvia ? 'Plan B bajo techo' : 'Pa’ aprovechar el sol'}</p>
+      <p class="text-[12px] tracking-[1.3px] uppercase font-semibold" style="color:${estilo.etiqueta}">${esc(etiqueta)}</p>
       <div class="flex flex-col gap-[10px]">${elegidos.map(fila).join('')}</div>
     </div>`;
   seccion.classList.remove('hidden');
