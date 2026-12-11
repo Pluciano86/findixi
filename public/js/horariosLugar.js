@@ -189,7 +189,7 @@ function estadoSemana(sem, ahora = new Date()) {
 
 const hora12 = (h) => (h === '24:00' ? '12:00 AM' : formato12Horas(h));
 const textoTramos = (tramos) => (tramos?.length
-  ? tramos.map(([a, c]) => (a === '00:00' && c === '24:00' ? 'Abierto 24 horas' : `${hora12(a)} – ${hora12(c)}`)).join(' y ')
+  ? tramos.map(([a, c]) => (a === '00:00' && c === '24:00' ? 'Abierto 24 horas' : `${hora12(a)} – ${hora12(c)}`)).join('<br>')
   : 'Cerrado');
 
 export async function renderHorariosLugar(idLugar, nombreLugar = '', lugar = {}) {
@@ -232,9 +232,9 @@ export async function renderHorariosLugar(idLugar, nombreLugar = '', lugar = {})
   if (siempre) detalle = 'Abierto las 24 horas';
   else if (est.abierto && est.cierre) detalle = `Cierra a las ${hora12(est.cierre)}`;
   else if (est.abre) detalle = `Abre ${est.cuando} a las ${hora12(est.abre)}`;
-  if (sinConfirmar) detalle = [detalle, 'Horario sin confirmar'].filter(Boolean).join(' · ');
+  const detalleArriba = sinConfirmar ? [detalle, 'Horario sin confirmar'].filter(Boolean).join(' · ') : detalle;
   const c = est.abierto ? 'green' : 'red';
-  actualizarResumenHorario({ estadoHorario, iconoEstado, textoEstado, titulo: est.abierto ? 'Abierto ahora' : 'Cerrado ahora', detalle, color: c });
+  actualizarResumenHorario({ estadoHorario, iconoEstado, textoEstado, titulo: est.abierto ? 'Abierto ahora' : 'Cerrado ahora', detalle: detalleArriba, color: c });
 
   bloqueSemana?.classList.remove('hidden');
   if (!tablaHorarios) return;
@@ -248,7 +248,7 @@ export async function renderHorariosLugar(idLugar, nombreLugar = '', lugar = {})
         <div class="rounded-xl bg-${c}-50 border border-${c}-200 px-3 py-2.5 my-1">
           <div class="flex items-center justify-between gap-2 text-[16px] font-semibold text-${c}-800">
             <span class="inline-flex items-center gap-2">${diasSemana[d]}<span class="text-[11px] font-bold uppercase tracking-wide bg-${c}-600 text-white rounded-full px-2 py-0.5">Hoy</span></span>
-            <span class="text-right">${texto}</span>
+            <span class="text-right whitespace-nowrap leading-snug">${texto}</span>
           </div>
           <div class="mt-1.5 flex justify-center items-center gap-1.5 text-[14px] font-semibold text-${c}-700 text-center">
             <span class="w-2 h-2 rounded-full bg-${c}-500 shrink-0"></span>${est.abierto ? 'Abierto ahora' : 'Cerrado ahora'}${detalle ? ` · ${detalle}` : ''}
@@ -258,7 +258,7 @@ export async function renderHorariosLugar(idLugar, nombreLugar = '', lugar = {})
     return `
         <div class="flex items-center justify-between gap-2 px-3 py-2 text-[16px] border-b border-gray-100 last:border-0">
           <span class="text-[#424242]">${diasSemana[d]}</span>
-          <span class="text-right ${tramos.length ? 'text-[#424242]' : 'text-gray-400'}">${texto}</span>
+          <span class="text-right whitespace-nowrap leading-snug ${tramos.length ? 'text-[#424242]' : 'text-gray-400'}">${texto}</span>
         </div>`;
   }).join('');
   if (sinConfirmar) tablaHorarios.insertAdjacentHTML('beforeend', '<p class="text-xs text-gray-500 text-center mt-2">Horario sin confirmar · Confirma antes de ir</p>');
