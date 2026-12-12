@@ -303,9 +303,20 @@ function proximaLluvia(tiempo) {
 // Actividades con veredicto en vivo: nadar, surfear, snorkel, kayak, paddle.
 export const ACTIVIDADES_EN_VIVO = ["nadar", "surfear", "snorkel", "kayak", "paddle"];
 
+// El DRNA declaró la playa no apta para bañistas (la vigilancia de playas pone esta línea en advertencias
+// y la quita cuando el agua vuelve a estar bien).
+export function aguaNoApta(playa) {
+  return /\[DRNA calidad de agua\]/i.test(String(playa?.advertencias || ""));
+}
+
 export function evaluarActividad(playa, act, { mar, tiempo, avisos = [] }) {
   const r = (estado, motivo) => ({ act, estado, motivo });
   const grave = avisos.find((a) => a.nivel >= 3);
+  // Calidad del agua manda sobre el mar: aunque esté llana, no es para meterse
+  if (aguaNoApta(playa)) {
+    if (act === "kayak" || act === "paddle") return r("precaucion", "motivo.aguaNoAptaRemar");
+    return r("no", "motivo.aguaNoApta");
+  }
   const avisoAgua = avisos.find((a) => a.agua);
   const protegida = aguaProtegida(playa);
   const olas = mar?.pies;
@@ -527,6 +538,22 @@ function pintar(contenedor, playa, datos) {
     if (extra.length) col.appendChild(el("p", "text-xs text-gray-500", extra.join(" · ")));
     fila.appendChild(col);
     contenedor.appendChild(fila);
+  }
+
+  // Calidad del agua (DRNA): va primero porque cambia todo lo de abajo
+  if (aguaNoApta(playa)) {
+    const c = COLORES.rojo;
+    const caja = el("div", "flex gap-3 items-start rounded-xl px-3 py-2 border-l-4");
+    caja.style.background = c.fondo;
+    caja.style.borderLeftColor = c.borde;
+    caja.appendChild(icono("fa-solid fa-droplet-slash text-lg mt-0.5", c.borde));
+    const tx = el("div", "min-w-0");
+    const h = el("p", "text-sm font-semibold leading-tight", t("estadoPlaya.aguaNoApta.titulo"));
+    h.style.color = c.texto;
+    tx.appendChild(h);
+    tx.appendChild(el("p", "text-xs text-gray-700 leading-snug mt-0.5", t("estadoPlaya.aguaNoApta.detalle")));
+    caja.appendChild(tx);
+    contenedor.appendChild(caja);
   }
 
   // Avisos oficiales

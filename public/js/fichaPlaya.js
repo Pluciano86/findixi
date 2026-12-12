@@ -91,7 +91,8 @@ export function renderFichaPlaya(container, playa, textos = {}) {
   ].filter((d) => d.valor);
 
   const consejo = texto("consejo_local");
-  const ojo = texto("advertencias");
+  // La línea automática "[DRNA calidad de agua] ..." se enseña sin los corchetes
+  const ojo = texto("advertencias").replace(/\[[^\]]*DRNA[^\]]*\]\s*/g, "DRNA: ");
   const fuentes = limpio(playa.fuentes);
   const fecha = formatearFecha(playa.verificado_en);
 
