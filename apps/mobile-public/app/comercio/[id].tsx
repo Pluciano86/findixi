@@ -1775,7 +1775,7 @@ export default function ComercioDetailScreen() {
                       <Pressable
                         style={styles.nearbyPlaceCard}
                         onPress={() => {
-                          void Linking.openURL(`${DEFAULT_APP_BASE_URLS.public}/perfilLugar.html?id=${card.id}`);
+                          router.push({ pathname: '/lugar/[id]', params: { id: String(card.id) } });
                         }}
                       >
                         <Image source={{ uri: card.imagenUrl }} style={styles.nearbyPlaceImage} resizeMode="cover" />

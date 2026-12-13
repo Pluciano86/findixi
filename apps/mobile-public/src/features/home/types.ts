@@ -9,6 +9,9 @@ export type HomeBannerItem = {
   imageUrl: string;
   idComercio: number | null;
   externalUrl: string | null;
+  /** 'video' cuando el banner trae videourl (el web prefiere el video). */
+  mediaType?: 'image' | 'video';
+  videoUrl?: string | null;
 };
 
 export type HomeCategoryItem = {
@@ -25,7 +28,11 @@ export type HomeComercioCard = {
   nombre: string;
   municipio: string;
   coverUrl: string;
-  logoUrl: string;
+  logoUrl: string | null;
+  /** true abierto, false cerrado, null sin horarios. */
+  abierto?: boolean | null;
+  /** Distancia en km desde la persona (solo si ya dio permiso de ubicación). */
+  km?: number | null;
 };
 
 export type HomeEventoFechaItem = {
@@ -51,6 +58,12 @@ export type HomeEventoCard = {
   boletosPorLocalidad: boolean;
   enlaceBoletosGlobal: string | null;
   eventoFechas: HomeEventoFechaItem[];
+  /** Próxima fecha (YYYY-MM-DD, hora de PR) — línea "Hoy · 8:00 PM · Ponce" del carrusel. */
+  proximaFecha?: string | null;
+  /** Nombre del municipio del evento, o "Más localidades" si tiene varios. */
+  municipioNombre?: string;
+  /** Imagen horizontal (toHorizontalEventImage del web) para el carrusel 16:9. */
+  horizontalImageUrl?: string;
 };
 
 export type HomeAreaCard = {

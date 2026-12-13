@@ -1865,9 +1865,7 @@ export default function UsuarioScreen() {
                         key={`fav-lugar-${item.id}`}
                         style={[styles.favoriteItemCard, shadows.card]}
                         onPress={() =>
-                          void openExternalUrl(`${DEFAULT_APP_BASE_URLS.public}/perfilLugar.html?id=${item.id}`, {
-                            loggerTag: 'mobile-public/usuario',
-                          })
+                          router.push({ pathname: '/lugar/[id]', params: { id: String(item.id) } })
                         }
                       >
                         <View style={styles.favoriteItemBody}>

@@ -3,14 +3,16 @@ import { usePathname, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Image, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SvgUri } from 'react-native-svg';
 
 import { useI18n } from '../../i18n/provider';
 import { supabase } from '../../lib/supabase';
 import { darkFooter, fonts, spacing } from '../../theme/tokens';
 
 type FooterItem = {
-  labelKey: 'footer.home' | 'footer.near' | 'footer.events' | 'footer.profile';
+  labelKey: 'footer.home' | 'footer.near' | 'footer.lodehoy' | 'footer.profile';
   iconUri: string;
+  isSvg?: boolean;
   route: Href;
 };
 
@@ -26,9 +28,10 @@ const footerItems: FooterItem[] = [
     route: '/cercademi',
   },
   {
-    labelKey: 'footer.events',
-    iconUri: 'https://zgjaxanqfkweslkxtayt.supabase.co/storage/v1/object/public/findixi/iconoEventos.png',
-    route: '/eventos',
+    labelKey: 'footer.lodehoy',
+    iconUri: 'https://zgjaxanqfkweslkxtayt.supabase.co/storage/v1/object/public/findixi/botonLodeHoy.svg',
+    isSvg: true,
+    route: '/lodehoy',
   },
   {
     labelKey: 'footer.profile',
@@ -131,6 +134,11 @@ export function FooterWebStyle() {
           const label = isProfileItem ? profileLabel : t(item.labelKey);
           return (
             <Pressable key={String(item.route)} style={styles.item} onPress={() => onFooterItemPress(item)}>
+              {item.isSvg ? (
+                <View style={[styles.icon, active ? styles.iconActive : null]}>
+                  <SvgUri uri={iconUri} width="100%" height="100%" />
+                </View>
+              ) : (
               <Image
                 source={{ uri: iconUri }}
                 style={[
@@ -140,6 +148,7 @@ export function FooterWebStyle() {
                 ]}
                 resizeMode={isProfileItem && isAuthed ? 'cover' : 'contain'}
               />
+              )}
               <Text numberOfLines={1} style={[styles.label, active ? styles.labelActive : null]}>
                 {label}
               </Text>

@@ -1,1066 +1,809 @@
-import { formatearTelefonoDisplay, formatearTelefonoHref, resolverPlanComercio } from '@findixi/shared';
-import { FontAwesome, Ionicons } from '@expo/vector-icons';
-import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { ComponentType } from 'react';
+// "Cerca de mí" (port de public/cercaDeMi.html + public/js/cercaDeMi.js).
+// Mapa a pantalla completa con controles arriba, hoja de abajo con los más cercanos,
+// vista de lista, hoja del lugar tocado y aviso para elegir municipio si no hay ubicación.
+import { FontAwesome6 } from '@expo/vector-icons';
+import { calcularDistanciaHaversineKm } from '@findixi/shared';
 import * as Location from 'expo-location';
-import {
-  ActivityIndicator,
-  Alert,
-  Image,
-  Linking,
-  Modal,
-  Platform,
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
-import MapView, { Callout, CalloutSubview, Circle, Marker, type Region } from 'react-native-maps';
+import { useRouter } from 'expo-router';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Alert, Animated, Dimensions, Easing, Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
+import MapView, { type Region } from 'react-native-maps';
 
 import { PublicAppChrome } from '../src/components/layout/PublicAppChrome';
-import { fetchCercaCategorias, fetchFavoritosRemotosOrLocal } from '../src/features/cercademi/api';
+import {
+  fetchCercaCategorias,
+  fetchComerciosCercanos,
+  fetchFavoritosUsuarioIds,
+  fetchImagenUsuario,
+  fetchMunicipiosFallback,
+  fetchPlayasMapa,
+  FALLBACK_USER_IMG,
+  obtenerIdUsuarioActual,
+} from '../src/features/cercademi/api';
+import { CHIPS, ControlesMapa, type ChipClave, type GeoAviso } from '../src/features/cercademi/components/ControlesMapa';
+import { HojaLugares, ListaLugares, type LugarConKm } from '../src/features/cercademi/components/Lugares';
+import { LugarSeleccionado } from '../src/features/cercademi/components/LugarSeleccionado';
+import { PinComercio, PinGrupo, PinPlaya, PinUsuario } from '../src/features/cercademi/components/Pines';
+import {
+  agrupar,
+  contiene,
+  diagonalMetros,
+  distanciaMetros,
+  regionConZoom,
+  zoomDeRegion,
+  type LatLng,
+  type Size,
+} from '../src/features/cercademi/geo';
 import { tCerca } from '../src/features/cercademi/i18n';
-import type { CercaCategoriaOption, CercaComercioItem } from '../src/features/cercademi/types';
-import { fetchCercanosParaCoordenadas } from '../src/features/comercios/api';
+import type {
+  CercaCategoriaOption,
+  CercaComercio,
+  CercaLugar,
+  CercaPlaya,
+  MunicipioFallback,
+  PlaceType,
+} from '../src/features/cercademi/types';
 import { useI18n } from '../src/i18n/provider';
-import { requestUserLocation, type UserLocation } from '../src/lib/location';
-import { supabase } from '../src/lib/supabase';
-import { borderRadius, fonts, shadows, spacing } from '../src/theme/tokens';
 
-type SelectOption = {
-  value: string;
-  label: string;
+const LOADER_IMG = 'https://zgjaxanqfkweslkxtayt.supabase.co/storage/v1/object/public/findixi/loader.png';
+const VISTA_INICIAL: LatLng = { latitude: 18.2208, longitude: -66.5901 };
+
+type VistaGuardada = {
+  center: LatLng;
+  zoom: number;
+  placeType: PlaceType;
+  search: string;
+  radioKm: number;
+  category: string;
+  open: boolean;
+  favorites: boolean;
 };
 
-const DEFAULT_REGION: Region = {
-  latitude: 18.2208,
-  longitude: -66.5901,
-  latitudeDelta: 0.25,
-  longitudeDelta: 0.25,
-};
+// En la web se guarda en sessionStorage al salir de la página; aquí, mientras la app está abierta.
+let vistaGuardada: VistaGuardada | null = null;
 
-const SUPABASE_PUBLIC_BASE = 'https://zgjaxanqfkweslkxtayt.supabase.co';
-const PLACEHOLDER_LOGO =
-  `${SUPABASE_PUBLIC_BASE}/storage/v1/object/public/imagenesapp/enpr/imgLogoNoDisponible.jpg`;
-const FALLBACK_USER_IMG = 'https://cdn-icons-png.flaticon.com/512/149/149071.png';
-const HIGH_SPEED_TRACK_ZOOM = 12.4;
-const MEDIUM_SPEED_TRACK_ZOOM = 14.0;
-const LOW_SPEED_TRACK_ZOOM = 16.5;
-const CATEGORY_COLORS: Record<number, string> = {
-  1: '#2563eb',
-  2: '#16a34a',
-  3: '#f97316',
-  4: '#ec4899',
-  5: '#9333ea',
-  6: '#facc15',
-  7: '#0ea5e9',
-};
-
-type SliderProps = {
-  style?: unknown;
-  minimumValue?: number;
-  maximumValue?: number;
-  step?: number;
-  value?: number;
-  onValueChange?: (value: number) => void;
-  minimumTrackTintColor?: string;
-  maximumTrackTintColor?: string;
-  thumbTintColor?: string;
-};
-
-const SliderComponent = (() => {
-  try {
-    return require('@react-native-community/slider').default as ComponentType<SliderProps>;
-  } catch {
-    return null;
-  }
-})();
-
-function normalizeText(value: unknown): string {
-  return String(value || '')
+const normalizar = (v: unknown) =>
+  String(v ?? '')
     .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .trim()
-    .toLowerCase();
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .trim();
+
+function textoErrorGeo(codigo: 1 | 2 | 3 | null): string {
+  if (codigo === 1) return tCerca('cerca.geoFallbackPermissionDenied');
+  if (codigo === 3) return tCerca('cerca.geoFallbackTimeout');
+  if (codigo === 2) return tCerca('cerca.geoFallbackPositionUnavailable');
+  return tCerca('cerca.geoFallbackUnknownError');
 }
 
-function toStorageUrl(pathOrUrl: string | null | undefined, fallback: string): string {
-  const raw = String(pathOrUrl ?? '').trim();
-  if (!raw) return fallback;
-  if (/^https?:\/\//i.test(raw)) return raw;
-  return `${SUPABASE_PUBLIC_BASE}/storage/v1/object/public/galeriacomercios/${raw
-    .replace(/^public\//i, '')
-    .replace(/^\/+/, '')}`;
+function abrirConRespaldo(nativo: string, web: string) {
+  Linking.openURL(nativo).catch(() => {
+    void Linking.openURL(web).catch(() => undefined);
+  });
 }
 
-function toUserAvatarUrl(pathOrUrl: string | null | undefined): string {
-  const raw = String(pathOrUrl ?? '').trim();
-  if (!raw) return FALLBACK_USER_IMG;
-  if (/^https?:\/\//i.test(raw)) return raw;
-  if (raw.startsWith('/storage/v1/')) return `${SUPABASE_PUBLIC_BASE}${raw}`;
-  return raw;
+function elegirNavegacion(lat: number, lon: number) {
+  if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
+  const destino = `${lat},${lon}`;
+  const googleNativo =
+    Platform.OS === 'ios'
+      ? `comgooglemaps://?daddr=${destino}&directionsmode=driving`
+      : `google.navigation:q=${destino}&mode=d`;
+  const googleWeb = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destino)}&travelmode=driving`;
+  const wazeNativo = `waze://?ll=${lat},${lon}&navigate=yes`;
+  const wazeWeb = `https://waze.com/ul?ll=${lat},${lon}&navigate=yes`;
+  Alert.alert(tCerca('cerca.rutaTitulo'), tCerca('cerca.rutaBody'), [
+    { text: tCerca('cerca.cancelar'), style: 'cancel' },
+    { text: tCerca('cerca.rutaGoogle'), onPress: () => abrirConRespaldo(googleNativo, googleWeb) },
+    { text: tCerca('cerca.rutaWaze'), onPress: () => abrirConRespaldo(wazeNativo, wazeWeb) },
+  ]);
 }
 
-function toFiniteNumber(value: unknown): number | null {
-  if (typeof value === 'number' && Number.isFinite(value)) return value;
-  if (typeof value === 'string' && value.trim() !== '') {
-    const parsed = Number(value);
-    if (Number.isFinite(parsed)) return parsed;
-  }
-  return null;
-}
-
-function calculateDistanceMeters(a: UserLocation, b: UserLocation): number {
-  const toRad = (deg: number) => (deg * Math.PI) / 180;
-  const earth = 6371000;
-  const dLat = toRad(b.latitude - a.latitude);
-  const dLon = toRad(b.longitude - a.longitude);
-  const lat1 = toRad(a.latitude);
-  const lat2 = toRad(b.latitude);
-  const x = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) ** 2;
-  return earth * 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
-}
-
-function normalizeHeading(heading: number | null): number | null {
-  if (!Number.isFinite(heading)) return null;
-  const safeHeading = Number(heading);
-  return ((safeHeading % 360) + 360) % 360;
-}
-
-function targetZoomBySpeedMph(mphRaw: number): number {
-  const mph = Number.isFinite(mphRaw) ? Number(mphRaw) : 0;
-  if (mph > 45) return HIGH_SPEED_TRACK_ZOOM;
-  if (mph >= 20) return MEDIUM_SPEED_TRACK_ZOOM;
-  return LOW_SPEED_TRACK_ZOOM;
-}
-
-function zoomFromLatitudeDelta(latitudeDelta: number): number | null {
-  const safeDelta = Number(latitudeDelta);
-  if (!Number.isFinite(safeDelta) || safeDelta <= 0) return null;
-  return Math.log2(360 / safeDelta);
-}
-
-function headingDelta(a: number, b: number): number {
-  const diff = Math.abs(a - b) % 360;
-  return diff > 180 ? 360 - diff : diff;
-}
-
-function toMarkerColor(raw: unknown): string | null {
-  const color = String(raw ?? '').trim();
-  return /^#([0-9a-f]{6})$/i.test(color) ? color : null;
-}
-
-function resolveComercioMarkerColor(item: CercaComercioItem): string {
-  const colorHex = toMarkerColor((item as CercaComercioItem & { color_hex?: string | null }).color_hex);
-  if (colorHex) return colorHex;
-
-  const directCategoria = toFiniteNumber((item as CercaComercioItem & { idCategoria?: number | string | null }).idCategoria);
-  if (Number.isFinite(directCategoria)) {
-    const fromDirect = CATEGORY_COLORS[Number(directCategoria)];
-    if (fromDirect) return fromDirect;
-  }
-
-  const categoriaId = Array.isArray(item.ComercioCategorias)
-    ? item.ComercioCategorias.find((entry) => Number.isFinite(Number(entry?.idCategoria)))?.idCategoria
-    : null;
-  const safeCategoriaId = categoriaId == null ? Number.NaN : Number(categoriaId);
-  if (Number.isFinite(safeCategoriaId)) {
-    const fromCategorias = CATEGORY_COLORS[safeCategoriaId];
-    if (fromCategorias) return fromCategorias;
-  }
-
-  return '#2563eb';
-}
-
-function comercioIsOpen(item: CercaComercioItem): boolean {
-  return item.abiertoAhora === true || item.abierto_ahora === true;
-}
-
-function enrichComercios(list: CercaComercioItem[]): CercaComercioItem[] {
-  return list.map((item) => ({
-    ...item,
-    logoUrl: toStorageUrl(item.logo, PLACEHOLDER_LOGO),
-    portadaUrl: toStorageUrl(item.portada, PLACEHOLDER_LOGO),
-    favorito: Boolean(item.favorito),
-  }));
-}
-
-type FilterSelectProps = {
-  value: string;
-  placeholder: string;
-  options: SelectOption[];
-  onChange: (value: string) => void;
-};
-
-function FilterSelect({ value, placeholder, options, onChange }: FilterSelectProps) {
-  const [open, setOpen] = useState(false);
-  const selected = options.find((option) => option.value === value);
-
+function Cargando() {
+  const giro = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const anim = Animated.loop(Animated.timing(giro, { toValue: 1, duration: 1000, easing: Easing.linear, useNativeDriver: true }));
+    anim.start();
+    return () => anim.stop();
+  }, [giro]);
+  const rotate = giro.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
   return (
-    <>
-      <Pressable style={styles.categorySelect} onPress={() => setOpen(true)}>
-        <Text numberOfLines={1} style={[styles.categorySelectText, !selected ? styles.categorySelectPlaceholder : null]}>
-          {selected?.label || placeholder}
-        </Text>
-        <Ionicons name="chevron-down" size={14} color="#6b7280" />
-      </Pressable>
-
-      <Modal transparent visible={open} animationType="fade" onRequestClose={() => setOpen(false)}>
-        <Pressable style={styles.modalBackdrop} onPress={() => setOpen(false)}>
-          <Pressable style={styles.modalSheet} onPress={(event) => event.stopPropagation()}>
-            <Pressable
-              style={styles.modalOption}
-              onPress={() => {
-                onChange('');
-                setOpen(false);
-              }}
-            >
-              <Text style={styles.modalOptionText}>{placeholder}</Text>
-              {!value ? <Ionicons name="checkmark" size={16} color="#3ea6c4" /> : null}
-            </Pressable>
-            {options.map((option) => (
-              <Pressable
-                key={option.value}
-                style={styles.modalOption}
-                onPress={() => {
-                  onChange(option.value);
-                  setOpen(false);
-                }}
-              >
-                <Text style={styles.modalOptionText}>{option.label}</Text>
-                {value === option.value ? <Ionicons name="checkmark" size={16} color="#3ea6c4" /> : null}
-              </Pressable>
-            ))}
-          </Pressable>
-        </Pressable>
-      </Modal>
-    </>
-  );
-}
-
-type ToggleProps = {
-  label: string;
-  value: boolean;
-  color: string;
-  onToggle: (next: boolean) => void;
-};
-
-function FilterToggle({ label, value, color, onToggle }: ToggleProps) {
-  return (
-    <View style={styles.toggleItem}>
-      <Text style={styles.toggleLabel}>{label}</Text>
-      <Pressable onPress={() => onToggle(!value)} style={[styles.toggleTrack, value ? { backgroundColor: color } : null]}>
-        <View style={[styles.toggleKnob, value ? styles.toggleKnobOn : null]} />
-      </Pressable>
-    </View>
-  );
-}
-
-function resolveBranchInfo(item: CercaComercioItem): { showBranch: boolean; branchName: string } {
-  const record = item as CercaComercioItem & {
-    nombreSucursal?: unknown;
-    nombre_sucursal?: unknown;
-    sucursalNombre?: unknown;
-    sucursal_nombre?: unknown;
-  };
-
-  const nombreSucursalRaw =
-    record.nombreSucursal ??
-    record.nombre_sucursal ??
-    record.sucursalNombre ??
-    record.sucursal_nombre;
-
-  const branchName = String(nombreSucursalRaw ?? '').trim();
-  const showBranch = Boolean(branchName);
-  return { showBranch, branchName };
-}
-
-type NearMeComercioCardProps = {
-  item: CercaComercioItem;
-  lang: string;
-  isFavorite: boolean;
-  onPhonePress: () => void;
-  onNavigatePress: () => void;
-};
-
-function NearMeComercioCard({ item, lang, isFavorite, onPhonePress, onNavigatePress }: NearMeComercioCardProps) {
-  const plan = resolverPlanComercio(item);
-  const canOpenProfile = plan.permite_perfil !== false && item.activo !== false;
-  const isOpen = comercioIsOpen(item);
-  const phone = formatearTelefonoDisplay(item.telefono ?? '');
-  const phoneHref = formatearTelefonoHref(item.telefono ?? '');
-  const portada = toStorageUrl(item.portada, PLACEHOLDER_LOGO);
-  const logo = toStorageUrl(item.logo, PLACEHOLDER_LOGO);
-  const inactivePortada = 'https://zgjaxanqfkweslkxtayt.supabase.co/storage/v1/object/public/galeriacomercios/NoActivoPortada.jpg';
-  const inactiveLogo = 'https://zgjaxanqfkweslkxtayt.supabase.co/storage/v1/object/public/galeriacomercios/NoActivoLogo.png';
-  const isInactiveCard = item.activo === false || !canOpenProfile;
-  const { showBranch, branchName } = resolveBranchInfo(item);
-  const nombre = String(item.nombre || tCerca('cerca.comercio', lang));
-  const tiempo = String(item.tiempoTexto || item.tiempoVehiculo || '').trim();
-  const nameSizeStyle = nombre.length > 25 ? styles.mapCardTitleSmall : styles.mapCardTitle;
-
-  if (isInactiveCard) {
-    return (
-      <View style={[styles.mapCard, styles.mapCardNoActivo, shadows.card]}>
-        <View style={styles.mapCardTopImageWrap}>
-          <Image source={{ uri: inactivePortada }} style={styles.mapCardTopImage} resizeMode="cover" />
-        </View>
-
-        <View style={styles.mapCardContentWrapNoActivo}>
-          <View style={[styles.mapCardLogoWrap, styles.mapCardLogoShadow, styles.mapCardLogoWrapNoActivo]}>
-            <Image source={{ uri: inactiveLogo }} style={styles.mapCardLogo} resizeMode="contain" />
-          </View>
-
-          <View style={styles.mapCardNameBlock}>
-            <Text numberOfLines={2} style={nameSizeStyle}>
-              {nombre}
-            </Text>
-          </View>
-
-          {phoneHref ? (
-            <CalloutSubview
-              onPress={() => {
-                if (!phoneHref) return;
-                onPhonePress();
-                void Linking.openURL(phoneHref);
-              }}
-            >
-              <View style={styles.mapCardNoActivoPhoneRow}>
-                <FontAwesome name="phone" size={16} color="#6b7280" />
-                <Text style={styles.mapCardNoActivoPhoneText}>{phone || tCerca('cerca.llamar', lang)}</Text>
-              </View>
-            </CalloutSubview>
-          ) : (
-            <View style={styles.mapCardNoActivoPhonePlaceholder} />
-          )}
-
-          <View style={styles.mapCardMetaRow}>
-            <FontAwesome name="map-pin" size={14} color="#9ca3af" />
-            <Text numberOfLines={1} style={styles.mapCardNoActivoMetaText}>
-              {item.pueblo || item.municipio || tCerca('cerca.puertoRico', lang)}
-            </Text>
-          </View>
-
-          {tiempo ? (
-            <>
-              <View style={styles.mapCardMetaRow}>
-                <FontAwesome name="car" size={14} color="#9ca3af" />
-                <Text numberOfLines={1} style={styles.mapCardNoActivoMetaText}>
-                  {tiempo}
-                </Text>
-              </View>
-              <CalloutSubview onPress={onNavigatePress}>
-                <View style={styles.mapCardGpsButton}>
-                  <Ionicons name="navigate" size={13} color="#3ea6c4" />
-                  <Text style={styles.mapCardGpsButtonText}>{tCerca('cerca.abrirGps', lang)}</Text>
-                </View>
-              </CalloutSubview>
-            </>
-          ) : null}
-        </View>
-      </View>
-    );
-  }
-
-  return (
-    <View style={[styles.mapCard, shadows.card]}>
-      <View style={styles.mapCardTopImageWrap}>
-        <Image source={{ uri: portada }} style={styles.mapCardTopImage} resizeMode="cover" />
-      </View>
-
-      {isFavorite ? (
-        <View style={styles.mapFavoriteBadge}>
-          <View style={styles.mapFavoriteBadgeInner}>
-            <Ionicons name="heart" size={10} color="#dc2626" />
-          </View>
-        </View>
-      ) : null}
-
-      <View style={styles.mapCardContentWrap}>
-        <View style={[styles.mapCardLogoWrap, styles.mapCardLogoShadow]}>
-          <Image source={{ uri: logo }} style={styles.mapCardLogo} resizeMode="contain" />
-        </View>
-
-        <View style={styles.mapCardNameBlockActive}>
-          <View style={[styles.mapCardNameInner, showBranch ? styles.mapCardNameInnerWithBranch : null]}>
-            <Text numberOfLines={2} style={[nameSizeStyle, showBranch ? styles.mapCardTitleWithBranch : styles.mapCardTitleWithoutBranch]}>
-              {nombre}
-            </Text>
-          </View>
-          {showBranch ? (
-            <Text numberOfLines={1} style={styles.mapCardBranchText}>
-              {branchName}
-            </Text>
-          ) : null}
-        </View>
-
-        {phoneHref ? (
-          <CalloutSubview
-            onPress={() => {
-              if (!phoneHref) return;
-              onPhonePress();
-              void Linking.openURL(phoneHref);
-            }}
-          >
-            <View style={styles.mapCardPhonePill}>
-              <FontAwesome name="phone" size={16} color="#fff" />
-              <Text style={styles.mapCardPhoneText}>{phone || tCerca('cerca.llamar', lang)}</Text>
-            </View>
-          </CalloutSubview>
-        ) : (
-          <View style={styles.mapCardPhonePlaceholder} />
-        )}
-
-        <View style={styles.mapCardStatusRow}>
-          <FontAwesome name="clock-o" size={16} color={isOpen ? '#16a34a' : '#dc2626'} />
-          <Text style={[styles.mapCardStatusText, isOpen ? styles.mapCardStatusOpen : styles.mapCardStatusClosed]}>
-            {isOpen ? tCerca('cerca.abiertoAhora', lang) : tCerca('cerca.cerradoAhora', lang)}
-          </Text>
-        </View>
-
-        <View style={styles.mapCardMetaRow}>
-          <FontAwesome name="map-pin" size={14} color="#3ea6c4" />
-          <Text numberOfLines={1} style={styles.mapCardMetaText}>
-            {item.pueblo || item.municipio || tCerca('cerca.puertoRico', lang)}
-          </Text>
-        </View>
-
-        {tiempo ? (
-          <>
-            <View style={styles.mapCardMetaRow}>
-              <FontAwesome name="car" size={14} color="#9ca3af" />
-              <Text numberOfLines={1} style={styles.mapCardMetaSoftText}>
-                {tiempo}
-              </Text>
-            </View>
-            <CalloutSubview onPress={onNavigatePress}>
-              <View style={styles.mapCardGpsButton}>
-                <Ionicons name="navigate" size={13} color="#3ea6c4" />
-                <Text style={styles.mapCardGpsButtonText}>{tCerca('cerca.abrirGps', lang)}</Text>
-              </View>
-            </CalloutSubview>
-          </>
-        ) : null}
-      </View>
+    <View pointerEvents="none" style={styles.loader}>
+      <Animated.Image source={{ uri: LOADER_IMG }} style={[styles.loaderImg, { transform: [{ rotate }] }]} />
     </View>
   );
 }
 
 export default function CercaDeMiScreen() {
-  const { lang } = useI18n();
   const router = useRouter();
+  const { lang } = useI18n();
+  const [guardada] = useState(() => vistaGuardada);
+
   const mapRef = useRef<MapView | null>(null);
-  const mapZoomRef = useRef(MEDIUM_SPEED_TRACK_ZOOM);
-  const lastPhonePressAtRef = useRef(0);
-  const requestSeqRef = useRef(0);
-  const firstTrackedFixRef = useRef(false);
-  const lastTrackedCoordsRef = useRef<UserLocation | null>(null);
-  const userHeadingRef = useRef<number | null>(null);
-  const [location, setLocation] = useState<UserLocation | null>(null);
-  const [userMarkerImage, setUserMarkerImage] = useState(FALLBACK_USER_IMG);
-  const [userHeading, setUserHeading] = useState<number | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [searchText, setSearchText] = useState('');
-  const [categories, setCategories] = useState<CercaCategoriaOption[]>([]);
-  const [selectedCategory, setSelectedCategory] = useState('');
-  const [showFilters, setShowFilters] = useState(false);
-  const [openNowOnly, setOpenNowOnly] = useState(false);
-  const [activeOnly, setActiveOnly] = useState(false);
-  const [favoritesOnly, setFavoritesOnly] = useState(false);
-  const [radiusMiles, setRadiusMiles] = useState(5);
-  const [radiusApplied, setRadiusApplied] = useState(5);
-  const [rawComercios, setRawComercios] = useState<CercaComercioItem[]>([]);
-  const [favoriteIds, setFavoriteIds] = useState<Set<number>>(new Set());
-  const [sessionUserId, setSessionUserId] = useState<string | null>(null);
-  const [followingUser, setFollowingUser] = useState(true);
-  const liveCoordsRef = useRef<UserLocation | null>(null);
-  const lastReloadRef = useRef<{ coords: UserLocation; at: number } | null>(null);
+  const sizeRef = useRef<Size>({ width: Dimensions.get('window').width, height: Dimensions.get('window').height * 0.7 });
+  const [regionInicial] = useState<Region>(() =>
+    guardada
+      ? regionConZoom(guardada.center, guardada.zoom, sizeRef.current)
+      : regionConZoom(VISTA_INICIAL, 15, sizeRef.current)
+  );
+  const [region, setRegion] = useState<Region>(regionInicial);
+  const regionRef = useRef<Region>(regionInicial);
+  const [size, setSize] = useState<Size>(sizeRef.current);
 
-  useEffect(() => {
-    const timeoutId = setTimeout(() => setRadiusApplied(radiusMiles), 180);
-    return () => clearTimeout(timeoutId);
-  }, [radiusMiles]);
+  // Filtros
+  const [placeType, setPlaceType] = useState<PlaceType>(guardada?.placeType ?? 'all');
+  const [categoria, setCategoria] = useState(guardada?.category ?? '');
+  const [busqueda, setBusqueda] = useState(guardada?.search ?? '');
+  const [abierto, setAbierto] = useState(guardada?.open ?? false);
+  const [favoritos, setFavoritos] = useState(guardada?.favorites ?? false);
+  const [radioKm, setRadioKm] = useState(guardada?.radioKm ?? 8);
+  const [filtrosAbiertos, setFiltrosAbiertos] = useState(false);
+  const [categorias, setCategorias] = useState<CercaCategoriaOption[]>([]);
+  const catRef = useRef(categoria);
+  const abiertoRef = useRef(abierto);
+  const radioRef = useRef(radioKm);
 
-  const refreshFavoritos = useCallback(async () => {
-    const result = await fetchFavoritosRemotosOrLocal();
-    setSessionUserId(result.userId);
-    setFavoriteIds(result.ids);
+  // Datos
+  const [comercios, setComercios] = useState<CercaComercio[]>([]);
+  const [playas, setPlayas] = useState<CercaPlaya[]>([]);
+  const [playasError, setPlayasError] = useState(false);
+  const [errorCarga, setErrorCarga] = useState(false);
+  const [listo, setListo] = useState(false);
+  const [favIds, setFavIds] = useState<Set<number>>(new Set());
+  const [lugares, setLugares] = useState<CercaLugar[]>([]);
+
+  // Persona
+  const [usuario, setUsuario] = useState<LatLng | null>(null);
+  const origenRef = useRef<LatLng | null>(guardada ? guardada.center : null);
+  const [rumbo, setRumbo] = useState<number | null>(null);
+  const [avatar, setAvatar] = useState(FALLBACK_USER_IMG);
+
+  // Pantalla
+  const [estado, setEstado] = useState('Buscando tu ubicación…');
+  const [seleccionado, setSeleccionado] = useState<CercaLugar | null>(null);
+  const [enLista, setEnLista] = useState(false);
+  const [cargando, setCargando] = useState(false);
+  const [controlesAlto, setControlesAlto] = useState(130);
+
+  // Aviso de ubicación
+  const [geoVisible, setGeoVisible] = useState(false);
+  const [geoAviso, setGeoAviso] = useState<GeoAviso>(null);
+  const [municipios, setMunicipios] = useState<MunicipioFallback[]>([]);
+  const [municipio, setMunicipio] = useState('');
+
+  const searchCenterRef = useRef<LatLng | null>(guardada ? guardada.center : null);
+  const loadedViewportRef = useRef<{ center: LatLng; zoom: number } | null>(null);
+  const nearbyReqRef = useRef(0);
+  const manualRef = useRef(Boolean(guardada));
+  const siguiendoRef = useRef(!guardada);
+  const firstFixRef = useRef(Boolean(guardada));
+  const comerciosCargadosRef = useRef(Boolean(guardada));
+  const ajusteHechoRef = useRef(new Set<string>());
+  const viewportTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const watchRef = useRef<Location.LocationSubscription | null>(null);
+  const geoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const municipiosListosRef = useRef(false);
+  const montadoRef = useRef(true);
+
+  const zoomActual = useCallback(() => zoomDeRegion(regionRef.current, sizeRef.current), []);
+  const moverA = useCallback((centro: LatLng, zoom: number) => {
+    mapRef.current?.animateToRegion(regionConZoom(centro, zoom, sizeRef.current), 350);
   }, []);
 
-  const loadCategorias = useCallback(async () => {
-    try {
-      const result = await fetchCercaCategorias(lang);
-      setCategories(result);
-    } catch (loadError) {
-      console.warn('[mobile-public] No se pudieron cargar categorías en CercaDeMi:', loadError);
-      setCategories([]);
-    }
-  }, [lang]);
+  const cerrarLugar = useCallback(() => setSeleccionado(null), []);
 
-  const loadCercanos = useCallback(
-    async (forcedLocation?: UserLocation | null) => {
-      const currentSeq = ++requestSeqRef.current;
-      setLoading(true);
-      setError('');
-
-      try {
-        let userCoords = forcedLocation ?? liveCoordsRef.current;
-        if (!userCoords) {
-          userCoords = await requestUserLocation();
-        }
-
-        if (!userCoords) {
-          if (requestSeqRef.current !== currentSeq) return;
-          setError(tCerca('cerca.sinUbicacion', lang));
-          setRawComercios([]);
-          return;
-        }
-
-        const safeCategoryId = Number(selectedCategory);
-        const categoriaId = Number.isFinite(safeCategoryId) && safeCategoryId > 0 ? safeCategoryId : null;
-        const radioKm = Math.max(1, radiusApplied) * 1.60934;
-
-        const data = await fetchCercanosParaCoordenadas({
-          latitud: userCoords.latitude,
-          longitud: userCoords.longitude,
-          radioKm,
-          categoriaId,
-          abiertoAhora: openNowOnly ? true : null,
-          incluirInactivos: false,
-          limit: 500,
+  // ---------- Carga de comercios (loadNearby) ----------
+  const loadNearby = useCallback(
+    async ({ background = false }: { background?: boolean } = {}) => {
+      const origen = origenRef.current;
+      if (!origen) return;
+      if (!background) cerrarLugar();
+      const req = ++nearbyReqRef.current;
+      const zoomPedido = zoomActual();
+      const centro = searchCenterRef.current || origen;
+      if (viewportTimerRef.current) clearTimeout(viewportTimerRef.current);
+      if (!background) {
+        setEstado('Buscando comercios…');
+        setCargando(true);
+      }
+      let km = Math.max(1, Number(radioRef.current) || 8);
+      const cat = (catRef.current || '').trim();
+      const buscar = (k: number) =>
+        fetchComerciosCercanos({
+          latitud: centro.latitude,
+          longitud: centro.longitude,
+          radioKm: k,
+          categoria: cat ? Number(cat) || null : null,
+          abiertoAhora: abiertoRef.current ? true : null,
         });
-
-        if (requestSeqRef.current !== currentSeq) return;
-        setLocation(userCoords);
-        liveCoordsRef.current = userCoords;
-        setRawComercios(enrichComercios((Array.isArray(data) ? data : []) as CercaComercioItem[]));
-        lastReloadRef.current = { coords: userCoords, at: Date.now() };
-      } catch (loadError) {
-        if (requestSeqRef.current !== currentSeq) return;
-        console.error('[mobile-public] Error cargando cercanos:', loadError);
-        setError(tCerca('cerca.error', lang));
-        setRawComercios([]);
-      } finally {
-        if (requestSeqRef.current === currentSeq) {
-          setLoading(false);
+      try {
+        let lista = await buscar(km);
+        // Si no hay nada, se amplía el radio solo (hasta 80 km) para enseñar lo más cercano.
+        while (!lista.length && km < 80 && req === nearbyReqRef.current) {
+          km = Math.min(80, km * 2);
+          lista = await buscar(km);
         }
+        const ids = await fetchFavoritosUsuarioIds();
+        if (req !== nearbyReqRef.current || !montadoRef.current) return;
+        setFavIds(ids);
+        loadedViewportRef.current = { center: centro, zoom: zoomPedido };
+        setErrorCarga(false);
+        setComercios(lista.map((c) => ({ ...c, favorito: ids.has(c.id) })));
+        setListo(true);
+      } catch (err) {
+        if (req !== nearbyReqRef.current || !montadoRef.current) return;
+        console.error('[cercademi] Error al cargar comercios cercanos:', err);
+        setComercios([]);
+        setErrorCarga(true);
+        setListo(true);
+      } finally {
+        if (req === nearbyReqRef.current && montadoRef.current) setCargando(false);
       }
     },
-    [lang, openNowOnly, radiusApplied, selectedCategory]
+    [cerrarLugar, zoomActual]
+  );
+
+  // ---------- Filtros + qué se ve (aplicarFiltros / renderPlaces) ----------
+  const mostrarLoMasCercano = useCallback(
+    (r: Region): boolean => {
+      const clave = `${placeType}:${categoria || ''}`;
+      if (ajusteHechoRef.current.has(clave)) return false;
+      const candidatos = [...(placeType === 'commerce' ? [] : playas), ...(placeType === 'beach' ? [] : comercios)]
+        .map((p) => ({ p, km: calcularDistanciaHaversineKm(r.latitude, r.longitude, p.latitud, p.longitud) as number }))
+        .filter((x) => Number.isFinite(x.km))
+        .sort((a, b) => a.km - b.km)
+        .slice(0, 3);
+      if (!candidatos.length) return false;
+      ajusteHechoRef.current.add(clave);
+      manualRef.current = true;
+      siguiendoRef.current = false;
+      mapRef.current?.fitToCoordinates(
+        [
+          { latitude: r.latitude, longitude: r.longitude },
+          ...candidatos.map((x) => ({ latitude: x.p.latitud, longitude: x.p.longitud })),
+        ],
+        { edgePadding: { top: 50 + controlesAlto, right: 50, bottom: 50 + 200, left: 50 }, animated: true }
+      );
+      setEstado(placeType === 'beach' ? 'Te enseñamos las playas más cercanas' : 'Te enseñamos lo más cercano');
+      return true;
+    },
+    [categoria, comercios, controlesAlto, placeType, playas]
   );
 
   useEffect(() => {
-    void loadCategorias();
-  }, [loadCategorias]);
+    if (!listo) return;
+    const term = normalizar(busqueda);
+    if (errorCarga) {
+      setLugares(placeType === 'commerce' ? [] : lugaresPlayasVisibles());
+      setEstado('No pudimos cargar los comercios. Mueve el mapa para volver a intentar.');
+      return;
+    }
+    let res = comercios.filter((c) => contiene(region, c.latitud, c.longitud));
+    if (term) res = res.filter((c) => normalizar(c.nombre).includes(term) || normalizar(c.descripcion).includes(term));
+    if (abierto) res = res.filter((c) => c.abierto === true);
+    if (favoritos && favIds.size > 0) res = res.filter((c) => favIds.has(c.id));
 
+    const visiblesPlayas = placeType === 'commerce' ? [] : lugaresPlayasVisibles();
+    const visiblesComercios = placeType === 'beach' ? [] : res;
+    const todos: CercaLugar[] = [...visiblesComercios, ...visiblesPlayas];
+    const hayFiltros = Boolean(term) || (placeType !== 'beach' && Boolean(categoria || abierto || favoritos));
+    // (Solo cuando ya se sabe dónde está la persona o el municipio elegido.)
+    if (!todos.length && !hayFiltros && origenRef.current && mostrarLoMasCercano(region)) return;
+
+    setLugares(todos);
+    const partes: string[] = [];
+    if (placeType !== 'beach') partes.push(`${visiblesComercios.length} comercios`);
+    if (placeType !== 'commerce') partes.push(playasError ? 'Playas no disponibles' : `${visiblesPlayas.length} playas`);
+    setEstado(
+      visiblesComercios.length || visiblesPlayas.length || playasError
+        ? `${partes.join(' · ')} en esta zona`
+        : hayFiltros
+          ? 'No encontramos coincidencias con estos filtros'
+          : 'No hay lugares en esta zona todavía. Aleja el mapa para ver más.'
+    );
+
+    function lugaresPlayasVisibles() {
+      return playas.filter(
+        (p) => contiene(region, p.latitud, p.longitud) && (!term || normalizar(`${p.nombre} ${p.municipio}`).includes(term))
+      );
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [listo, errorCarga, region, comercios, playas, playasError, busqueda, abierto, favoritos, favIds, placeType, categoria]);
+
+  // Si el lugar tocado ya no está entre los que se ven, se cierra su hoja (como renderMarkers).
   useEffect(() => {
-    void refreshFavoritos();
-  }, [refreshFavoritos]);
+    if (seleccionado && !lugares.some((l) => l.key === seleccionado.key)) setSeleccionado(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lugares]);
 
-  useEffect(() => {
-    let active = true;
+  // Distancia desde la persona (o el centro del mapa si no hay ubicación)
+  const conKm = useMemo<LugarConKm[]>(() => {
+    const o = origenRef.current ?? { latitude: region.latitude, longitude: region.longitude };
+    return lugares
+      .map((p) => {
+        const km = calcularDistanciaHaversineKm(o.latitude, o.longitude, p.latitud, p.longitud) as number;
+        return { p, km: Number.isFinite(km) ? km : null };
+      })
+      .sort((a, b) => (a.km ?? 1e9) - (b.km ?? 1e9));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lugares, usuario, region.latitude, region.longitude]);
 
-    const loadUserAvatar = async () => {
-      if (!sessionUserId) {
-        setUserMarkerImage(FALLBACK_USER_IMG);
+  const grupos = useMemo(
+    () => agrupar(lugares, region, size, 55, seleccionado?.key ?? null),
+    [lugares, region, size, seleccionado?.key]
+  );
+
+  const tituloHoja = useMemo(() => {
+    if (!listo) return 'Buscando lugares…';
+    const n = lugares.length;
+    const que = placeType === 'beach' ? (n === 1 ? 'playa' : 'playas') : n === 1 ? 'lugar' : 'lugares';
+    return n ? `${n} ${que} en esta zona` : 'Nada en esta zona todavía';
+  }, [listo, lugares.length, placeType]);
+
+  // ---------- Búsqueda al mover el mapa (scheduleViewportSearch) ----------
+  const programarBusquedaVista = useCallback(() => {
+    if (viewportTimerRef.current) clearTimeout(viewportTimerRef.current);
+    if (!manualRef.current) return;
+    viewportTimerRef.current = setTimeout(() => {
+      const r = regionRef.current;
+      const centro = { latitude: r.latitude, longitude: r.longitude };
+      const umbral = Math.max(300, Math.min(1200, diagonalMetros(r) * 0.2));
+      const lv = loadedViewportRef.current;
+      if (lv && distanciaMetros(centro, lv.center) < umbral && zoomActual() >= lv.zoom) return;
+      searchCenterRef.current = centro;
+      void loadNearby({ background: true });
+    }, 750);
+  }, [loadNearby, zoomActual]);
+
+  // ---------- Aviso de ubicación (geoFallback) ----------
+  const cargarMunicipios = useCallback(async () => {
+    if (municipiosListosRef.current) return;
+    try {
+      const lista = await fetchMunicipiosFallback();
+      if (!montadoRef.current) return;
+      setMunicipios(lista);
+      municipiosListosRef.current = true;
+    } catch (err) {
+      console.error('[cercademi] municipios', err);
+      setGeoAviso({ texto: tCerca('cerca.geoFallbackMunicipiosError'), tono: 'error' });
+    }
+  }, []);
+
+  const mostrarGeoFallback = useCallback(
+    (codigo: 1 | 2 | 3 | null) => {
+      setGeoVisible(true);
+      setGeoAviso({ texto: textoErrorGeo(codigo), tono: 'error' });
+      void cargarMunicipios();
+    },
+    [cargarMunicipios]
+  );
+
+  const pararUbicacion = useCallback(() => {
+    watchRef.current?.remove();
+    watchRef.current = null;
+    if (geoTimerRef.current) clearTimeout(geoTimerRef.current);
+  }, []);
+
+  // ---------- Ubicación de la persona (locateUser) ----------
+  const localizar = useCallback(async () => {
+    if (watchRef.current) {
+      manualRef.current = false;
+      siguiendoRef.current = true;
+      if (origenRef.current) moverA(origenRef.current, Math.max(15, zoomActual() || 13));
+      return;
+    }
+    setCargando(true);
+    void fetchImagenUsuario().then((src) => montadoRef.current && setAvatar(src));
+    if (!firstFixRef.current) {
+      siguiendoRef.current = true;
+      manualRef.current = false;
+    }
+
+    try {
+      let permiso = await Location.getForegroundPermissionsAsync();
+      if (permiso.status !== 'granted') permiso = await Location.requestForegroundPermissionsAsync();
+      if (!montadoRef.current) return;
+      if (permiso.status !== 'granted') {
+        setCargando(false);
+        mostrarGeoFallback(1);
         return;
       }
-      try {
-        const { data, error } = await supabase
-          .from('usuarios')
-          .select('imagen')
-          .eq('id', sessionUserId)
-          .maybeSingle();
-        if (error) throw error;
-        if (!active) return;
-        const avatar = toUserAvatarUrl((data as { imagen?: string | null } | null)?.imagen);
-        setUserMarkerImage(avatar || FALLBACK_USER_IMG);
-      } catch (avatarError) {
-        if (!active) return;
-        console.warn('[mobile-public] No se pudo cargar avatar de usuario para CercaDeMi:', avatarError);
-        setUserMarkerImage(FALLBACK_USER_IMG);
-      }
-    };
+      let tuvoPosicion = false;
+      if (geoTimerRef.current) clearTimeout(geoTimerRef.current);
+      geoTimerRef.current = setTimeout(() => {
+        if (tuvoPosicion || !montadoRef.current) return;
+        setCargando(false);
+        mostrarGeoFallback(3);
+      }, 10000);
 
-    void loadUserAvatar();
-
-    return () => {
-      active = false;
-    };
-  }, [sessionUserId]);
-
-  useFocusEffect(
-    useCallback(() => {
-      void refreshFavoritos();
-    }, [refreshFavoritos])
-  );
-
-  useEffect(() => {
-    void loadCercanos();
-  }, [loadCercanos]);
-
-  useEffect(() => {
-    let active = true;
-    let subscription: Location.LocationSubscription | null = null;
-
-    const shouldReload = (nextCoords: UserLocation) => {
-      const last = lastReloadRef.current;
-      if (!last) return true;
-
-      const elapsed = Date.now() - last.at;
-      const distance = calculateDistanceMeters(last.coords, nextCoords);
-      return distance >= 120 || elapsed >= 60_000;
-    };
-
-    const startWatch = async () => {
-      const current = await Location.getForegroundPermissionsAsync();
-      let status = current.status;
-
-      if (status !== 'granted') {
-        const requested = await Location.requestForegroundPermissionsAsync();
-        status = requested.status;
-      }
-
-      if (status !== 'granted') return;
-      if (!active) return;
-
-      subscription = await Location.watchPositionAsync(
-        {
-          accuracy: Location.Accuracy.BestForNavigation,
-          timeInterval: 2000,
-          distanceInterval: 3,
-        },
+      watchRef.current = await Location.watchPositionAsync(
+        { accuracy: Location.Accuracy.High, timeInterval: 2000, distanceInterval: 3 },
         (pos) => {
-          if (!active) return;
-
-          const nextCoords = {
-            latitude: pos.coords.latitude,
-            longitude: pos.coords.longitude,
-          };
-          const previousTracked = lastTrackedCoordsRef.current;
-          const movedMeters = previousTracked ? calculateDistanceMeters(previousTracked, nextCoords) : Infinity;
-          lastTrackedCoordsRef.current = nextCoords;
-          const headingNow = normalizeHeading(toFiniteNumber(pos.coords.heading));
-          if (headingNow != null) {
-            const previousHeading = userHeadingRef.current;
-            if (previousHeading == null || headingDelta(previousHeading, headingNow) >= 4) {
-              userHeadingRef.current = headingNow;
-              setUserHeading(headingNow);
-            }
+          if (!montadoRef.current) return;
+          const lat = pos.coords.latitude;
+          const lon = pos.coords.longitude;
+          if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
+          tuvoPosicion = true;
+          if (geoTimerRef.current) clearTimeout(geoTimerRef.current);
+          setGeoVisible(false);
+          setGeoAviso(null);
+          const aqui = { latitude: lat, longitude: lon };
+          origenRef.current = aqui;
+          setUsuario(aqui);
+          const heading = pos.coords.heading;
+          if (typeof heading === 'number' && Number.isFinite(heading) && heading >= 0 && (pos.coords.speed ?? 0) > 0) {
+            setRumbo(heading);
           }
-          const speedMps = toFiniteNumber(pos.coords.speed);
-          const mph = Number.isFinite(speedMps) ? Number(speedMps) * 2.23694 : 0;
-          const speedTargetZoom = targetZoomBySpeedMph(mph);
-
-          liveCoordsRef.current = nextCoords;
-          setLocation(nextCoords);
-
-          if (followingUser) {
-            const headingToApply = headingNow ?? userHeadingRef.current ?? 0;
-            if (!firstTrackedFixRef.current) {
-              firstTrackedFixRef.current = true;
-              mapZoomRef.current = HIGH_SPEED_TRACK_ZOOM;
-            }
-
-            const zoomToApply =
-              movedMeters >= 3
-                ? Math.max(mapZoomRef.current, speedTargetZoom)
-                : mapZoomRef.current;
-            mapZoomRef.current = zoomToApply;
-
-            mapRef.current?.animateCamera(
-              {
-                center: {
-                  latitude: nextCoords.latitude,
-                  longitude: nextCoords.longitude,
-                },
-                heading: headingToApply,
-                pitch: 0,
-                zoom: zoomToApply,
-              },
-              { duration: movedMeters >= 3 ? 240 : 220 }
-            );
+          if (!firstFixRef.current) {
+            // Primera ubicación: vista amplia (zoom 13) para ver varias cuadras
+            firstFixRef.current = true;
+            moverA(aqui, 13);
+          } else if (siguiendoRef.current && !manualRef.current) {
+            moverA(aqui, zoomActual());
           }
-
-          if (shouldReload(nextCoords)) {
-            void loadCercanos(nextCoords);
+          if (!comerciosCargadosRef.current) {
+            comerciosCargadosRef.current = true;
+            void loadNearby();
+          } else {
+            setCargando(false);
           }
         }
       );
-    };
-
-    void startWatch();
-
-    return () => {
-      active = false;
-      subscription?.remove();
-    };
-  }, [followingUser, loadCercanos]);
-
-  const displayComercios = useMemo(() => {
-    const search = normalizeText(searchText);
-    return rawComercios.filter((item) => {
-      const bySearch =
-        !search ||
-        normalizeText(item.nombre).includes(search) ||
-        normalizeText(item.descripcion).includes(search) ||
-        normalizeText(item.municipio).includes(search);
-
-      const isFavorite = favoriteIds.has(Number(item.id));
-      const byFavorites = !favoritesOnly || isFavorite;
-      const byActive = !activeOnly || item.activo === true;
-
-      return bySearch && byFavorites && byActive;
-    });
-  }, [activeOnly, favoriteIds, favoritesOnly, rawComercios, searchText]);
-
-  const markerItems = useMemo(
-    () =>
-      displayComercios.filter((item) => Number.isFinite(toFiniteNumber(item.latitud)) && Number.isFinite(toFiniteNumber(item.longitud))),
-    [displayComercios]
-  );
-
-  const handleToggleFavorites = useCallback(
-    (next: boolean) => {
-      if (!next) {
-        setFavoritesOnly(false);
-        return;
+    } catch (err) {
+      console.warn('[cercademi] ubicación', err);
+      if (!montadoRef.current) return;
+      setCargando(false);
+      let servicios = true;
+      try {
+        servicios = await Location.hasServicesEnabledAsync();
+      } catch {
+        servicios = true;
       }
+      mostrarGeoFallback(servicios ? null : 2);
+    }
+  }, [loadNearby, mostrarGeoFallback, moverA, zoomActual]);
 
-      if (!sessionUserId) {
-        Alert.alert(tCerca('cerca.favoritosLoginTitulo', lang), tCerca('cerca.favoritosLoginBody', lang), [
-          { text: tCerca('cerca.cancelar', lang), style: 'cancel' },
-          {
-              text: tCerca('cerca.ir', lang),
-              onPress: () => {
-                router.push('/login?redirect=/cercademi');
-              },
-            },
-          ]);
-        setFavoritesOnly(false);
-        return;
-      }
-
-      if (favoriteIds.size === 0) {
-        Alert.alert(tCerca('cerca.favoritos', lang), tCerca('cerca.favoritosVacios', lang));
-        setFavoritesOnly(false);
-        return;
-      }
-
-      setFavoritesOnly(true);
-    },
-    [favoriteIds.size, lang, router, sessionUserId]
-  );
-
-  const handleRecenter = useCallback(async () => {
-    setFollowingUser(true);
-    const userCoords = await requestUserLocation();
-    if (!userCoords) {
-      Alert.alert(tCerca('cerca.centrarme', lang), tCerca('cerca.sinUbicacion', lang));
+  const aplicarMunicipio = useCallback(async () => {
+    const nombre = municipio.trim();
+    if (!nombre) {
+      setGeoAviso({ texto: tCerca('cerca.geoFallbackSelectMunicipioRequired'), tono: 'error' });
       return;
     }
+    const m = municipios.find((x) => x.nombre.trim().toLowerCase() === nombre.toLowerCase());
+    if (!m || !Number.isFinite(m.latitud) || !Number.isFinite(m.longitud)) {
+      setGeoAviso({ texto: tCerca('cerca.geoFallbackMunicipioNoCoords'), tono: 'error' });
+      return;
+    }
+    pararUbicacion();
+    siguiendoRef.current = false;
+    manualRef.current = true;
+    firstFixRef.current = false;
+    comerciosCargadosRef.current = false;
+    setUsuario(null);
+    const centro = { latitude: m.latitud, longitude: m.longitud };
+    origenRef.current = centro;
+    searchCenterRef.current = centro;
+    moverA(centro, 12);
+    await loadNearby();
+    if (montadoRef.current) setGeoAviso({ texto: tCerca('cerca.geoFallbackLoadedMunicipio', { municipio: m.nombre }), tono: 'success' });
+  }, [loadNearby, moverA, municipio, municipios, pararUbicacion]);
 
-    setLocation(userCoords);
-    liveCoordsRef.current = userCoords;
-    firstTrackedFixRef.current = true;
-    lastTrackedCoordsRef.current = userCoords;
-    const recenterZoom = Math.max(15, mapZoomRef.current);
-    mapZoomRef.current = recenterZoom;
-    mapRef.current?.animateCamera(
-      {
-        center: {
-          latitude: userCoords.latitude,
-          longitude: userCoords.longitude,
-        },
-        heading: userHeadingRef.current ?? 0,
-        pitch: 0,
-        zoom: recenterZoom,
-      },
-      { duration: 280 }
-    );
-    await loadCercanos(userCoords);
-  }, [lang, loadCercanos]);
+  const reintentarGeo = useCallback(() => {
+    pararUbicacion();
+    setGeoAviso({ texto: tCerca('cerca.geoFallbackRetrying'), tono: 'info' });
+    void localizar();
+  }, [localizar, pararUbicacion]);
 
-  const openNavigationOptions = useCallback(
-    (item: CercaComercioItem) => {
-      const lat = toFiniteNumber(item.latitud);
-      const lon = toFiniteNumber(item.longitud);
-      if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
+  // ---------- Inicio ----------
+  useEffect(() => {
+    montadoRef.current = true;
+    fetchPlayasMapa()
+      .then((lista) => montadoRef.current && setPlayas(lista))
+      .catch((err) => {
+        console.warn('[cercademi] No se pudieron cargar las playas', err);
+        if (montadoRef.current) setPlayasError(true);
+      })
+      .finally(() => montadoRef.current && setListo(true));
+    void cargarMunicipios();
+    if (guardada) void loadNearby();
+    void localizar();
+    return () => {
+      montadoRef.current = false;
+      pararUbicacion();
+      if (viewportTimerRef.current) clearTimeout(viewportTimerRef.current);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-      const destination = `${lat},${lon}`;
-      const googleNative =
-        Platform.OS === 'ios'
-          ? `comgooglemaps://?daddr=${destination}&directionsmode=driving`
-          : `google.navigation:q=${destination}&mode=d`;
-      const googleFallback = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destination)}&travelmode=driving`;
-      const wazeNative = `waze://?ll=${lat},${lon}&navigate=yes`;
-      const wazeFallback = `https://waze.com/ul?ll=${lat},${lon}&navigate=yes`;
+  useEffect(() => {
+    let activo = true;
+    fetchCercaCategorias(lang)
+      .then((lista) => activo && setCategorias(lista))
+      .catch((err) => console.error('[cercademi] categorías', err));
+    return () => {
+      activo = false;
+    };
+  }, [lang]);
 
-      const openWithFallback = async (nativeUrl: string, fallbackUrl: string) => {
-        try {
-          const canOpenNative = await Linking.canOpenURL(nativeUrl);
-          if (canOpenNative) {
-            await Linking.openURL(nativeUrl);
-            return;
-          }
-          await Linking.openURL(fallbackUrl);
-        } catch (openError) {
-          console.warn('[mobile-public] No se pudo abrir navegación:', openError);
-          Alert.alert(tCerca('cerca.rutaErrorTitulo', lang), tCerca('cerca.rutaErrorBody', lang));
-        }
-      };
-
-      Alert.alert(tCerca('cerca.rutaTitulo', lang), tCerca('cerca.rutaBody', lang), [
-        { text: tCerca('cerca.cancelar', lang), style: 'cancel' },
-        {
-          text: tCerca('cerca.rutaGoogle', lang),
-          onPress: () => {
-            void openWithFallback(googleNative, googleFallback);
-          },
-        },
-        {
-          text: tCerca('cerca.rutaWaze', lang),
-          onPress: () => {
-            void openWithFallback(wazeNative, wazeFallback);
-          },
-        },
-      ]);
+  // Se guarda la vista al salir (saveMapView)
+  const vistaRef = useRef<VistaGuardada | null>(null);
+  vistaRef.current = {
+    center: { latitude: region.latitude, longitude: region.longitude },
+    zoom: zoomDeRegion(region, size),
+    placeType,
+    search: busqueda,
+    radioKm,
+    category: categoria,
+    open: abierto,
+    favorites: favoritos,
+  };
+  useEffect(
+    () => () => {
+      if (vistaRef.current) vistaGuardada = vistaRef.current;
     },
-    [lang]
+    []
   );
 
-  const distanceRadiusMeters = radiusApplied * 1609.34;
-  const categoryOptions: SelectOption[] = categories.map((entry) => ({
-    value: String(entry.id),
-    label: entry.label,
-  }));
+  // ---------- Acciones ----------
+  const seleccionar = useCallback((p: CercaLugar) => {
+    siguiendoRef.current = false;
+    manualRef.current = true;
+    setSeleccionado(p);
+  }, []);
+
+  const onTarjetaHoja = useCallback(
+    (p: CercaLugar) => {
+      seleccionar(p);
+      if (!contiene(regionRef.current, p.latitud, p.longitud) || zoomActual() < 15) {
+        moverA({ latitude: p.latitud, longitude: p.longitud }, Math.max(zoomActual(), 15));
+      }
+    },
+    [moverA, seleccionar, zoomActual]
+  );
+
+  const elegirChip = useCallback(
+    (clave: ChipClave) => {
+      const chip = CHIPS[clave];
+      cerrarLugar();
+      setPlaceType(chip.tipo);
+      if (chip.tipo === 'beach') setFiltrosAbiertos(false);
+      const cambia = (catRef.current || '') !== chip.categoria;
+      catRef.current = chip.categoria;
+      setCategoria(chip.categoria);
+      if (cambia) void loadNearby();
+    },
+    [cerrarLugar, loadNearby]
+  );
+
+  const onCategoria = useCallback(
+    (v: string) => {
+      catRef.current = v;
+      setCategoria(v);
+      void loadNearby();
+    },
+    [loadNearby]
+  );
+
+  const onAbierto = useCallback(
+    (v: boolean) => {
+      abiertoRef.current = v;
+      setAbierto(v);
+      void loadNearby();
+    },
+    [loadNearby]
+  );
+
+  const onRadio = useCallback(
+    (v: number) => {
+      const km = Math.round(v);
+      radioRef.current = km;
+      setRadioKm(km);
+      void loadNearby();
+    },
+    [loadNearby]
+  );
+
+  const onFavoritos = useCallback(
+    async (v: boolean) => {
+      if (!v) {
+        setFavoritos(false);
+        return;
+      }
+      const userId = await obtenerIdUsuarioActual();
+      if (!userId) {
+        setFavoritos(false);
+        Alert.alert('', tCerca('auth.favoriteCommerce'), [
+          { text: tCerca('auth.cerrar'), style: 'cancel' },
+          { text: tCerca('auth.login'), onPress: () => router.push('/login?redirect=/cercademi' as never) },
+        ]);
+        return;
+      }
+      const ids = await fetchFavoritosUsuarioIds();
+      if (!ids.size) {
+        setFavoritos(false);
+        Alert.alert(tCerca('popup.favs.titulo'), tCerca('popup.favs.msg'), [{ text: tCerca('common.aceptar') }]);
+        return;
+      }
+      setFavIds(ids);
+      setFavoritos(true);
+    },
+    [router]
+  );
+
+  const centrar = useCallback(() => {
+    searchCenterRef.current = null;
+    if (viewportTimerRef.current) clearTimeout(viewportTimerRef.current);
+    manualRef.current = false;
+    siguiendoRef.current = true;
+    if (origenRef.current) {
+      moverA(origenRef.current, Math.max(15, zoomActual() || 13));
+      void loadNearby();
+    } else {
+      void localizar();
+    }
+  }, [loadNearby, localizar, moverA, zoomActual]);
+
+  const toggleLista = useCallback(() => {
+    setEnLista((v) => !v);
+    cerrarLugar();
+  }, [cerrarLugar]);
+
+  const verPerfil = useCallback(
+    (p: CercaLugar) => {
+      if (p.isBeach) router.push({ pathname: '/playa/[id]', params: { id: String(p.id) } });
+      else router.push({ pathname: '/comercio/[id]', params: { id: String(p.id) } });
+    },
+    [router]
+  );
+
+  const abrirGrupo = useCallback(
+    (items: CercaLugar[]) => {
+      manualRef.current = true;
+      siguiendoRef.current = false;
+      const lats = items.map((i) => i.latitud);
+      const lons = items.map((i) => i.longitud);
+      const mismoPunto = Math.max(...lats) - Math.min(...lats) < 1e-5 && Math.max(...lons) - Math.min(...lons) < 1e-5;
+      if (mismoPunto) {
+        moverA({ latitude: lats[0], longitude: lons[0] }, zoomActual() + 2);
+        return;
+      }
+      mapRef.current?.fitToCoordinates(
+        items.map((i) => ({ latitude: i.latitud, longitude: i.longitud })),
+        { edgePadding: { top: 60 + controlesAlto, right: 60, bottom: 260, left: 60 }, animated: true }
+      );
+    },
+    [controlesAlto, moverA, zoomActual]
+  );
 
   return (
     <PublicAppChrome>
       {({ contentPaddingStyle }) => (
-        <View style={[styles.screen, contentPaddingStyle]}>
-          <MapView
-            ref={mapRef}
-            style={styles.map}
-            initialRegion={DEFAULT_REGION}
-            onRegionChangeComplete={(nextRegion) => {
-              const zoom = zoomFromLatitudeDelta(nextRegion.latitudeDelta);
-              if (Number.isFinite(zoom)) {
-                mapZoomRef.current = Number(zoom);
+        <View style={[styles.pantalla, contentPaddingStyle]}>
+          <View
+            style={styles.area}
+            onLayout={(e) => {
+              const { width, height } = e.nativeEvent.layout;
+              if (width > 0 && height > 0) {
+                sizeRef.current = { width, height };
+                setSize({ width, height });
               }
             }}
-            onPanDrag={() => {
-              if (followingUser) setFollowingUser(false);
-            }}
           >
-            {location ? (
-              <Circle
-                center={{ latitude: location.latitude, longitude: location.longitude }}
-                radius={distanceRadiusMeters}
-                strokeWidth={1.5}
-                strokeColor="rgba(37,99,235,0.35)"
-                fillColor="rgba(37,99,235,0.12)"
-              />
-            ) : null}
-
-            {location ? (
-              <Marker
-                coordinate={{ latitude: location.latitude, longitude: location.longitude }}
-                anchor={{ x: 0.5, y: 1 }}
-                zIndex={2200}
-              >
-                <View style={styles.userMarkerShell}>
-                  <View style={styles.userMarkerGlow} />
-                  {userHeading != null ? (
-                    <View
-                      style={[
-                        styles.userHeadingWrap,
-                        {
-                          transform: [{ rotate: `${userHeading}deg` }],
-                        },
-                      ]}
-                    >
-                      <View style={styles.userHeadingArrow} />
-                    </View>
-                  ) : null}
-                  <View style={styles.userMarkerWrap}>
-                    <Image source={{ uri: userMarkerImage }} style={styles.userMarkerImage} resizeMode="cover" />
-                  </View>
-                </View>
-              </Marker>
-            ) : null}
-
-            {markerItems.map((item) => {
-              const markerColor = resolveComercioMarkerColor(item);
-              return (
-                <Marker
-                  key={String(item.id)}
-                  coordinate={{ latitude: Number(item.latitud), longitude: Number(item.longitud) }}
-                  anchor={{ x: 0.5, y: 1 }}
-                  zIndex={200}
-                >
-                  <View style={styles.comercioMarkerShell}>
-                    <View style={[styles.comercioMarkerWrap, { borderColor: markerColor }]}>
-                      <Image source={{ uri: item.logoUrl || PLACEHOLDER_LOGO }} style={styles.comercioMarkerLogo} resizeMode="cover" />
-                    </View>
-                    <View style={[styles.comercioMarkerTail, { backgroundColor: markerColor }]} />
-                  </View>
-                  <Callout
-                    tooltip
-                    onPress={() => {
-                      const calloutPressAt = Date.now();
-                      // Delay profile navigation slightly so phone presses inside the callout can cancel it.
-                      setTimeout(() => {
-                        if (calloutPressAt - lastPhonePressAtRef.current < 450) return;
-                        router.push({
-                          pathname: '/comercio/[id]',
-                          params: { id: String(item.id) },
-                        });
-                      }, 120);
-                    }}
-                  >
-                    <NearMeComercioCard
-                      item={item}
-                      lang={lang}
-                      isFavorite={favoriteIds.has(Number(item.id))}
-                      onPhonePress={() => {
-                        lastPhonePressAtRef.current = Date.now();
-                      }}
-                      onNavigatePress={() => {
-                        lastPhonePressAtRef.current = Date.now();
-                        openNavigationOptions(item);
-                      }}
-                    />
-                  </Callout>
-                </Marker>
-              );
-            })}
-          </MapView>
-
-          <View style={[styles.topPanel, shadows.card]}>
-            <Text style={styles.title}>{tCerca('cerca.title', lang)}</Text>
-
-            <View style={styles.searchRow}>
-              <FontAwesome name="search" size={14} color="#9ca3af" />
-              <TextInput
-                value={searchText}
-                onChangeText={setSearchText}
-                placeholder={tCerca('cerca.placeholder', lang)}
-                placeholderTextColor="#94a3b8"
-                style={styles.searchInput}
-              />
-            </View>
-
-            <View style={styles.categoryRow}>
-              <FilterSelect
-                value={selectedCategory}
-                placeholder={tCerca('cerca.categoriasTodas', lang)}
-                options={categoryOptions}
-                onChange={setSelectedCategory}
-              />
-              <Pressable style={styles.filterBtn} onPress={() => setShowFilters((curr) => !curr)}>
-                <FontAwesome name="sliders" size={13} color="#111827" />
-                <Text style={styles.filterBtnText}>{tCerca('cerca.filtros', lang)}</Text>
-              </Pressable>
-            </View>
-
-            {showFilters ? (
-              <View style={styles.filterPanel}>
-                <View style={styles.toggleRow}>
-                  <FilterToggle
-                    label={tCerca('cerca.abierto', lang)}
-                    value={openNowOnly}
-                    color="#16a34a"
-                    onToggle={setOpenNowOnly}
-                  />
-                  <FilterToggle
-                    label={tCerca('cerca.activos', lang)}
-                    value={activeOnly}
-                    color="#2563eb"
-                    onToggle={setActiveOnly}
-                  />
-                  <FilterToggle
-                    label={tCerca('cerca.favoritos', lang)}
-                    value={favoritesOnly}
-                    color="#9333ea"
-                    onToggle={handleToggleFavorites}
-                  />
-                </View>
-
-                <Text style={styles.radiusHelp}>{tCerca('cerca.ajusteRadio', lang)}</Text>
-                <View style={styles.radiusRow}>
-                  <Text style={styles.radiusLabel}>{tCerca('cerca.radio', lang)}</Text>
-                  {SliderComponent ? (
-                    <SliderComponent
-                      style={styles.slider}
-                      minimumValue={1}
-                      maximumValue={100}
-                      step={1}
-                      value={radiusMiles}
-                      onValueChange={setRadiusMiles}
-                      minimumTrackTintColor="#3ea6c4"
-                      maximumTrackTintColor="#d1d5db"
-                      thumbTintColor={Platform.OS === 'android' ? '#3ea6c4' : undefined}
-                    />
-                  ) : (
-                    <View style={styles.sliderFallbackWrap}>
-                      <Pressable
-                        style={styles.sliderFallbackBtn}
-                        onPress={() => setRadiusMiles((current) => Math.max(1, Math.round(current) - 1))}
-                      >
-                        <Text style={styles.sliderFallbackBtnText}>-</Text>
-                      </Pressable>
-                      <View style={styles.sliderFallbackRail} />
-                      <Pressable
-                        style={styles.sliderFallbackBtn}
-                        onPress={() => setRadiusMiles((current) => Math.min(100, Math.round(current) + 1))}
-                      >
-                        <Text style={styles.sliderFallbackBtnText}>+</Text>
-                      </Pressable>
-                    </View>
-                  )}
-                  <Text style={styles.radiusValue}>{Math.round(radiusMiles)} mi</Text>
-                </View>
-              </View>
-            ) : null}
-          </View>
-
-          <View style={styles.actionButtons}>
-            <Pressable
-              style={[styles.actionBtn, shadows.card, followingUser ? styles.actionBtnActive : null]}
-              onPress={() => void handleRecenter()}
+            <MapView
+              ref={mapRef}
+              style={StyleSheet.absoluteFill}
+              initialRegion={regionInicial}
+              showsCompass={false}
+              showsMyLocationButton={false}
+              toolbarEnabled={false}
+              moveOnMarkerPress={false}
+              onPanDrag={() => {
+                manualRef.current = true;
+                siguiendoRef.current = false;
+                if (viewportTimerRef.current) clearTimeout(viewportTimerRef.current);
+              }}
+              onRegionChangeComplete={(r, detalles) => {
+                if (detalles?.isGesture) {
+                  manualRef.current = true;
+                  siguiendoRef.current = false;
+                }
+                regionRef.current = r;
+                setRegion(r);
+                programarBusquedaVista();
+              }}
             >
-              <Ionicons name="locate" size={18} color="#1f2937" />
+              {grupos.map((g) => {
+                if (g.tipo === 'grupo') {
+                  return (
+                    <PinGrupo
+                      key={g.key}
+                      cantidad={g.items.length}
+                      latitude={g.latitude}
+                      longitude={g.longitude}
+                      onPress={() => abrirGrupo(g.items)}
+                    />
+                  );
+                }
+                const p = g.item;
+                const sel = seleccionado?.key === p.key;
+                return p.isBeach ? (
+                  <PinPlaya key={p.key} playa={p} seleccionado={sel} onPress={() => seleccionar(p)} />
+                ) : (
+                  <PinComercio key={p.key} comercio={p} seleccionado={sel} onPress={() => seleccionar(p)} />
+                );
+              })}
+              {usuario ? (
+                <PinUsuario latitude={usuario.latitude} longitude={usuario.longitude} imagen={avatar} rumbo={rumbo} />
+              ) : null}
+            </MapView>
+
+            <Pressable onPress={centrar} style={styles.centrar} accessibilityLabel="Centrar mapa en mi ubicación">
+              <FontAwesome6 name="location-arrow" solid size={19} color="#fff" />
             </Pressable>
-            <Pressable style={[styles.actionBtn, shadows.card]} onPress={() => void loadCercanos()}>
-              <Ionicons name="refresh" size={18} color="#1f2937" />
-            </Pressable>
+
+            {enLista ? (
+              <ListaLugares
+                lugares={conKm}
+                vacio={estado}
+                arriba={Math.max(150, controlesAlto + 8)}
+                onLugar={(p) => {
+                  setEnLista(false);
+                  seleccionar(p);
+                }}
+              />
+            ) : null}
+
+            {seleccionado ? (
+              <LugarSeleccionado
+                lugar={seleccionado}
+                usuario={usuario}
+                onCerrar={cerrarLugar}
+                onVerPerfil={() => verPerfil(seleccionado)}
+                onComoLlegar={() => elegirNavegacion(seleccionado.latitud, seleccionado.longitud)}
+              />
+            ) : (
+              <HojaLugares
+                titulo={tituloHoja}
+                estado={estado}
+                enLista={enLista}
+                lugares={conKm.slice(0, 10)}
+                onToggleLista={toggleLista}
+                onTarjeta={onTarjetaHoja}
+              />
+            )}
+
+            <ControlesMapa
+              placeType={placeType}
+              categoria={categoria}
+              categorias={categorias}
+              busqueda={busqueda}
+              onBusqueda={setBusqueda}
+              onChip={elegirChip}
+              filtrosAbiertos={filtrosAbiertos}
+              onToggleFiltros={() => setFiltrosAbiertos((v) => !v)}
+              onCategoria={onCategoria}
+              abierto={abierto}
+              onAbierto={onAbierto}
+              favoritos={favoritos}
+              onFavoritos={(v) => void onFavoritos(v)}
+              radioKm={radioKm}
+              onRadioCambiando={(v) => setRadioKm(Math.round(v))}
+              onRadio={onRadio}
+              geoVisible={geoVisible}
+              geoAviso={geoAviso}
+              municipios={municipios}
+              municipio={municipio}
+              onMunicipio={setMunicipio}
+              onAplicarMunicipio={() => void aplicarMunicipio()}
+              onReintentarGeo={reintentarGeo}
+              onLayout={(e) => {
+                // Solo la parte de arriba (buscador y botones), sin el panel de filtros abierto.
+                if (!filtrosAbiertos) setControlesAlto(e.nativeEvent.layout.height);
+              }}
+            />
+
+            {cargando ? <Cargando /> : null}
           </View>
-
-          {loading ? (
-            <View style={styles.loaderOverlay}>
-              <ActivityIndicator size="small" color="#3ea6c4" />
-              <Text style={styles.loaderText}>{tCerca('cerca.loading', lang)}</Text>
-            </View>
-          ) : null}
-
-          {!loading && error ? (
-            <View style={styles.errorBanner}>
-              <Text style={styles.errorText}>{error}</Text>
-              <Pressable onPress={() => void loadCercanos()}>
-                <Text style={styles.retryText}>{tCerca('cerca.reintentar', lang)}</Text>
-              </Pressable>
-            </View>
-          ) : null}
-
-          {!loading && !error && displayComercios.length === 0 ? (
-            <View style={styles.emptyBanner}>
-              <Text style={styles.emptyText}>{tCerca('cerca.sinResultados', lang)}</Text>
-            </View>
-          ) : null}
         </View>
       )}
     </PublicAppChrome>
@@ -1068,665 +811,27 @@ export default function CercaDeMiScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: '#f3f4f6',
-  },
-  map: {
-    ...StyleSheet.absoluteFill,
-  },
-  topPanel: {
-    marginHorizontal: spacing.md,
-    marginTop: spacing.sm,
-    backgroundColor: '#ffffff',
-    borderRadius: borderRadius.md,
-    borderWidth: 1,
-    borderColor: '#e5e7eb',
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.md,
-    gap: spacing.sm,
-  },
-  title: {
-    textAlign: 'center',
-    color: '#111827',
-    fontSize: 22,
-    fontFamily: fonts.medium,
-  },
-  searchRow: {
-    minHeight: 42,
-    borderRadius: borderRadius.md,
-    borderWidth: 1,
-    borderColor: '#e5e7eb',
-    backgroundColor: '#fff',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    paddingHorizontal: spacing.md,
-  },
-  searchInput: {
-    flex: 1,
-    color: '#111827',
-    fontSize: 14,
-    fontFamily: fonts.regular,
-    paddingVertical: spacing.xs,
-  },
-  categoryRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  categorySelect: {
-    flex: 1,
-    minHeight: 40,
-    borderWidth: 1,
-    borderColor: '#e5e7eb',
-    borderRadius: borderRadius.md,
-    backgroundColor: '#fff',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.md,
-    gap: spacing.sm,
-  },
-  categorySelectText: {
-    flex: 1,
-    color: '#111827',
-    fontSize: 13,
-    fontFamily: fonts.regular,
-  },
-  categorySelectPlaceholder: {
-    color: '#94a3b8',
-  },
-  filterBtn: {
-    minHeight: 40,
-    borderRadius: borderRadius.md,
-    borderWidth: 1,
-    borderColor: '#e5e7eb',
-    backgroundColor: '#f3f4f6',
-    paddingHorizontal: spacing.md,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-  },
-  filterBtnText: {
-    color: '#111827',
-    fontSize: 13,
-    fontFamily: fonts.medium,
-  },
-  filterPanel: {
-    gap: spacing.sm,
-    paddingTop: spacing.xs,
-  },
-  toggleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.md,
-    flexWrap: 'wrap',
-  },
-  toggleItem: {
-    alignItems: 'center',
-    gap: spacing.xs,
-    minWidth: 92,
-  },
-  toggleLabel: {
-    color: '#374151',
-    fontSize: 14,
-    fontFamily: fonts.medium,
-  },
-  toggleTrack: {
-    width: 44,
-    height: 24,
-    borderRadius: 999,
-    backgroundColor: '#d1d5db',
-    padding: 2,
-    justifyContent: 'center',
-  },
-  toggleKnob: {
-    width: 20,
-    height: 20,
-    borderRadius: 999,
-    backgroundColor: '#fff',
-  },
-  toggleKnobOn: {
-    alignSelf: 'flex-end',
-  },
-  radiusHelp: {
-    color: '#6b7280',
-    textAlign: 'center',
-    fontSize: 11,
-    fontFamily: fonts.regular,
-  },
-  radiusRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  radiusLabel: {
-    color: '#374151',
-    fontSize: 13,
-    fontFamily: fonts.medium,
-  },
-  slider: {
-    flex: 1,
-    height: 28,
-  },
-  sliderFallbackWrap: {
-    flex: 1,
-    minHeight: 28,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-  },
-  sliderFallbackBtn: {
-    width: 26,
-    height: 26,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: '#d1d5db',
-    backgroundColor: '#ffffff',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  sliderFallbackBtnText: {
-    color: '#0f172a',
-    fontSize: 16,
-    lineHeight: 18,
-    fontFamily: fonts.medium,
-  },
-  sliderFallbackRail: {
-    flex: 1,
-    height: 4,
-    borderRadius: 999,
-    backgroundColor: '#d1d5db',
-  },
-  radiusValue: {
-    width: 44,
-    textAlign: 'right',
-    color: '#374151',
-    fontSize: 13,
-    fontFamily: fonts.medium,
-  },
-  actionButtons: {
+  pantalla: { flex: 1, backgroundColor: '#fff' },
+  area: { flex: 1, position: 'relative', overflow: 'hidden' },
+  centrar: {
     position: 'absolute',
-    right: spacing.md,
-    bottom: 140,
-    gap: spacing.sm,
-  },
-  actionBtn: {
-    width: 42,
-    height: 42,
-    borderRadius: borderRadius.pill,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  actionBtnActive: {
-    borderWidth: 1,
-    borderColor: '#0ea5e9',
-    backgroundColor: '#e0f2fe',
-  },
-  loaderOverlay: {
-    position: 'absolute',
-    left: spacing.md,
-    right: spacing.md,
-    bottom: 24,
-    borderRadius: borderRadius.md,
-    backgroundColor: 'rgba(255,255,255,0.95)',
-    borderWidth: 1,
-    borderColor: '#e5e7eb',
-    paddingVertical: spacing.sm,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.xs,
-  },
-  loaderText: {
-    color: '#334155',
-    fontSize: 13,
-    fontFamily: fonts.regular,
-  },
-  errorBanner: {
-    position: 'absolute',
-    left: spacing.md,
-    right: spacing.md,
-    bottom: 24,
-    borderRadius: borderRadius.md,
-    backgroundColor: '#fff',
-    borderWidth: 1,
-    borderColor: '#fecaca',
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.md,
-    alignItems: 'center',
-    gap: spacing.xs,
-  },
-  errorText: {
-    color: '#b91c1c',
-    textAlign: 'center',
-    fontSize: 13,
-    fontFamily: fonts.medium,
-  },
-  retryText: {
-    color: '#0ea5e9',
-    fontSize: 13,
-    fontFamily: fonts.medium,
-  },
-  emptyBanner: {
-    position: 'absolute',
-    left: spacing.md,
-    right: spacing.md,
-    bottom: 24,
-    borderRadius: borderRadius.md,
-    backgroundColor: '#fff',
-    borderWidth: 1,
-    borderColor: '#e5e7eb',
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.md,
-  },
-  emptyText: {
-    color: '#374151',
-    textAlign: 'center',
-    fontSize: 13,
-    fontFamily: fonts.regular,
-  },
-  userMarkerShell: {
-    width: 48,
-    height: 58,
-    alignItems: 'center',
-    justifyContent: 'flex-end',
-  },
-  userMarkerGlow: {
-    position: 'absolute',
-    width: 64,
-    height: 64,
-    borderRadius: borderRadius.pill,
-    backgroundColor: 'rgba(37,99,235,0.18)',
-    borderWidth: 2,
-    borderColor: 'rgba(37,99,235,0.34)',
-    bottom: 2,
-    shadowColor: '#2563eb',
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.35,
-    shadowRadius: 8,
-    elevation: 4,
-  },
-  userHeadingWrap: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 10,
-    alignItems: 'center',
-    justifyContent: 'flex-start',
-  },
-  userHeadingArrow: {
-    width: 0,
-    height: 0,
-    borderLeftWidth: 6,
-    borderRightWidth: 6,
-    borderBottomWidth: 12,
-    borderLeftColor: 'transparent',
-    borderRightColor: 'transparent',
-    borderBottomColor: '#2563eb',
-  },
-  userMarkerWrap: {
+    right: 14,
+    bottom: 222,
+    zIndex: 500,
     width: 48,
     height: 48,
-    borderRadius: borderRadius.pill,
-    borderWidth: 3,
-    borderColor: '#ffffff',
-    backgroundColor: '#ffffff',
-    overflow: 'hidden',
-    shadowColor: '#0f172a',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.2,
-    shadowRadius: 6,
-    elevation: 4,
-  },
-  userMarkerImage: {
-    width: '100%',
-    height: '100%',
-  },
-  comercioMarkerShell: {
-    width: 50,
-    height: 60,
-    alignItems: 'center',
-    justifyContent: 'flex-start',
-  },
-  comercioMarkerWrap: {
-    width: 50,
-    height: 50,
-    borderRadius: borderRadius.pill,
+    borderRadius: 24,
+    backgroundColor: '#023047',
     borderWidth: 2,
-    borderColor: '#2563eb',
-    backgroundColor: '#ffffff',
-    overflow: 'hidden',
-    shadowColor: '#0f172a',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.2,
-    shadowRadius: 6,
-    elevation: 4,
-  },
-  comercioMarkerTail: {
-    width: 2,
-    height: 10,
-    borderRadius: 1,
-    marginTop: 0,
-  },
-  comercioMarkerLogo: {
-    width: '100%',
-    height: '100%',
-  },
-  mapCard: {
-    width: 188,
-    minHeight: 336,
-    height: 336,
-    borderRadius: borderRadius.md,
-    borderWidth: 1,
-    borderColor: '#e5e7eb',
-    backgroundColor: '#fff',
-    overflow: 'hidden',
-    position: 'relative',
-  },
-  mapCardNoActivo: {
-    backgroundColor: '#f3f4f6',
-  },
-  mapCardTopImageWrap: {
-    width: '100%',
-    height: 80,
-    backgroundColor: '#e5e7eb',
-    overflow: 'hidden',
-  },
-  mapCardTopImage: {
-    width: '100%',
-    height: '100%',
-  },
-  mapFavoriteBadge: {
-    position: 'absolute',
-    top: 6,
-    right: 6,
-    zIndex: 3,
-    width: 32,
-    height: 32,
-    borderRadius: borderRadius.pill,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
-    ...shadows.card,
-  },
-  mapFavoriteBadgeInner: {
-    width: 24,
-    height: 24,
-    borderRadius: borderRadius.pill,
-    borderWidth: 2,
-    borderColor: '#dc2626',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  mapCardLogoWrap: {
-    width: 96,
-    height: 96,
-    borderRadius: borderRadius.pill,
-    borderWidth: 4,
     borderColor: '#fff',
-    backgroundColor: '#fff',
-    position: 'absolute',
-    alignSelf: 'center',
-    top: -40,
-    zIndex: 20,
     alignItems: 'center',
     justifyContent: 'center',
+    shadowColor: '#023047',
+    shadowOpacity: 0.25,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 6,
   },
-  mapCardLogoWrapNoActivo: {
-    borderWidth: 0,
-    backgroundColor: '#f3f4f6',
-  },
-  mapCardLogo: {
-    width: '100%',
-    height: '100%',
-    borderRadius: borderRadius.pill,
-  },
-  mapCardLogoShadow: {
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: -17 },
-    shadowOpacity: 0.28,
-    shadowRadius: 9,
-    elevation: 0,
-  },
-  mapCardContentWrap: {
-    flex: 1,
-    marginTop: 24,
-    paddingTop: 48,
-    width: '100%',
-    paddingHorizontal: 8,
-    paddingBottom: 14,
-    alignItems: 'center',
-    gap: 1,
-    position: 'relative',
-  },
-  mapCardContentWrapNoActivo: {
-    flex: 1,
-    marginTop: 24,
-    paddingTop: 48,
-    width: '100%',
-    paddingHorizontal: 8,
-    paddingBottom: 14,
-    alignItems: 'center',
-    gap: 1,
-    position: 'relative',
-  },
-  mapCardNameBlockActive: {
-    height: 52,
-    width: '100%',
-    position: 'relative',
-    zIndex: 30,
-  },
-  mapCardNameInner: {
-    position: 'absolute',
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
-    paddingHorizontal: 8,
-    justifyContent: 'center',
-    alignItems: 'center',
-    zIndex: 30,
-  },
-  mapCardNameInnerWithBranch: {
-    bottom: 14,
-  },
-  mapCardNameBlock: {
-    height: 50,
-    width: '100%',
-    alignItems: 'center',
-    justifyContent: 'center',
-    zIndex: 30,
-    position: 'relative',
-  },
-  mapCardTitle: {
-    color: '#424242',
-    fontSize: 19,
-    lineHeight: 21,
-    textAlign: 'center',
-    fontFamily: fonts.regular,
-    fontWeight: '400',
-    zIndex: 30,
-    position: 'relative',
-  },
-  mapCardTitleSmall: {
-    color: '#424242',
-    fontSize: 17,
-    lineHeight: 19,
-    textAlign: 'center',
-    fontFamily: fonts.regular,
-    fontWeight: '400',
-    zIndex: 30,
-    position: 'relative',
-  },
-  mapCardTitleWithoutBranch: {
-    marginTop: 3,
-  },
-  mapCardTitleWithBranch: {
-    marginTop: -4,
-  },
-  mapCardBranchText: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    paddingHorizontal: 8,
-    textAlign: 'center',
-    color: '#6b7280',
-    fontSize: 16,
-    lineHeight: 16,
-    fontFamily: fonts.regular,
-  },
-  mapCardPhonePill: {
-    marginTop: 4,
-    alignSelf: 'center',
-    borderRadius: borderRadius.pill,
-    backgroundColor: '#dc2626',
-    paddingHorizontal: 16,
-    paddingVertical: 6,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    minHeight: 30,
-  },
-  mapCardPhonePillPressed: {
-    opacity: 0.88,
-  },
-  mapCardPhoneText: {
-    color: '#fff',
-    fontSize: 15,
-    lineHeight: 15,
-    fontFamily: fonts.medium,
-    textAlign: 'center',
-  },
-  mapCardPhonePlaceholder: {
-    minHeight: 30,
-    marginTop: 0,
-  },
-  mapCardStatusRow: {
-    marginTop: 6,
-    width: '100%',
-    alignSelf: 'center',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 4,
-  },
-  mapCardStatusText: {
-    fontSize: 16,
-    lineHeight: 18,
-    fontFamily: fonts.regular,
-    fontWeight: '400',
-  },
-  mapCardStatusOpen: {
-    color: '#16a34a',
-  },
-  mapCardStatusClosed: {
-    color: '#dc2626',
-  },
-  mapCardMetaRow: {
-    width: '100%',
-    alignSelf: 'center',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 3,
-    minHeight: 18,
-    marginTop: 0,
-  },
-  mapCardMetaText: {
-    color: '#3ea6c4',
-    fontSize: 14,
-    maxWidth: 128,
-    fontFamily: fonts.medium,
-  },
-  mapCardMetaSoftText: {
-    color: '#9c9c9c',
-    fontSize: 14,
-    maxWidth: 128,
-    fontFamily: fonts.medium,
-  },
-  mapCardGpsButton: {
-    marginTop: 2,
-    alignSelf: 'center',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 3,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: '#a8dcee',
-    backgroundColor: '#edf9fd',
-    paddingHorizontal: 9,
-    paddingVertical: 2,
-  },
-  mapCardGpsButtonText: {
-    color: '#3ea6c4',
-    fontSize: 11,
-    lineHeight: 12,
-    fontFamily: fonts.medium,
-  },
-  mapCardNoActivoPhoneRow: {
-    marginTop: 0,
-    width: '100%',
-    alignSelf: 'center',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    minHeight: 24,
-    paddingHorizontal: 4,
-  },
-  mapCardNoActivoPhonePressed: {
-    opacity: 0.7,
-  },
-  mapCardNoActivoPhoneText: {
-    color: '#6b7280',
-    fontSize: 15,
-    lineHeight: 16,
-    fontFamily: fonts.regular,
-    textAlign: 'center',
-  },
-  mapCardNoActivoPhonePlaceholder: {
-    minHeight: 24,
-    marginTop: 0,
-  },
-  mapCardNoActivoMetaText: {
-    color: '#9c9c9c',
-    fontSize: 14,
-    maxWidth: 128,
-    fontFamily: fonts.medium,
-  },
-  modalBackdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(15,23,42,0.25)',
-    justifyContent: 'center',
-    paddingHorizontal: spacing.lg,
-  },
-  modalSheet: {
-    borderRadius: borderRadius.md,
-    backgroundColor: '#fff',
-    borderWidth: 1,
-    borderColor: '#e5e7eb',
-    overflow: 'hidden',
-  },
-  modalOption: {
-    minHeight: 42,
-    paddingHorizontal: spacing.md,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    borderBottomWidth: 1,
-    borderBottomColor: '#f1f5f9',
-  },
-  modalOptionText: {
-    color: '#0f172a',
-    fontSize: 14,
-    fontFamily: fonts.regular,
-    flexShrink: 1,
-    paddingRight: spacing.sm,
-  },
+  loader: { ...StyleSheet.absoluteFill, zIndex: 800, alignItems: 'center', justifyContent: 'center' },
+  loaderImg: { width: 64, height: 64 },
 });

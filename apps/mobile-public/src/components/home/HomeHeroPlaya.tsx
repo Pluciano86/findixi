@@ -63,8 +63,9 @@ export function HomeHeroPlaya({ canPlay }: HomeHeroPlayaProps) {
 }
 
 const styles = StyleSheet.create({
+  // section relative h-[260px] overflow-hidden (después de #eventosSection, que tiene my-6)
   wrap: {
-    marginTop: spacing.lg,
+    marginTop: 24,
     height: 260,
     width: '100%',
     overflow: 'hidden',
@@ -89,7 +90,9 @@ const styles = StyleSheet.create({
   title: {
     position: 'absolute',
     color: '#ffffff',
-    fontSize: 32,
+    // text-white text-3xl font-medium
+    fontSize: 30,
+    lineHeight: 36,
     fontFamily: fonts.medium,
     textAlign: 'center',
     paddingHorizontal: spacing.lg,

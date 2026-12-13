@@ -1,43 +1,63 @@
+// Port of public/js/header.js: barra naranja con flecha ← (solo si hay a dónde volver),
+// logo blanco al centro (toca → Inicio) y botón de idioma 🌐 + bandera con su menú.
 import { useState } from 'react';
-import { usePathname, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { Image, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useI18n } from '../../i18n/provider';
-import { fonts, primaryOrange, spacing } from '../../theme/tokens';
+import { fonts, primaryOrange } from '../../theme/tokens';
+import { HomeGrowthBanner } from './HomeGrowthBanner';
 
-export function HeaderWebStyle() {
+const LOGO_URL = 'https://zgjaxanqfkweslkxtayt.supabase.co/storage/v1/object/public/findixi/logoBlanco.png';
+
+type HeaderWebStyleProps = {
+  /**
+   * Muestra debajo del header la franja "Findixi está creciendo" (betaBanner.js).
+   * En el web sale en: Inicio, listados de comercios/lugares/playas, perfiles y Mi cuenta.
+   */
+  showGrowthBanner?: boolean;
+};
+
+export function HeaderWebStyle({ showGrowthBanner = false }: HeaderWebStyleProps = {}) {
   const insets = useSafeAreaInsets();
-  const pathname = usePathname();
   const router = useRouter();
   const { currentLanguage, languages, setLang, t } = useI18n();
   const [menuOpen, setMenuOpen] = useState(false);
-  const showBack = pathname !== '/';
+  const [menuTop, setMenuTop] = useState(insets.top + 64);
+  // Web: la flecha se ve cuando window.history.length > 1.
+  const showBack = router.canGoBack();
 
   return (
     <>
-      <View style={[styles.header, { paddingTop: insets.top + spacing.sm }]}>
+      <View style={[styles.header, { paddingTop: insets.top + 16 }]}>
         <View style={styles.sideSlot}>
-          {showBack ? (
-            <Pressable style={styles.backBtn} onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Back">
-              <Text style={styles.backIcon}>‹</Text>
-            </Pressable>
-          ) : (
-            <View style={styles.backBtnPlaceholder} />
-          )}
+          <Pressable
+            style={[styles.backBtn, !showBack && styles.invisible]}
+            onPress={() => router.back()}
+            disabled={!showBack}
+            accessibilityRole="button"
+            accessibilityLabel="Atrás"
+            accessibilityElementsHidden={!showBack}
+            hitSlop={10}
+          >
+            <Text style={styles.backIcon}>←</Text>
+          </Pressable>
         </View>
 
-        <View style={styles.centerLogoWrap}>
-          <Image
-            source={{
-              uri: 'https://zgjaxanqfkweslkxtayt.supabase.co/storage/v1/object/public/findixi/logoBlanco.png',
-            }}
-            style={styles.logoImage}
-            resizeMode="contain"
-          />
+        <View style={[styles.centerLogoWrap, { top: insets.top + 16 }]} pointerEvents="box-none">
+          <Pressable onPress={() => router.navigate('/')} accessibilityRole="link" accessibilityLabel="Findixi">
+            <Image source={{ uri: LOGO_URL }} style={styles.logoImage} resizeMode="contain" />
+          </Pressable>
         </View>
 
-        <View style={styles.sideSlot}>
+        <View
+          style={styles.langSlot}
+          onLayout={(e) => {
+            const { y, height } = e.nativeEvent.layout;
+            setMenuTop(Math.round(y + height + 6));
+          }}
+        >
           <Pressable
             style={styles.langBtn}
             onPress={() => setMenuOpen((current) => !current)}
@@ -46,18 +66,24 @@ export function HeaderWebStyle() {
           >
             <Text style={styles.langGlobe}>🌐</Text>
             <Text style={styles.langFlag}>{currentLanguage.flag}</Text>
-            <Text style={styles.langCaret}>▾</Text>
           </Pressable>
         </View>
       </View>
 
-      <Modal transparent visible={menuOpen} animationType="fade" onRequestClose={() => setMenuOpen(false)}>
+      {showGrowthBanner ? <HomeGrowthBanner /> : null}
+
+      <Modal
+        transparent
+        statusBarTranslucent
+        visible={menuOpen}
+        animationType="none"
+        onRequestClose={() => setMenuOpen(false)}>
         <Pressable style={styles.menuBackdrop} onPress={() => setMenuOpen(false)}>
-          <View style={[styles.langMenu, { top: insets.top + 54, right: spacing.md }]}>
+          <View style={[styles.langMenu, { top: menuTop, right: 16 }]}>
             {languages.map((item) => (
               <Pressable
                 key={item.code}
-                style={styles.langMenuItem}
+                style={({ pressed }) => [styles.langMenuItem, pressed && styles.langMenuItemPressed]}
                 onPress={() => {
                   void setLang(item.code);
                   setMenuOpen(false);
@@ -75,99 +101,116 @@ export function HeaderWebStyle() {
 }
 
 const styles = StyleSheet.create({
+  // bg-[#EC7F25] text-white flex items-center justify-between p-4 shadow-md gap-2 relative
   header: {
     backgroundColor: primaryOrange,
-    minHeight: 80,
     alignItems: 'center',
     justifyContent: 'space-between',
     flexDirection: 'row',
     position: 'relative',
-    paddingHorizontal: spacing.md,
-    paddingBottom: spacing.md,
+    paddingHorizontal: 16,
+    paddingBottom: 16,
+    gap: 8,
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 6,
+    elevation: 4,
   },
   sideSlot: {
-    width: 74,
-    alignItems: 'center',
-    justifyContent: 'center',
     zIndex: 3,
   },
-  centerLogoWrap: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  logoImage: {
-    width: 136,
-    height: 36,
-  },
+  // <button id="btnBack" class="text-xl invisible w-6">&#8592;</button>
   backBtn: {
-    width: 34,
-    height: 34,
+    width: 24,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  backBtnPlaceholder: {
-    width: 34,
-    height: 34,
+  invisible: {
+    opacity: 0,
   },
   backIcon: {
     color: '#ffffff',
-    fontSize: 29,
-    lineHeight: 30,
-    fontFamily: fonts.medium,
+    fontSize: 20,
+    lineHeight: 28,
   },
-  langBtn: {
-    minWidth: 58,
-    height: 34,
-    borderRadius: 8,
-    backgroundColor: 'rgba(255,255,255,0.60)',
+  // absolute left-1/2 -translate-x-1/2 (centrado sobre todo el header)
+  centerLogoWrap: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 16,
     alignItems: 'center',
     justifyContent: 'center',
+    zIndex: 1,
+  },
+  // h-8 inline-block
+  logoImage: {
+    width: 140,
+    height: 32,
+  },
+  langSlot: {
+    zIndex: 3,
+  },
+  // flex items-center gap-1 text-sm bg-white/60 text-[#231F20] border border-black/10 rounded px-2 py-1.5
+  langBtn: {
     flexDirection: 'row',
-    gap: 3,
-    paddingHorizontal: 6,
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: 'rgba(255,255,255,0.60)',
     borderWidth: 1,
     borderColor: 'rgba(0,0,0,0.10)',
+    borderRadius: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 6,
   },
+  // text-lg
   langGlobe: {
-    fontSize: 15,
-    lineHeight: 19,
-  },
-  langFlag: {
     fontSize: 18,
-    lineHeight: 22,
+    lineHeight: 28,
   },
-  langCaret: {
-    fontSize: 11,
-    color: '#231F20',
-    marginTop: 1,
+  // text-xl leading-none
+  langFlag: {
+    fontSize: 20,
+    lineHeight: 24,
   },
   menuBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(15,23,42,0.15)',
   },
+  // bg-white text-[#231F20] border border-black/10 rounded shadow-lg min-w-[120px]
   langMenu: {
     position: 'absolute',
-    minWidth: 130,
+    minWidth: 120,
     backgroundColor: '#ffffff',
-    borderRadius: 10,
+    borderRadius: 4,
     borderWidth: 1,
     borderColor: 'rgba(0,0,0,0.10)',
     overflow: 'hidden',
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.12,
+    shadowRadius: 15,
+    elevation: 8,
   },
+  // flex items-center gap-2 px-3 py-2 text-left text-sm hover:bg-black/10 w-full
   langMenuItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
+    gap: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  langMenuItemPressed: {
+    backgroundColor: 'rgba(0,0,0,0.10)',
   },
   langMenuFlag: {
-    fontSize: 18,
+    fontSize: 14,
+    lineHeight: 20,
   },
   langMenuLabel: {
     color: '#231F20',
     fontSize: 14,
+    lineHeight: 20,
     fontFamily: fonts.regular,
   },
 });

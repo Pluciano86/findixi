@@ -9,15 +9,18 @@ import { HomeCategoriesGrid } from '../src/components/home/HomeCategoriesGrid';
 import { HomeComercioRail } from '../src/components/home/HomeComercioRail';
 import { HomeEspecialesCard } from '../src/components/home/HomeEspecialesCard';
 import { HomeEventosRail } from '../src/components/home/HomeEventosRail';
-import { HomeEventoModal } from '../src/components/home/HomeEventoModal';
+import { HomeExperienceBox } from '../src/components/home/HomeExperienceBox';
+import { HomeGrowthBanner } from '../src/components/home/HomeGrowthBanner';
 import { HomeHeroPlaya } from '../src/components/home/HomeHeroPlaya';
 import { HomeLoadingBlock } from '../src/components/home/HomeLoadingBlock';
+import { HomeLoDeHoyTeaser } from '../src/components/home/HomeLoDeHoyTeaser';
+import { HomePaDivertirse } from '../src/components/home/HomePaDivertirse';
 import { HomeSectionTitle } from '../src/components/home/HomeSectionTitle';
 import { fetchHomeIndexData } from '../src/features/home/api';
 import { preloadEventoTraducciones } from '../src/features/home/eventoI18n';
 import { useI18n } from '../src/i18n/provider';
-import type { HomeEventoCard, HomeIndexData } from '../src/features/home/types';
-import { backgroundGray, fonts, spacing } from '../src/theme/tokens';
+import type { HomeIndexData } from '../src/features/home/types';
+import { fonts, spacing } from '../src/theme/tokens';
 
 const EMPTY_HOME_DATA: HomeIndexData = {
   topBanners: [],
@@ -28,6 +31,7 @@ const EMPTY_HOME_DATA: HomeIndexData = {
   areas: [],
 };
 
+// Mismo orden que public/index.html (la web es la fuente de verdad).
 export default function HomeScreen() {
   const { lang, t } = useI18n();
   const [data, setData] = useState<HomeIndexData>(EMPTY_HOME_DATA);
@@ -35,7 +39,6 @@ export default function HomeScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
   const [heroPlaybackUnlocked, setHeroPlaybackUnlocked] = useState(false);
-  const [selectedEvento, setSelectedEvento] = useState<HomeEventoCard | null>(null);
 
   const loadHomeData = useCallback(async () => {
     setError('');
@@ -84,61 +87,60 @@ export default function HomeScreen() {
           onScrollBeginDrag={unlockHeroPlayback}
           onTouchStart={unlockHeroPlayback}
         >
-          <HomeCarousel items={data.topBanners} />
+          <HomeGrowthBanner />
+          <HomeExperienceBox />
+          <HomeCarousel items={data.topBanners} variant="home" />
+          <HomePaDivertirse />
 
           <HomeSectionTitle title={t('home.categoriesTitle')} />
-          <HomeCategoriesGrid items={data.categories} />
+          {loading ? (
+            <HomeLoadingBlock text="Cargando categorías..." />
+          ) : (
+            <HomeCategoriesGrid items={data.categories} />
+          )}
 
+          <HomeLoDeHoyTeaser />
           <HomeEspecialesCard />
 
-          <HomeSectionTitle title={t('home.comidaTitle')} />
+          <View style={styles.sectionGap}>
+            <HomeSectionTitle title={t('home.comidaTitle')} />
+          </View>
           {loading ? (
-            <HomeLoadingBlock text={t('home.loadingRestaurants')} />
+            <HomeLoadingBlock text="Cargando opciones..." />
           ) : (
             <HomeComercioRail
               items={data.comidaCards}
-              emptyText={t('home.emptyRestaurants')}
+              emptyText="No hay restaurantes disponibles"
+              exploreCategoryId={1}
             />
           )}
 
-          <View style={styles.separatorSpace} />
-
-          <HomeSectionTitle title={t('home.jangueoTitle')} />
+          <View style={styles.sectionGapLarge}>
+            <HomeSectionTitle title={t('home.jangueoTitle')} />
+          </View>
           {loading ? (
             <HomeLoadingBlock text={t('home.loadingJangueo')} />
           ) : (
             <HomeComercioRail
               items={data.jangueoCards}
-              emptyText={t('home.emptyJangueo')}
-              autoplayDirection="reverse"
+              emptyText="No hay lugares de jangueo disponibles"
+              exploreCategoryId={11}
             />
           )}
 
-          <View style={styles.separatorSpace} />
-
-          <HomeSectionTitle title={t('home.eventsTitle')} />
-          {loading ? (
-            <HomeLoadingBlock text={t('home.loadingEvents')} />
-          ) : (
-            <HomeEventosRail items={data.eventos} onPressEvent={setSelectedEvento} />
-          )}
+          <View style={styles.sectionGapLarge}>
+            <HomeSectionTitle title={t('home.eventsTitle')} />
+          </View>
+          {loading ? <HomeLoadingBlock text={t('home.loadingEvents')} /> : <HomeEventosRail items={data.eventos} />}
 
           <HomeHeroPlaya canPlay={heroPlaybackUnlocked} />
 
-          <View style={styles.areaTitleWrap}>
-            <Text style={styles.areaTitle}>{t('home.areaTitle')}</Text>
-          </View>
+          <Text style={styles.areaTitle}>{t('home.areaTitle')}</Text>
           {loading ? <HomeLoadingBlock text={t('home.loadingAreas')} /> : <HomeAreasGrid items={data.areas} />}
 
           <HomeBusinessCta />
 
           {error ? <Text style={styles.errorText}>{error}</Text> : null}
-
-          <HomeEventoModal
-            visible={Boolean(selectedEvento)}
-            event={selectedEvento}
-            onClose={() => setSelectedEvento(null)}
-          />
         </ScrollView>
       )}
     </PublicAppChrome>
@@ -148,23 +150,24 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   scroll: {
     flex: 1,
-    backgroundColor: backgroundGray,
+    backgroundColor: '#ffffff',
   },
   scrollContent: {
     paddingBottom: spacing.xl + spacing.md,
   },
-  separatorSpace: {
-    height: spacing.xl,
+  sectionGap: {
+    marginTop: 24,
   },
-  areaTitleWrap: {
-    paddingHorizontal: spacing.lg,
-    marginTop: spacing.xl,
-    marginBottom: spacing.md,
+  sectionGapLarge: {
+    marginTop: 48,
   },
   areaTitle: {
+    marginTop: 24,
+    marginBottom: 8,
+    paddingHorizontal: spacing.lg,
     textAlign: 'center',
-    color: '#111827',
-    fontSize: 28,
+    color: '#1f2937',
+    fontSize: 24,
     fontFamily: fonts.medium,
   },
   errorText: {

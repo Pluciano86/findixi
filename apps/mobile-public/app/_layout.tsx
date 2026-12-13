@@ -51,6 +51,11 @@ export default function RootLayout() {
           <Stack.Screen name="privacy-policy" options={{ headerShown: false }} />
           <Stack.Screen name="terms-of-service" options={{ headerShown: false }} />
           <Stack.Screen name="comercio/[id]" options={{ headerShown: false }} />
+          <Stack.Screen name="guia" options={{ headerShown: false }} />
+          <Stack.Screen name="lodehoy" options={{ headerShown: false }} />
+          <Stack.Screen name="lugares" options={{ headerShown: false }} />
+          <Stack.Screen name="lugar/[id]" options={{ headerShown: false }} />
+          <Stack.Screen name="evento/[id]" options={{ headerShown: false }} />
         </Stack>
       </I18nProvider>
     </SafeAreaProvider>

@@ -4,7 +4,7 @@ import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { HomeCategoryItem } from '../../features/home/types';
 import { useI18n } from '../../i18n/provider';
-import { borderRadius, fonts, spacing } from '../../theme/tokens';
+import { borderRadius, fonts } from '../../theme/tokens';
 
 type HomeCategoriesGridProps = {
   items: HomeCategoryItem[];
@@ -22,13 +22,26 @@ export function HomeCategoriesGrid({ items }: HomeCategoriesGridProps) {
     return items.slice(0, INITIAL_VISIBLE_COUNT);
   }, [items, showAll]);
 
-  const canToggle = items.length > INITIAL_VISIBLE_COUNT;
+  // El web siempre muestra "Ver todas las Categorías..." / "Ver menos..." debajo de la cuadrícula.
+  const canToggle = items.length > 0;
+  const rows = useMemo(() => {
+    const out: (HomeCategoryItem | null)[][] = [];
+    for (let i = 0; i < visible.length; i += 3) {
+      const row: (HomeCategoryItem | null)[] = visible.slice(i, i + 3);
+      while (row.length < 3) row.push(null);
+      out.push(row);
+    }
+    return out;
+  }, [visible]);
   const resolveLabel = (item: HomeCategoryItem) => item.labels[lang] || item.labels.es || item.fallbackLabel;
 
   return (
     <View style={styles.wrapper}>
       <View style={styles.grid}>
-        {visible.map((item) => (
+        {rows.map((row, rowIndex) => (
+          <View key={`row-${rowIndex}`} style={styles.row}>
+            {row.map((item, colIndex) =>
+              item ? (
           <Pressable
             key={String(item.id)}
             style={styles.item}
@@ -45,6 +58,11 @@ export function HomeCategoriesGrid({ items }: HomeCategoriesGridProps) {
             </View>
             <Text style={styles.label}>{resolveLabel(item)}</Text>
           </Pressable>
+              ) : (
+                <View key={`empty-${rowIndex}-${colIndex}`} style={styles.item} />
+              )
+            )}
+          </View>
         ))}
       </View>
 
@@ -59,20 +77,21 @@ export function HomeCategoriesGrid({ items }: HomeCategoriesGridProps) {
   );
 }
 
+// categoriasSection: px-4 + grid px-4 grid-cols-3 gap-4; foto w-24 h-24 rounded-full mb-1; texto gris-700.
 const styles = StyleSheet.create({
   wrapper: {
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: 32,
   },
   grid: {
+    gap: 16,
+  },
+  row: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    rowGap: spacing.lg,
+    gap: 16,
   },
   item: {
-    width: '31%',
+    flex: 1,
     alignItems: 'center',
-    gap: spacing.sm,
   },
   imageCircleWrap: {
     width: 96,
@@ -80,7 +99,8 @@ const styles = StyleSheet.create({
     borderRadius: borderRadius.pill,
     overflow: 'hidden',
     position: 'relative',
-    backgroundColor: '#dbeafe',
+    backgroundColor: '#f3f4f6',
+    marginBottom: 4,
   },
   imageCircle: {
     width: '100%',
@@ -88,16 +108,18 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 16,
-    lineHeight: 19,
+    lineHeight: 24,
     textAlign: 'center',
     color: '#374151',
     fontFamily: fonts.regular,
   },
+  // text-gray-500 text-sm font-medium mt-2 (dentro de un <p> mt-4)
   linkText: {
-    marginTop: spacing.lg,
+    marginTop: 24,
     textAlign: 'center',
     color: '#6b7280',
     fontSize: 14,
+    lineHeight: 20,
     fontFamily: fonts.medium,
   },
 });
