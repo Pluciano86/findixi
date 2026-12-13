@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'expo-router';
-import { ResizeMode, Video } from 'expo-av';
+import { useVideoPlayer, VideoView } from 'expo-video';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Image, Pressable, StyleSheet, Text } from 'react-native';
 
@@ -20,21 +20,31 @@ export function HomeHeroPlaya({ canPlay }: HomeHeroPlayaProps) {
   const { t } = useI18n();
   const [hasPlaybackError, setHasPlaybackError] = useState(false);
   const shouldRenderVideo = canPlay && !hasPlaybackError;
+  const player = useVideoPlayer(HERO_VIDEO, (p) => {
+    p.loop = true;
+    p.muted = true;
+  });
+
+  useEffect(() => {
+    if (shouldRenderVideo) player.play();
+    else player.pause();
+  }, [player, shouldRenderVideo]);
+
+  useEffect(() => {
+    const sub = player.addListener('statusChange', ({ status }) => {
+      if (status === 'error') setHasPlaybackError(true);
+    });
+    return () => sub.remove();
+  }, [player]);
 
   return (
     <Pressable style={styles.wrap} onPress={() => router.push('/playas')}>
       {shouldRenderVideo ? (
-        <Video
-          source={{ uri: HERO_VIDEO }}
+        <VideoView
+          player={player}
           style={styles.video}
-          shouldPlay
-          isLooping
-          isMuted
-          resizeMode={ResizeMode.COVER}
-          useNativeControls={false}
-          onError={() => {
-            setHasPlaybackError(true);
-          }}
+          contentFit="cover"
+          nativeControls={false}
         />
       ) : (
         <Image source={{ uri: HERO_IMAGE }} style={styles.image} resizeMode="cover" />

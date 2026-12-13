@@ -1073,7 +1073,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#f3f4f6',
   },
   map: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
   },
   topPanel: {
     marginHorizontal: spacing.md,

@@ -1098,7 +1098,7 @@ const styles = StyleSheet.create({
     fontFamily: fonts.medium,
   },
   loaderOverlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: 'rgba(0,0,0,0.72)',
     alignItems: 'center',
     justifyContent: 'center',

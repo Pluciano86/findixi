@@ -1859,7 +1859,7 @@ export default function ComercioDetailScreen() {
 
           <Modal transparent visible={modalVisible} animationType="fade" onRequestClose={() => setModalVisible(false)}>
             <View style={styles.modalBackdrop}>
-              <Pressable style={StyleSheet.absoluteFillObject} onPress={() => setModalVisible(false)} />
+              <Pressable style={StyleSheet.absoluteFill} onPress={() => setModalVisible(false)} />
               <View style={styles.modalCard}>
                 <Pressable style={styles.modalClose} onPress={() => setModalVisible(false)}>
                   <Text style={styles.modalCloseText}>×</Text>

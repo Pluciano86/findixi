@@ -401,7 +401,7 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.lg,
   },
   backdropDismiss: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
   },
   modalCard: {
     width: '95%',
@@ -624,7 +624,7 @@ const styles = StyleSheet.create({
     marginTop: spacing.sm,
   },
   zoomOverlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: 'rgba(0,0,0,0.92)',
     alignItems: 'center',
     justifyContent: 'center',

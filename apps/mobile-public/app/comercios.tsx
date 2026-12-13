@@ -1580,7 +1580,7 @@ export default function ComerciosScreen() {
                     </Text>
                   </Pressable>
                 </View>
-              ) : null
+              ) : undefined
             }
           />
         </View>
