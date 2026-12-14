@@ -1,0 +1,84 @@
+# Publica la app móvil (apps/mobile-public) en EAS Update para abrirla en Expo Go
+# desde cualquier sitio. Solo corre en la rama app-movil-findixi y solo toca
+# la carpeta de la app: no publica ni cambia la web.
+name: App móvil - prueba en Expo Go
+
+on:
+  push:
+    branches: [app-movil-findixi]
+    paths:
+      - "apps/mobile-public/**"
+      - "packages/shared/**"
+      - ".github/workflows/app-movil-expo-go.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: app-movil-expo-go
+  cancel-in-progress: true
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/mobile-public
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+    steps:
+      - name: Falta la clave de Expo
+        if: env.EXPO_TOKEN == ''
+        working-directory: .
+        run: |
+          echo "::warning::Falta el secreto EXPO_TOKEN en GitHub. Créalo en expo.dev y pégalo en Settings > Secrets and variables > Actions."
+          echo "### Falta la clave EXPO_TOKEN" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/checkout@v4
+        if: env.EXPO_TOKEN != ''
+
+      - uses: actions/setup-node@v4
+        if: env.EXPO_TOKEN != ''
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/mobile-public/package-lock.json
+
+      - name: Instalar dependencias de la app
+        if: env.EXPO_TOKEN != ''
+        run: npm ci
+
+      - name: Conectar con el proyecto de Expo (lo crea la primera vez)
+        if: env.EXPO_TOKEN != ''
+        run: npx --yes eas-cli@latest init --non-interactive --force
+
+      - name: Apuntar las actualizaciones a ese proyecto
+        if: env.EXPO_TOKEN != ''
+        run: |
+          node -e "
+            const fs = require('fs');
+            const j = JSON.parse(fs.readFileSync('app.json', 'utf8'));
+            const id = j.expo.extra && j.expo.extra.eas && j.expo.extra.eas.projectId;
+            if (!id) { console.error('No projectId after eas init'); process.exit(1); }
+            j.expo.updates = { url: 'https://u.expo.dev/' + id };
+            fs.writeFileSync('app.json', JSON.stringify(j, null, 2));
+            fs.appendFileSync(process.env.GITHUB_ENV, 'EAS_PROJECT_ID=' + id + '\n');
+          "
+
+      - name: Publicar en EAS Update
+        if: env.EXPO_TOKEN != ''
+        run: >
+          npx --yes eas-cli@latest update
+          --channel app-movil-findixi
+          --environment preview
+          --message "Prueba ${GITHUB_SHA::7}"
+          --non-interactive
+
+      - name: Enlace para Expo Go
+        if: env.EXPO_TOKEN != ''
+        run: |
+          LINK="exp://u.expo.dev/${EAS_PROJECT_ID}?channel-name=app-movil-findixi"
+          echo "Abrir en Expo Go: $LINK"
+          {
+            echo "### Abrir en Expo Go"
+            echo ""
+            echo "\`$LINK\`"
+          } >> "$GITHUB_STEP_SUMMARY"

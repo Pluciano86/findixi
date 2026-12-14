@@ -4,6 +4,9 @@
     "slug": "mobile-public",
     "scheme": "findixi-public",
     "version": "1.0.0",
+    "runtimeVersion": {
+      "policy": "sdkVersion"
+    },
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "assetBundlePatterns": [
