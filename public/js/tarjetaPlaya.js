@@ -5,7 +5,7 @@
 // de estadoPlaya.resumirPlayas(). Todo el texto se pone con textContent.
 import { t as traducir } from "./i18n.js";
 import { aplicarFotoPlaya, fotoPlaya } from "./playaSinImagen.js";
-import { cielo, evaluarActividad, actividadesEnVivo, aguaProtegida } from "./estadoPlaya.js";
+import { cielo, evaluarActividad, actividadesEnVivo, aguaProtegida, aguaNoApta } from "./estadoPlaya.js";
 
 const t = (clave, vars) => String(traducir(clave, vars));
 
@@ -177,7 +177,12 @@ export function pintarEstadoTarjeta(card, playa, datos) {
     let clave = null;
     let color = null;
     let ico = "fa-solid fa-water";
-    if (aviso) {
+    if (aguaNoApta(playa)) {
+      // Calidad del agua del DRNA: lo más importante para quien va a bañarse
+      clave = "aguaNoApta";
+      color = PILL.aviso;
+      ico = "fa-solid fa-droplet-slash";
+    } else if (aviso) {
       clave = aviso.clave === "corrientes" ? "corrientes" : aviso.clave === "oleajeAlto" ? "oleajeAlto" : "aviso";
       color = PILL.aviso;
       ico = "fa-solid fa-triangle-exclamation";
