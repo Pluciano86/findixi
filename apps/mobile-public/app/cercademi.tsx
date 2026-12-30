@@ -23,7 +23,8 @@ import {
 import { CHIPS, ControlesMapa, type ChipClave, type GeoAviso } from '../src/features/cercademi/components/ControlesMapa';
 import { HojaLugares, ListaLugares, type LugarConKm } from '../src/features/cercademi/components/Lugares';
 import { LugarSeleccionado } from '../src/features/cercademi/components/LugarSeleccionado';
-import { PinComercio, PinGrupo, PinPlaya, PinUsuario } from '../src/features/cercademi/components/Pines';
+import { MapaAndroid, type PinWeb } from '../src/features/cercademi/components/MapaAndroid';
+import { colorComercio, PinComercio, PinGrupo, PinPlaya, PinUsuario } from '../src/features/cercademi/components/Pines';
 import {
   agrupar,
   contiene,
@@ -119,7 +120,8 @@ export default function CercaDeMiScreen() {
   const { lang } = useI18n();
   const [guardada] = useState(() => vistaGuardada);
 
-  const mapRef = useRef<MapView | null>(null);
+  // En iPhone es el MapView (Apple Maps); en Android, el mapa de la web en un WebView. Los dos tienen estos dos métodos.
+  const mapRef = useRef<Pick<MapView, 'animateToRegion' | 'fitToCoordinates'> | null>(null);
   const sizeRef = useRef<Size>({ width: Dimensions.get('window').width, height: Dimensions.get('window').height * 0.7 });
   const [regionInicial] = useState<Region>(() =>
     guardada
@@ -331,6 +333,27 @@ export default function CercaDeMiScreen() {
   const grupos = useMemo(
     () => agrupar(lugares, region, size, 55, seleccionado?.key ?? null),
     [lugares, region, size, seleccionado?.key]
+  );
+
+  // Pines para el mapa de Android (mismo agrupado que en iPhone)
+  const pinsWeb = useMemo<PinWeb[]>(
+    () =>
+      grupos.map((g) =>
+        g.tipo === 'grupo'
+          ? { key: g.key, tipo: 'grupo', lat: g.latitude, lon: g.longitude, cantidad: g.items.length }
+          : g.item.isBeach
+            ? { key: g.item.key, tipo: 'playa', lat: g.item.latitud, lon: g.item.longitud, seleccionado: seleccionado?.key === g.item.key }
+            : {
+                key: g.item.key,
+                tipo: 'comercio',
+                lat: g.item.latitud,
+                lon: g.item.longitud,
+                logo: g.item.logo,
+                color: colorComercio(g.item),
+                seleccionado: seleccionado?.key === g.item.key,
+              }
+      ),
+    [grupos, seleccionado?.key]
   );
 
   const tituloHoja = useMemo(() => {
@@ -689,53 +712,83 @@ export default function CercaDeMiScreen() {
               }
             }}
           >
-            <MapView
-              ref={mapRef}
-              style={StyleSheet.absoluteFill}
-              initialRegion={regionInicial}
-              showsCompass={false}
-              showsMyLocationButton={false}
-              toolbarEnabled={false}
-              moveOnMarkerPress={false}
-              onPanDrag={() => {
-                manualRef.current = true;
-                siguiendoRef.current = false;
-                if (viewportTimerRef.current) clearTimeout(viewportTimerRef.current);
-              }}
-              onRegionChangeComplete={(r, detalles) => {
-                if (detalles?.isGesture) {
+            {Platform.OS === 'android' ? (
+              <MapaAndroid
+                ref={mapRef as never}
+                style={StyleSheet.absoluteFill}
+                initialRegion={regionInicial}
+                pins={pinsWeb}
+                usuario={usuario}
+                onPinPress={(key) => {
+                  const g = grupos.find((x) => (x.tipo === 'grupo' ? x.key : x.item.key) === key);
+                  if (!g) return;
+                  if (g.tipo === 'grupo') abrirGrupo(g.items);
+                  else seleccionar(g.item);
+                }}
+                onPanDrag={() => {
                   manualRef.current = true;
                   siguiendoRef.current = false;
-                }
-                regionRef.current = r;
-                setRegion(r);
-                programarBusquedaVista();
-              }}
-            >
-              {grupos.map((g) => {
-                if (g.tipo === 'grupo') {
-                  return (
-                    <PinGrupo
-                      key={g.key}
-                      cantidad={g.items.length}
-                      latitude={g.latitude}
-                      longitude={g.longitude}
-                      onPress={() => abrirGrupo(g.items)}
-                    />
+                  if (viewportTimerRef.current) clearTimeout(viewportTimerRef.current);
+                }}
+                onRegionChangeComplete={(r, detalles) => {
+                  if (detalles?.isGesture) {
+                    manualRef.current = true;
+                    siguiendoRef.current = false;
+                  }
+                  regionRef.current = r;
+                  setRegion(r);
+                  programarBusquedaVista();
+                }}
+              />
+            ) : (
+              <MapView
+                ref={mapRef as never}
+                style={StyleSheet.absoluteFill}
+                initialRegion={regionInicial}
+                showsCompass={false}
+                showsMyLocationButton={false}
+                toolbarEnabled={false}
+                moveOnMarkerPress={false}
+                onPanDrag={() => {
+                  manualRef.current = true;
+                  siguiendoRef.current = false;
+                  if (viewportTimerRef.current) clearTimeout(viewportTimerRef.current);
+                }}
+                onRegionChangeComplete={(r, detalles) => {
+                  if (detalles?.isGesture) {
+                    manualRef.current = true;
+                    siguiendoRef.current = false;
+                  }
+                  regionRef.current = r;
+                  setRegion(r);
+                  programarBusquedaVista();
+                }}
+              >
+                {grupos.map((g) => {
+                  if (g.tipo === 'grupo') {
+                    return (
+                      <PinGrupo
+                        key={g.key}
+                        cantidad={g.items.length}
+                        latitude={g.latitude}
+                        longitude={g.longitude}
+                        onPress={() => abrirGrupo(g.items)}
+                      />
+                    );
+                  }
+                  const p = g.item;
+                  const sel = seleccionado?.key === p.key;
+                  return p.isBeach ? (
+                    <PinPlaya key={p.key} playa={p} seleccionado={sel} onPress={() => seleccionar(p)} />
+                  ) : (
+                    <PinComercio key={p.key} comercio={p} seleccionado={sel} onPress={() => seleccionar(p)} />
                   );
-                }
-                const p = g.item;
-                const sel = seleccionado?.key === p.key;
-                return p.isBeach ? (
-                  <PinPlaya key={p.key} playa={p} seleccionado={sel} onPress={() => seleccionar(p)} />
-                ) : (
-                  <PinComercio key={p.key} comercio={p} seleccionado={sel} onPress={() => seleccionar(p)} />
-                );
-              })}
-              {usuario ? (
-                <PinUsuario latitude={usuario.latitude} longitude={usuario.longitude} imagen={avatar} rumbo={rumbo} />
-              ) : null}
-            </MapView>
+                })}
+                {usuario ? (
+                  <PinUsuario latitude={usuario.latitude} longitude={usuario.longitude} imagen={avatar} rumbo={rumbo} />
+                ) : null}
+              </MapView>
+            )}
 
             <Pressable onPress={centrar} style={styles.centrar} accessibilityLabel="Centrar mapa en mi ubicación">
               <FontAwesome6 name="location-arrow" solid size={19} color="#fff" />
