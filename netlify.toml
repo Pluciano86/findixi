@@ -1,6 +1,8 @@
 [build]
   # No publicar (ni gastar créditos de Netlify) cuando solo cambian robots, migraciones o documentos
-  ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- public netlify shared packages netlify.toml package.json"
+  # Si Netlify no tiene caché, CACHED_COMMIT_REF llega igual al commit nuevo y el diff sale vacío:
+  # en ese caso (o si no se encuentra ese commit) se publica igual, para no saltar cambios de verdad.
+  ignore = "if [ -z \"$CACHED_COMMIT_REF\" ] || [ \"$CACHED_COMMIT_REF\" = \"$COMMIT_REF\" ] || ! git cat-file -e \"$CACHED_COMMIT_REF^{commit}\" 2>/dev/null; then exit 1; fi; git diff --quiet \"$CACHED_COMMIT_REF\" \"$COMMIT_REF\" -- public netlify shared packages netlify.toml package.json"
   functions = "netlify/functions"
 
 # Netlify achica las fotos de Supabase (en vez de gastar las transformaciones de Supabase)
