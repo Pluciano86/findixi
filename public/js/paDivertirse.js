@@ -182,14 +182,16 @@ export async function montarHome(seccion) {
   seccion.innerHTML = `
     <div class="px-4 flex items-end justify-between gap-3">
       <div class="text-left">
-        <p class="text-[12px] tracking-[1.4px] uppercase text-[#c2570c] font-semibold">Pa' hoy y el fin de semana</p>
-        <h2 class="text-[28px] leading-none font-bold text-[#023047] mt-1">Pa' Divertirse</h2>
+        <h2 class="text-[28px] leading-none font-bold text-[#023047]">Pa' Divertirse</h2>
+        <p class="text-[11px] tracking-[1.2px] uppercase text-[#c2570c] font-semibold mt-[6px]">Chequea lo que hay hoy y pa' el fin de semana</p>
       </div>
       <a href="listadoComercios.html?idCategoria=${ID_CATEGORIA}" class="text-[14px] font-medium text-[#1e6f86] pb-1 whitespace-nowrap">Ver todo</a>
     </div>
     <div data-tipos class="flex gap-2 overflow-x-auto px-4 mt-3 pb-1" style="scrollbar-width:none"></div>
     <div data-planes class="flex gap-2 overflow-x-auto px-4 mt-2 pb-1" style="scrollbar-width:none"></div>
-    <div data-lista class="flex gap-3 overflow-x-auto px-4 pt-3 pb-3 snap-x snap-mandatory" style="scrollbar-width:none"></div>`;
+    <div class="px-4 pt-3">
+      <div data-lista class="flex gap-3 overflow-x-auto pb-3 snap-x snap-mandatory" style="scrollbar-width:none"></div>
+    </div>`;
   const cTipos = seccion.querySelector('[data-tipos]');
   const cPlanes = seccion.querySelector('[data-planes]');
   const cLista = seccion.querySelector('[data-lista]');
